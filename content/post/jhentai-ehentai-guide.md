@@ -35,13 +35,13 @@ JHenTai 是 jiangtian616 用 Flutter 写的第三方 E 站客户端，有手机�
 
 **GP Exchange** 和 **Hath Exchange** 都在 My Home 里，用 Credits 挂单。GP 按千报价，200 C/kGP 就是 200 Credits 买 1,000 GP。Hath 按个报价。两个市场都是卖家付 1%，直接从成交收到的 Credits 里扣。偶尔下个归档，直接看归档窗口的 Credits 报价就行。下得多的话，可以对一下 GP 卖盘，看看先换 GP 能省多少。[官方 GP 盘口](https://e-hentai.org/exchange.php?t=gp) · [官方 Hath 盘口](https://e-hentai.org/exchange.php?t=hath) · [GP 交易规则](https://ehwiki.org/wiki/Gallery_Point_Exchange) · [Hath 交易规则](https://ehwiki.org/wiki/Hath_Exchange)
 
-## 现在 1 Hath 多少，怎么买
+## 怎么买 Hath {#现在-1-hath-多少怎么买}
 
-我在 **2026 年 12 月 1 日 00:14（UTC+8）** 查了 E 站官方盘口。最低卖价是 **2,344 Credits / Hath**，这档有 **655 Hath**，下一档是 **2,350 Credits / Hath**。最高买价是 **2,335 Credits / Hath**，过去 24 小时成交均价是 **2,338 Credits / Hath**。按这次卖盘，买 **100 Hath 要 234,400 Credits**，买 **500 Hath 要 1,172,000 Credits**。买前再看一眼报价和每档的数量。[E 站 Hath Exchange](https://e-hentai.org/exchange.php?t=hath)
+买 Hath 要用 Credits。打开 E 站的 Hath Exchange，先看最低卖价，再看这个价位有多少 Hath 在卖。比如每个卖 2,350 Credits，这一档又有至少 100 个，那买 100 Hath 就要 235,000 Credits。[查看 E 站 Hath Exchange](https://e-hentai.org/exchange.php?t=hath)
 
-手里有 Credits 的话，登录 E 站，进 **My Home → Hath Exchange → Buy Hath**。在 **Count** 填数量，在 **Bid Price per Hath** 填每个 Hath 愿意付的最高价，再点 **Buy Hath!**。例如想按这次的卖价买 100 个，就填 `100` 和 `2344`。订单会从符合限价的最低卖单开始成交。想等便宜一点，可以把价格填低，挂买单等卖家。提交后通过导航重新打开交易所，直接刷新提交结果页可能重复提交。[Hath Exchange 操作规则](https://ehwiki.org/wiki/Hath_Exchange)
+登录后进 **My Home → Hath Exchange**，在 **Buy Hath** 那一栏填数量（**Count**）和单价上限（**Bid Price per Hath**）。按刚才的例子，填 `100` 和 `2350`，再点 **Buy Hath!**。系统会先买符合你限价的最便宜的卖单，没买够的部分会挂着等卖家。下单后想再看盘口，从导航重新打开交易所，直接刷新可能会重复提交。[Hath Exchange 操作规则](https://ehwiki.org/wiki/Hath_Exchange)
 
-没有 Credits，可以在 HentaiVerse 里赚，也可以把已有的 GP 在 GP Exchange 换成 Credits。捐赠 E 站同样会给 Credits，按每美元 10,000 Credits 算，**捐赠 20 美元所得的 200,000 Credits 按这次卖价约能买 85 Hath**。这只是用捐赠所得 Credits 做的估算，实际花费还取决于充值和钱包手续费。[Credits 获取方式](https://ehwiki.org/wiki/Credits) · [捐赠奖励](https://ehwiki.org/wiki/Donation#One-Time)
+手头没有 Credits，可以在 HentaiVerse 里赚，也可以去 GP Exchange 卖掉手里的 GP。捐赠也会给 Credits。比如捐 20 美元会拿到 20 万 Credits，按上面的示例价格够买 85 Hath。实际能买多少，要看下单时的卖盘。[Credits 获取方式](https://ehwiki.org/wiki/Credits) · [捐赠奖励](https://ehwiki.org/wiki/Donation#One-Time)
 
 ## 捐赠之后，多了哪些功能
 
@@ -61,15 +61,15 @@ JHenTai 是 jiangtian616 用 Flutter 写的第三方 E 站客户端，有手机�
 
 ## Hath Perks 怎么买最划算
 
-图片额度要一级一级买。比如 Lots of Pages 标价 500 Hath，从零买还要加 200 Hath 的 More Pages。表里的 Credits 按上面两档卖盘算。[官方 Hath Perks](https://e-hentai.org/hathperks.php) · [EHWiki 前置条件](https://ehwiki.org/wiki/Hath_Perks)
+图片额度要一级一级买。比如 Lots of Pages 标价 500 Hath，从零买还要加 200 Hath 的 More Pages。表里的 Credits 按每个 Hath 2,350 Credits 粗算，买之前可以用交易所的卖价再算一遍。[官方 Hath Perks](https://e-hentai.org/hathperks.php) · [EHWiki 前置条件](https://ehwiki.org/wiki/Hath_Perks)
 
-| 想要的功能 | 用 Hath 从零解锁 | 按卖价换算 | 哪个星级附带 |
+| 想要的功能 | 用 Hath 从零解锁 | 约需 Credits | 哪个星级附带 |
 | --- | ---: | ---: | --- |
-| 10,000 图片点数（More Pages） | 200 Hath | 468,800 C | 铜星 $20 |
-| 25,000 图片点数（Lots of Pages） | 200 + 500 = 700 Hath | 1,641,070 C | 银星 $50 |
-| 50,000 图片点数（Too Many Pages） | 200 + 500 + 1,000 = 1,700 Hath | 3,991,070 C | 金星 $100 |
-| 网页原图浏览（Source Nexus） | 1,000 Hath | 2,346,070 C | 银星 $50 |
-| 网页多页阅读（Multi-Page Viewer） | 300 Hath | 703,200 C | 金星 $100 |
+| 10,000 图片点数（More Pages） | 200 Hath | 47 万 | 铜星 $20 |
+| 25,000 图片点数（Lots of Pages） | 200 + 500 = 700 Hath | 165 万 | 银星 $50 |
+| 50,000 图片点数（Too Many Pages） | 200 + 500 + 1,000 = 1,700 Hath | 400 万 | 金星 $100 |
+| 网页原图浏览（Source Nexus） | 1,000 Hath | 235 万 | 银星 $50 |
+| 网页多页阅读（Multi-Page Viewer） | 300 Hath | 71 万 | 金星 $100 |
 
 去广告和基础缩略图扩容各要 200 Hath，加上 More Pages 一共 600 Hath，铜星一次就给齐。[官方 Hath Perks](https://e-hentai.org/hathperks.php)
 
@@ -82,6 +82,6 @@ JHenTai 是 jiangtian616 用 Flutter 写的第三方 E 站客户端，有手机�
 
 ## 我另外做的 Hath Market
 
-我也做了个网页叫 **Hath Market**，上面有 E 站的 Hath 参考盘口和采集时间。「E 站充值试算」可以填捐赠预算和钱包手续费，估一下拿到的 Credits 能换多少 Hath 或 GP。[Hath Market](https://hath.malu.moe/)
+我也做了个网页叫 **Hath Market**。在首页切到「E 站 Hath / Credits」，能看到参考盘口和采集时间。「E 站充值试算」可以填捐赠预算和钱包手续费，估一下拿到的 Credits 能换多少 Hath 或 GP。[Hath Market](https://hath.malu.moe/)
 
-站上另有 Hath / BTC 撮合和演示。这次查价时，本站正式区没有可接的 Hath 卖单。EHWiki 对用站内资产换 BTC 的要求是 BTC 直接进入 E 站 Donation 钱包。目前 Hath 挂单的流程会先由平台收取买家按订单支付的款项，再向卖家的 Donation 地址支付 BTC，站方是否认可这套中转流程仍待确认。想看看它怎么走，可以用首页的「演示」。[EHWiki 的 BTC 交易规则](https://ehwiki.org/wiki/Donation#Trading_for_Bitcoins)
+站上另有 Hath / BTC 撮合和演示。EHWiki 对用站内资产换 BTC 的要求是 BTC 直接进入 E 站 Donation 钱包。目前 Hath 挂单的流程会先由平台收取买家按订单支付的款项，再向卖家的 Donation 地址支付 BTC，站方是否认可这套中转流程仍待确认。想看看它怎么走，可以用首页的「演示」。[EHWiki 的 BTC 交易规则](https://ehwiki.org/wiki/Donation#Trading_for_Bitcoins)
