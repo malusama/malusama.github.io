@@ -84,4 +84,6 @@ JHenTai 是 jiangtian616 用 Flutter 写的第三方 E 站客户端，有手机�
 
 我也做了个网页叫 **Hath Market**。在首页切到「E 站 Hath / Credits」，能看到参考盘口和采集时间。「E 站充值试算」可以填捐赠预算和钱包手续费，估一下拿到的 Credits 能换多少 Hath 或 GP。[Hath Market](https://hath.malu.moe/)
 
-站上另有 Hath / BTC 撮合和演示。EHWiki 对用站内资产换 BTC 的要求是 BTC 直接进入 E 站 Donation 钱包。目前 Hath 挂单的流程会先由平台收取买家按订单支付的款项，再向卖家的 Donation 地址支付 BTC，站方是否认可这套中转流程仍待确认。想看看它怎么走，可以用首页的「演示」。[EHWiki 的 BTC 交易规则](https://ehwiki.org/wiki/Donation#Trading_for_Bitcoins)
+想看看怎么用 BTC 买 Hath，可以点首页的「演示」走一遍。
+
+真下单的话，买家先把钱付到订单地址，Hath Market 再把 BTC 打到卖家的 E 站捐赠地址。E 站的规则写的是直接打过去，经我这边转一道行不行，我还没确认。[EHWiki 的 BTC 交易规则](https://ehwiki.org/wiki/Donation#Trading_for_Bitcoins)
