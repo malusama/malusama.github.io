@@ -7,21 +7,21 @@
   "categories": ["项目"]
 }
 
-打开 JHenTai 想下个归档，要知道的其实是几件事：今天还剩多少图片点数，这个归档能不能用捐赠额度，GP 够不够扣。E 站把这些数字放在不同页面，所以我 fork 了 JHenTai，把它们搬到手机侧栏，打开菜单就能一起看。
+我 fork 了 JHenTai，给手机侧栏加了张额度卡。打开侧栏就能看剩余的图片点数和免费归档额度，GP、Credits 和 Hath 的余额也放在下面。
 
-JHenTai 是 jiangtian616 用 Flutter 做的第三方 E-Hentai 客户端，有手机、平板和桌面布局，也支持搜索、收藏、在线阅读和离线归档。这篇主要介绍我改的版本。侧栏代码在 `feature/sidebar-download-quota` 分支，目前提供源码，可以从分支自行构建。平时只想用 JHenTai 的话，上游有 Android、iOS 和桌面端发行包，iOS 的 IPA 需要自行签名。[我的 fork 和侧栏源码](https://github.com/malusama/JHenTai/tree/feature/sidebar-download-quota) · [上游发行页](https://github.com/jiangtian616/JHenTai/releases)
+JHenTai 是 jiangtian616 用 Flutter 写的第三方 E 站客户端，有手机、平板和桌面布局。平时可以拿它搜画廊、收藏、在线翻页，也能把归档下到本地看。我改的侧栏在 `feature/sidebar-download-quota` 分支，想试这张卡可以自己编译。上游有 Android、iOS 和桌面端发行包，iOS 的 IPA 需要自行签名。[我的 fork 和侧栏源码](https://github.com/malusama/JHenTai/tree/feature/sidebar-download-quota) · [上游发行页](https://github.com/jiangtian616/JHenTai/releases)
 
 ## 我在侧栏加了什么
 
-- **图片点数**显示剩余量和上限。在线翻页和逐张下载会消耗它，选择原图下载时消耗更快。遇到 509，可以先来看这里。
-- **捐赠归档**显示每周上限和估计剩余量。E 站按最近 168 小时滚动计算，七天前用掉的额度会逐笔释放。我用本机的归档记录估算，网页或其他设备上的下载可能没算进去，最终以 E 站归档窗口为准。
-- **GP、Credits 和 Hath** 是账户余额。归档窗口会显示这个压缩包要花多少钱，侧栏只负责把余额摆在一起。
+- **图片点数**显示剩余量和上限。在线翻页、逐张下图都会扣，逐张下原图扣得更快。碰到 509 可以先看这一项。
+- **捐赠归档**显示每周上限和估计剩余量。E 站每笔用掉的额度过七天才腾出来。我用本机最近七天的归档记录估算，在网页或另一台设备下的可能没算进去，具体看 E 站归档窗口。
+- **GP、Credits 和 Hath** 显示账户余额。某个归档要扣多少，点进归档窗口就能看到。
 
 {{< screenshot src="/img/jhentai/sidebar-account-quota.png" alt="JHenTai 手机侧栏的图片点数、捐赠归档估算和三种站内货币余额" width="556" height="676" displayWidth="390" >}}
 手机侧栏里的额度卡。图中的数字是示例数据。
 {{< /screenshot >}}
 
-JHenTai 详情页有「下载」和「归档」两个入口。「下载」会逐张取图，可以边下边看。「归档」是让 E 站打包成 ZIP，符合条件时走免费归档额度，其他情况按站点报价扣 GP 或 Credits。用「归档」不会消耗在线翻页的图片点数，下载和解压完成后就能在 App 里离线看。[JHenTai 常见问题](https://github.com/jiangtian616/JHenTai/wiki/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98) · [EHWiki 的归档规则](https://ehwiki.org/wiki/Archive)
+详情页的「下载」会一张张下图，可以边下边看，也会扣图片点数。「归档」是下 E 站打包好的 ZIP，走的是免费归档额度、GP 或 Credits，用不上图片点数。等 ZIP 下完解压，就能在 App 里离线看。[JHenTai 常见问题](https://github.com/jiangtian616/JHenTai/wiki/%E5%B8%B8%E8%A7%81%E9%97%AE%E9%A2%98) · [EHWiki 的归档规则](https://ehwiki.org/wiki/Archive)
 
 ## GP、Credits、Hath 分别花在哪
 
@@ -33,7 +33,7 @@ JHenTai 详情页有「下载」和「归档」两个入口。「下载」会逐
 
 [GP](https://ehwiki.org/wiki/Gallery_Points) · [Credits](https://ehwiki.org/wiki/Credits) · [Hath](https://ehwiki.org/wiki/Hath) · [Hath Perks 列表](https://ehwiki.org/wiki/Hath_Perks)
 
-E 站的 **GP Exchange** 和 **Hath Exchange** 都在 My Home 里，用 Credits 挂买单和卖单。GP 盘口按 **千 GP（kGP）** 报价，例如 200 C/kGP 表示 200 Credits 买 1,000 GP。Hath 则按单个报价。两边的 1% 成交手续费都从卖家收到的 Credits 里扣。只是偶尔下一两个归档，可以直接看归档窗口给的 Credits 报价。经常打包下载的话，可以先看看 GP 卖盘，比较手动兑换和自动折算的价格。[官方 GP 盘口](https://e-hentai.org/exchange.php?t=gp) · [官方 Hath 盘口](https://e-hentai.org/exchange.php?t=hath) · [GP 交易规则](https://ehwiki.org/wiki/Gallery_Point_Exchange) · [Hath 交易规则](https://ehwiki.org/wiki/Hath_Exchange)
+**GP Exchange** 和 **Hath Exchange** 都在 My Home 里，用 Credits 挂单。GP 按千报价，200 C/kGP 就是 200 Credits 买 1,000 GP。Hath 按个报价。两个市场都是卖家付 1%，直接从成交收到的 Credits 里扣。偶尔下个归档，直接看归档窗口的 Credits 报价就行。下得多的话，可以对一下 GP 卖盘，看看先换 GP 能省多少。[官方 GP 盘口](https://e-hentai.org/exchange.php?t=gp) · [官方 Hath 盘口](https://e-hentai.org/exchange.php?t=hath) · [GP 交易规则](https://ehwiki.org/wiki/Gallery_Point_Exchange) · [Hath 交易规则](https://ehwiki.org/wiki/Hath_Exchange)
 
 ## 现在 1 Hath 多少，怎么买
 
@@ -45,7 +45,7 @@ E 站的 **GP Exchange** 和 **Hath Exchange** 都在 My Home 里，用 Credits 
 
 ## 捐赠之后，多了哪些功能
 
-E 站按**累计捐赠金额**给星级，先捐 20 美元，之后再捐 30 美元，就达到银星。每捐 1 美元会一次性给 10,000 Credits。星级权益会保留，每日奖励在触发 Dawn of a New Day 时发放。以下是几个和看图、归档关系比较大的档位。[EHWiki 捐赠权益表](https://ehwiki.org/wiki/Donation#Rewards)
+星级按累计金额算。之前捐了 20 美元，再捐 30 美元就到银星。每捐 1 美元会拿到 10,000 Credits。星级权益会一直保留，每日奖励要触发 Dawn of a New Day 才能领。[EHWiki 捐赠权益表](https://ehwiki.org/wiki/Donation#Rewards)
 
 | 星级 | 累计捐赠 | 免费归档 | 主要变化 |
 | --- | ---: | ---: | --- |
@@ -61,7 +61,7 @@ E 站按**累计捐赠金额**给星级，先捐 20 美元，之后再捐 30 美
 
 ## Hath Perks 怎么买最划算
 
-先看自己想解决什么问题。下面用官方 Perks 页面标价，Credits 按上面两档卖盘的价格和数量估算。图片额度这条要逐级解锁，已经有前置 Perk 的话，只算还没买的部分。[官方 Hath Perks](https://e-hentai.org/hathperks.php) · [EHWiki 前置条件](https://ehwiki.org/wiki/Hath_Perks)
+图片额度要一级一级买。比如 Lots of Pages 标价 500 Hath，从零买还要加 200 Hath 的 More Pages。表里的 Credits 按上面两档卖盘算。[官方 Hath Perks](https://e-hentai.org/hathperks.php) · [EHWiki 前置条件](https://ehwiki.org/wiki/Hath_Perks)
 
 | 想要的功能 | 用 Hath 从零解锁 | 按卖价换算 | 哪个星级附带 |
 | --- | ---: | ---: | --- |
@@ -73,15 +73,15 @@ E 站按**累计捐赠金额**给星级，先捐 20 美元，之后再捐 30 美
 
 去广告和基础缩略图扩容各要 200 Hath，加上 More Pages 一共 600 Hath，铜星一次就给齐。[官方 Hath Perks](https://e-hentai.org/hathperks.php)
 
-- **偶尔看看、偶尔下个归档，先花 $0。** 用现有 GP 按次付费。还按 IP 计算图片点数的话，可以在 My Home 用 20,000 GP 临时开 24 小时的账户图片额度。[图片额度规则](https://ehwiki.org/wiki/My_Home#Overview)
-- **从零开始，只想缓解 509，$20 铜星通常最值。** 它把图片点数绑到账号，给 10,000 上限、5 GB 滚动归档额度、去广告和更多缩略图，还给 200,000 Credits。已经攒了 200 Hath、需求只有账户图片额度，可以直接买 More Pages。
-- **常看原图，或经常用完 5 GB 归档，$50 银星比较合适。** 它带 Source Nexus、25,000 图片点数和 10 GB 免费归档。已经是铜星的话，再捐 $30 到这一档。手里已有铜星、只想加图片点数，也可以花 500 Hath 买 Lots of Pages。
-- **经常用完 25,000 图片点数或 10 GB 归档，再考虑 $100 金星。** 这一档给 50,000 图片点数、20 GB 免费归档和网页 Multi-Page Viewer。只想在浏览器用 MPV、手里已有 Hath，单买花 300 Hath。平时用 JHenTai 的连续滚动阅读，可以继续用 App 自带的阅读布局。
+- **偶尔下归档，先用手里的 GP。** 图片点数还按 IP 算的话，My Home 可以花 20,000 GP 临时开一天账户额度。[图片额度规则](https://ehwiki.org/wiki/My_Home#Overview)
+- **经常碰到 509，我会先捐 $20 拿铜星。** 图片点数绑到自己的账号，捐赠还给 200,000 Credits。手里已经有 200 Hath，也可以直接开 More Pages。
+- **想看原图，或者每周 5 GB 用不够，再捐到 $50。** 已经是铜星就补 $30。如果只想把图片点数提到 25,000，铜星可以花 500 Hath 买 Lots of Pages。
+- **25,000 图片点数或 10 GB 归档经常用完，再看 $100 金星。** 只为了网页多页阅读，花 300 Hath 就能开 MPV。JHenTai 自带连续滚动。
 
 已经用 Hath 买过的 Perk，之后升星拿到同一项权益，E 站会退回当时花掉的 Hath。升档之前可以先去 **My Home → Hath Perks** 看已经解锁了哪些。[捐赠档位和 Hath 退还规则](https://ehwiki.org/wiki/Donation#Stars)
 
 ## 我另外做的 Hath Market
 
-我还做了一个独立网页 **Hath Market**，可以看 E 站的 Hath 参考盘口，也可以用「E 站充值试算」估一下捐赠所得的 Credits 按参考卖盘能换到多少 Hath 或 GP。试算时可以把钱包手续费算进去，盘口的采集时间也会显示在页面上。[Hath Market](https://hath.malu.moe/)
+我也做了个网页叫 **Hath Market**，上面有 E 站的 Hath 参考盘口和采集时间。「E 站充值试算」可以填捐赠预算和钱包手续费，估一下拿到的 Credits 能换多少 Hath 或 GP。[Hath Market](https://hath.malu.moe/)
 
 站上另有 Hath / BTC 撮合和演示。这次查价时，本站正式区没有可接的 Hath 卖单。EHWiki 对用站内资产换 BTC 的要求是 BTC 直接进入 E 站 Donation 钱包。目前 Hath 挂单的流程会先由平台收取买家按订单支付的款项，再向卖家的 Donation 地址支付 BTC，站方是否认可这套中转流程仍待确认。想看看它怎么走，可以用首页的「演示」。[EHWiki 的 BTC 交易规则](https://ehwiki.org/wiki/Donation#Trading_for_Bitcoins)
