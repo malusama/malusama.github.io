@@ -2737,12 +2737,20 @@ function calculateLayout(anchors, links) {
     separateCards(points);
   }
 
+  return measureLayout(Object.fromEntries(points.map(({ id, x, y }) => [id, [x, y]])), links);
+}
+
+function measureLayout(positions, links) {
   // Leave comfortable room around the outer cards after translating the result to canvas coordinates.
-  const left = Math.min(...points.map(point => point.x));
-  const top = Math.min(...points.map(point => point.y));
-  const positions = Object.fromEntries(points.map(({ id, x, y }) => [id, [x - left + 69, y - top + 41]]));
-  const width = Math.ceil(Math.max(...Object.values(positions).map(([x]) => x)) + 69);
-  const height = Math.ceil(Math.max(...Object.values(positions).map(([, y]) => y)) + 41);
+  const points = Object.values(positions);
+  const left = Math.min(...points.map(([x]) => x));
+  const top = Math.min(...points.map(([, y]) => y));
+  for (const point of points) {
+    point[0] += 69 - left;
+    point[1] += 41 - top;
+  }
+  const width = Math.ceil(Math.max(...points.map(([x]) => x)) + 69);
+  const height = Math.ceil(Math.max(...points.map(([, y]) => y)) + 41);
   return { positions, links, width, height };
 }
 
@@ -2796,34 +2804,84 @@ const historicalLinks = mapLinks.filter(key => historicalRelationKeys.has(key));
 const graph = extendLayout(calculateLayout(anchors, historicalLinks), mapLinks);
 
 function extendLayout({ positions, width, height }, links) {
+  const neighbors = new Map(searchEntries.map(([id]) => [id, []]));
+  for (const key of links) {
+    const [from, to] = relations[key];
+    neighbors.get(from).push([to, key]);
+    neighbors.get(to).push([from, key]);
+  }
+
+  // Grow the historical layout along documented ties first.
+  const queue = Object.keys(positions);
+  const occupied = Object.values(positions).map(cardBounds);
   const offsets = [[108, 0], [-108, 0], [0, 65], [0, -65], [108, 65], [-108, 65], [108, -65], [-108, -65]];
-  const occupied = Object.values(positions);
-  let group = 0;
-  function place(id, [x, y], center = false) {
-    if (positions[id]) return;
-    const available = ([xx, yy]) => xx >= 60 && yy >= 40 && occupied.every(([a, b]) => Math.abs(a - xx) >= 96 || Math.abs(b - yy) >= 52);
-    let point = center && available([x, y]) ? [x, y] : null;
-    for (let radius = 1; !point; radius++) {
-      point = offsets.map(([dx, dy]) => [x + dx * radius, y + dy * radius]).find(available);
+  for (const id of queue) {
+    const [x, y] = positions[id];
+    for (const [neighbor] of neighbors.get(id)) {
+      if (positions[neighbor]) continue;
+      let point;
+      for (let radius = 1; !point; radius++) {
+        point = offsets.map(([dx, dy]) => [x + dx * radius, y + dy * radius])
+          .find(candidate => hasRoom(cardBounds(candidate), occupied));
+      }
+      positions[neighbor] = point;
+      occupied.push(cardBounds(point));
+      queue.push(neighbor);
     }
-    positions[id] = point;
-    occupied.push(point);
   }
-  for (const [relative, children] of princelingFamilies) {
-    if (positions[relative]) for (const child of children) place(child, positions[relative]);
-  }
-  for (const [relative, children] of princelingFamilies) {
-    if (!positions[relative]) {
-      place(relative, [130 + group % 8 * 310, height + 145 + Math.floor(group / 8) * 190], true);
-      group++;
+
+  // Keep each remaining connected component together and pack it around the same map.
+  const remaining = new Set([...neighbors.keys()].filter(id => !positions[id]));
+  const families = [];
+  for (const root of remaining) {
+    const members = [root];
+    const familyLinks = new Set();
+    remaining.delete(root);
+    for (const id of members) {
+      for (const [neighbor, key] of neighbors.get(id)) {
+        familyLinks.add(key);
+        if (remaining.delete(neighbor)) members.push(neighbor);
+      }
     }
-    for (const child of children) place(child, positions[relative]);
+    members.sort((a, b) => neighbors.get(b).length - neighbors.get(a).length);
+    const familyAnchors = { [members[0]]: [0, 0] };
+    for (let i = 1; i < members.length; i++) {
+      const angle = (i - 1) * 2 * Math.PI / (members.length - 1);
+      familyAnchors[members[i]] = [125 * Math.cos(angle), 100 * Math.sin(angle)];
+    }
+    families.push(calculateLayout(familyAnchors, familyLinks));
   }
-  return {
-    positions, links,
-    width: Math.ceil(Math.max(width, ...occupied.map(([x]) => x + 69))),
-    height: Math.ceil(Math.max(height, ...occupied.map(([, y]) => y + 41)))
-  };
+
+  const slots = [];
+  for (let y = -height * .25; y <= height * 1.25; y += 36) {
+    const stagger = 17 * Math.sin(y);
+    for (let x = -width * .35; x <= width * 1.35; x += 42) {
+      const distance = Math.hypot((x - width / 2) / (width * 1.15), (y - height / 2) / height);
+      slots.push([x + stagger, y, distance]);
+    }
+  }
+  slots.sort((a, b) => a[2] - b[2]);
+  families.sort((a, b) => b.width * b.height - a.width * a.height);
+  for (const family of families) {
+    const w = family.width - 18;
+    const h = family.height - 14;
+    const bounds = ([x, y]) => [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+    const slot = slots.find(candidate => hasRoom(bounds(candidate), occupied));
+    const [x, y] = slot || [Math.max(...occupied.map(box => box[2])) + w / 2, height / 2];
+    occupied.push(bounds([x, y]));
+    for (const [id, [dx, dy]] of Object.entries(family.positions)) {
+      positions[id] = [x + dx - (family.width / 2), y + dy - (family.height / 2)];
+    }
+  }
+  return measureLayout(positions, links);
+}
+
+function cardBounds([x, y]) {
+  return [x - 49, y - 27, x + 49, y + 27];
+}
+
+function hasRoom([left, top, right, bottom], occupied) {
+  return occupied.every(([x1, y1, x2, y2]) => right <= x1 || left >= x2 || bottom <= y1 || top >= y2);
 }
 
 let state = { person: null, edge: null, savedCamera: null };
