@@ -68,10 +68,13 @@ for (const [path, $] of pages) {
 const map = pages.get(mapPage);
 let mapPeople = [];
 if (map) {
-  const script = map('script').text();
+  const roster = JSON.parse(await readFile(join(root, 'tools/early-ccp-relationship-map/data/princelings.json'), 'utf8'));
+  const script = map('script').text().replace('/* Embed the research data here */ null', () =>
+    JSON.stringify(roster).replaceAll('<', '\\u003c'));
   const split = script.indexOf('// End of map data.');
   if (split < 0) throw new Error('The relationship map is missing its data boundary');
   mapPeople = runInNewContext(`${script.slice(0, split)}\nrelationshipSearchEntries()`, {}, { timeout: 1000 });
+  map('script').text(script);
   const scriptHash = createHash('sha256').update(script).digest('base64');
   map('head').prepend(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">`);
   await writeFile(mapPage, map.html().trim() + '\n');

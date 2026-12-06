@@ -2515,10 +2515,138 @@ const personAliases = {
   jiangshaoyue: ["江石溪"]
 };
 
+const princelingData = /* Embed the research data here */ null;
+const historicalRelationKeys = new Set(Object.keys(relations));
+const princelingIds = new Set();
+const princelingFamilies = new Map();
+const princelingTerms = ["太子党", "太子黨", "红二代", "紅二代", "princelings"];
+const princelingSource = "https://malu.moe/tools/early-ccp-relationship-map/data/princelings.json";
+Object.assign(sources, {
+  cpdPaper: ["Tony Huiquan Zhang，2019年高干亲属样本研究", "https://doi.org/10.1017/jea.2019.11"],
+  cpdData: ["研究数据及原表出处（AGPL-3.0）", princelingSource],
+  cpdLiPengMemoir: ["李鹏自述父母及对收养传言的澄清", "https://news.sina.com.cn/c/2014-08-08/155330654196.shtml"],
+  cpdLiPengParents: ["《李鹏回忆录》所载李硕勋和赵君陶结婚照", "https://culture.people.com.cn/n/2014/0721/c87423-25309585.html"],
+  cpdMengYao: ["中央社：姚依林家属公开露面及孟学农传言", "https://www.cna.com.tw/news/acn/201709070063.aspx"],
+  cpdZhuLiuJian: ["人民网：朱德的外孙刘建本人回忆", "https://dangshi.people.com.cn/n1/2016/0622/c85037-28469821.html"],
+  cpdWangKun: ["同济大学：周巍峙、王昆及其叔父王鹤寿", "https://mednew.tongji.edu.cn/ggw/Web/Show/3055"],
+  cpdWangQishan: ["布鲁金斯学会：王岐山与姚依林的亲属关系", "https://www.brookings.edu/wp-content/uploads/2018/03/china_20180318_wang_qishan_profile.pdf"],
+  cpdWangYi: ["《人民文摘》：王毅与钱嘉东的亲属关系", "https://paper.people.com.cn/rmwz/html/2013-06/01/content_1264451.htm"],
+  cpdBoFamily: ["中央社：薄瓜瓜公开谈父亲薄熙来和母亲谷开来", "https://www.cna.com.tw/news/acn/202412050163.aspx"],
+  cpdBoXilai: ["布鲁金斯学会：薄熙来等人的高干家庭背景", "https://www.brookings.edu/articles/chinas-team-of-rivals/"],
+  cpdZuoTaibei: ["左太北访谈：父亲左权与抚养她的彭德怀", "https://www.szhgh.com/Article/red-china/redman/2017-06-12/139705.html"],
+  cpdYuZhengsheng: ["Tony Huiquan Zhang：俞正声与其父俞启威（黄敬）", "https://doi.org/10.1017/jea.2019.11"],
+  cpdMaoShao: ["人民网：毛岸青、邵华合著《我们的父亲毛泽东》", "https://dangshi.people.com.cn/GB/146570/389532/"]
+});
+
+const cpdPersonIds = {
+  薄熙来: "boxilai", 王岐山: "wangqishan", 刘源: "liuyuan", 陈元: "chenyuan", 俞正声: "yuzhengsheng",
+  邓朴方: "dengpufang", 曾庆红: "zengqinghong", 张又侠: "zhangyouxia", 胡海峰: "huhaifeng",
+  "刘英": "liuyingZhejiang", "李达（军队）": "lidaGeneral", "彭真（原名傅懋恭）": "pengzhen"
+};
+const cpdRelationLabels = {
+  岳父: "翁婿", 叔: "叔侄", 祖父: "祖孙", 兄: "兄弟姐妹", 弟: "兄弟", 养父: "抚养关系",
+  外祖父: "外祖孙", 兄岳父: "兄长的姻亲", 妻兄: "姻亲", 表叔祖父: "表亲", 姑父: "姑父与内侄",
+  "家翁/公公": "翁媳", "祖父-堂叔祖父": "族亲", "外公-外孙女婿": "外孙女婿", 姐夫: "姻亲", 姨夫: "姨甥"
+};
+const cpdNotes = {
+  A007: ["family", "父子", "薄一波是薄熙来的父亲。布鲁金斯学会把薄熙来列入有高干家庭背景的领导人。", "cpdBoXilai"],
+  A065: ["family", "堂兄妹，过继后为兄妹", "江泽慧是江上青之女。江泽民原是她的堂兄，过继到江上青一房后与她也以兄妹相称。", "jiangZehuiMemoir"],
+  A120: ["disputed", "翁婿说法待核", "研究表记为岳父。家属公开露面的报道提到这一说法曾受质疑，未能证实这段姻亲。", "cpdMengYao"],
+  A126: ["family", "翁媳", "彭丽媛和习近平是夫妻，习仲勋是彭丽媛的公公。原表的亲属称谓方向有误。", "xiFamily"],
+  A132: ["family", "翁媳", "邵华是毛岸青的妻子，与毛泽东是翁媳关系。原表的亲属称谓方向有误。", "cpdMaoShao"],
+  A148: ["family", "翁婿", "姚依林是王岐山的岳父。", "cpdWangQishan"],
+  A193: ["family", "父子", "俞启威（黄敬）曾任天津市长，是俞正声的父亲。", "cpdYuZhengsheng"],
+  A218: ["disputed", "外祖孙说法待核", "研究表将朱成虎列为朱德外孙；公开的家庭回忆所记是朱敏的儿子刘建，不宜将两人合并。", "cpdZhuLiuJian"],
+  B242: ["disputed", "收养说法遭当事人否认", "李鹏在回忆录中说，周恩来和邓颖超照顾过包括他在内的烈士子弟。他本人明确否认是周恩来的养子。", "cpdLiPengMemoir"],
+  B243: ["family", "叔父、嗣父", "江上青是江泽民的六叔。江上青遇难后，江泽民被过继到这一房。", "jiangShangqingAdoption"],
+  B244: ["family", "抚养关系", "左太北是左权与刘志兰的女儿。她在访谈中回忆，父亲牺牲后彭德怀关心并抚养她。", "cpdZuoTaibei"],
+  B276: ["disputed", "抚养关系待核", "研究表列有这条抚养关系；尚缺材料能够确认其具体称谓。"],
+  B232: ["disputed", "亲属关系待核", "研究表列为父女；这里保留待核记录，家庭关系的具体类型仍需佐证。"],
+  C282: ["family", "妻子的叔父", "周巍峙的妻子王昆是王鹤寿的侄女。这条关系经由婚姻建立。", "cpdWangKun"],
+  C294: ["disputed", "父子说法待核", "研究表记为父子。这条个案目前仅作为可追溯的研究记录。"],
+  C295: ["family", "翁婿", "外交官钱嘉东是王毅的岳父。", "cpdWangYi"]
+};
+
+function addPrincelingRecords(rows) {
+  const idsByName = new Map(Object.entries(people).map(([id, [person]]) => [person, id]));
+  const idsOfCases = new Map(rows.map(([caseId, person]) => [person, cpdPersonIds[person] || idsByName.get(person) || "cpd-" + caseId]));
+  const familyPairs = new Set(Object.values(relations).filter(r => ["family", "union"].includes(r[2])).map(r => r.slice(0, 2).sort().join("/")));
+
+  for (const [caseId, person, relative, kinship, sex] of rows) {
+    const id = idsOfCases.get(person);
+    const relativeId = cpdPersonIds[relative] || idsOfCases.get(relative) || idsByName.get(relative) || "cpd-relative-" + caseId;
+    idsByName.set(relative, relativeId);
+    const relativeName = relative === "李达（军队）" ? "李达（开国上将）" : relative.replace("（原名傅懋恭）", "");
+    if (!people[relativeId]) people[relativeId] = [relativeName, relative === "刘英" ? "曾在浙江从事中共党务" : "研究样本中的亲属", "这位人物见于高干亲属研究的公开数据，可从连线查看具体关系和出处。", ["cpdData"]];
+    const label = ["父", "母"].includes(kinship)
+      ? kinship + (sex === "女" ? "女" : "子")
+      : cpdRelationLabels[kinship] || "亲属";
+    const [type, relationLabel, description, source] = cpdNotes[caseId] || ["family", label, `公开研究数据记载${person}与${relativeName}是${label}关系。`];
+    const keys = source ? [source, "cpdData", "cpdPaper"] : ["cpdData", "cpdPaper"];
+    if (!people[id] || people[id][1] === "研究样本中的亲属") people[id] = [person, type === "disputed" ? "亲属关系待核" : `${relativeName} · ${relationLabel}`, description, keys];
+    else if (!people[id][3].includes("cpdData")) people[id][3].push("cpdData");
+    princelingIds.add(id);
+    const pair = [id, relativeId].sort().join("/");
+    if (!familyPairs.has(pair)) {
+      relations["cpd-" + caseId] = [relativeId, id, type, relationLabel, "研究资料", description, keys, 0];
+      familyPairs.add(pair);
+    }
+    if (!princelingFamilies.has(relativeId)) princelingFamilies.set(relativeId, []);
+    princelingFamilies.get(relativeId).push(id);
+  }
+}
+
+if (princelingData) addPrincelingRecords(princelingData.rows);
+
+Object.assign(people, {
+  lishuoxun: ["李硕勋", "李鹏的父亲", "早期中共党员，1931年遇害。李鹏回忆录记载了父亲的经历。", ["cpdLiPengMemoir", "cpdLiPengParents"]],
+  zhaojuntao: ["赵君陶", "李鹏的母亲", "1926年与李硕勋结婚。李鹏的回忆录载有两人的婚礼照片。", ["cpdLiPengParents"]],
+  gukailai: ["谷开来", "薄熙来的妻子", "曾从事律师工作。薄瓜瓜公开谈及与她、薄熙来的家庭关系。", ["cpdBoFamily"]],
+  boguagua: ["薄瓜瓜", "薄熙来、谷开来之子", "公开报道确认其父母为薄熙来和谷开来。", ["cpdBoFamily"]]
+});
+princelingFamilies.set("lipeng", [...(princelingFamilies.get("lipeng") || []), "lishuoxun", "zhaojuntao"]);
+Object.assign(relations, {
+  cpdLiParents: ["lishuoxun", "zhaojuntao", "union", "夫妻", "1926年起", "两人在上海结婚，后来育有李鹏。", ["cpdLiPengParents"], 0],
+  cpdLiBirthFather: ["lishuoxun", "lipeng", "family", "父子", "1928年起", "李硕勋是李鹏的生父。", ["cpdLiPengMemoir"], 0],
+  cpdLiBirthMother: ["zhaojuntao", "lipeng", "family", "母子", "1928年起", "赵君陶是李鹏的母亲。", ["cpdLiPengParents"], 0]
+});
+if (people.boxilai) {
+  princelingFamilies.set("boxilai", [...(princelingFamilies.get("boxilai") || []), "gukailai", "boguagua"]);
+  Object.assign(relations, {
+    boGuMarriage: ["boxilai", "gukailai", "union", "夫妻", "家属资料", "薄熙来与谷开来育有薄瓜瓜。", ["cpdBoFamily"], 0],
+    boSonGuagua: ["boxilai", "boguagua", "family", "父子", "家属资料", "薄瓜瓜是薄熙来之子。", ["cpdBoFamily"], 0],
+    guSonGuagua: ["gukailai", "boguagua", "family", "母子", "家属资料", "薄瓜瓜是谷开来之子。", ["cpdBoFamily"], 0]
+  });
+}
+
+Object.assign(sources, {
+  xiZhongxunDetention: ["《习仲勋画传》：1962年失势及1967年被带往西安批斗", "https://dangshi.people.com.cn/n/2014/1208/c85037-26164974-2.html"],
+  xiJinpingReturn: ["澎湃新闻：习近平初到梁家河三个多月后曾返回北京", "https://www.thepaper.cn/newsDetail_forward_1250460"],
+  xiQiReporting: ["《China Books Review》：习仲勋传记所述齐心报告一事", "https://chinabooksreview.com/2025/11/13/xi-zhongxun/"],
+  xiLiangjiahe: ["新华社访谈：1969年1月赴梁家河插队", "https://www.xinhuanet.com/politics/2017-02/05/c_1120412996.htm"]
+});
+people.xizhongxun[1] = "国务院原副总理、曾任中共中央政治局委员";
+people.xizhongxun[2] = "参与创建陕甘边革命根据地，1959年任国务院副总理。1962年因《刘志丹》小说案被打倒，文革中遭关押、批斗和监护。后来主政广东，推动试办经济特区，1982年当选中共中央政治局委员。";
+people.xizhongxun[3].push("xiZhongxunDetention");
+lifeMilestones.xizhongxun.splice(5, 0,
+  ["1967年", "被带到西安关押和批斗", "《习仲勋画传》记述，来自陕西的红卫兵将他从北京带往西安。", "xiZhongxunDetention"]);
+lifeMilestones.xijinping.unshift(
+  ["1966年", "文革初期的拘禁与举报说法", "有关齐心报告的叙述将这件事放在北京的拘禁阶段。可从齐心的母子关系卡查看出处。", "xiQiReporting", true],
+  ["1969年", "赴梁家河插队，曾短暂返回北京", "早年访谈的报道记载，他到梁家河三个多月后跑回北京，后来又返回梁家河。", "xiJinpingReturn"]);
+accounts.xiQiMother = [
+  ["下乡前，据传记记载齐心报告一事", "《China Books Review》介绍 Joseph Torigian 的《习仲勋传》时说，1966年习近平一度被拘在北京中央党校，跑出去向母亲求食后，齐心向有关人员报告。这段记述发生在去梁家河以前。", "xiQiReporting"],
+  ["1969年，从梁家河返回北京", "据澎湃新闻报道，习近平在梁家河插队三个多月后跑回北京，后来又回到梁家河。这篇报道未指称是齐心举报。", "xiJinpingReturn"]
+];
+accounts.xiKangNovel = [
+  ["1962年小说案与文革关押", "1962年，时任国务院副总理的习仲勋因《刘志丹》小说案失势。文革中他再次遭受迫害，1967年被来自陕西的红卫兵带往西安关押和批斗。", "xiZhongxunDetention"],
+  ["1980年平反文件", "中共中央1980年发出的通知正式为所谓「习仲勋反党集团」平反。", "xiZhongxunRehab"]
+];
+
 function relationshipSearchEntries() {
-  return Object.keys(overview.positions).map(id => {
+  const ids = new Set([...Object.keys(overview.positions), ...princelingFamilies.keys(), ...[...princelingFamilies.values()].flat()]);
+  return [...ids].map(id => {
     const [name, role] = people[id];
-    return [id, name, role, personAliases[id] || []];
+    return [id, name, role, [...(personAliases[id] || []), ...(princelingIds.has(id) ? princelingTerms : [])]];
   });
 }
 
@@ -2663,7 +2791,40 @@ relations.pengHuangLushan[3] = "支持彭德怀意见后受批判";
 const drawnRelations = new Set(Object.keys(relations).filter(key =>
   relations[key][2] === "work" ? directTies.has(key) : !excludedLines.has(key)
 ));
-const graph = calculateLayout(anchors, [...drawnRelations]);
+const mapLinks = [...drawnRelations];
+const historicalLinks = mapLinks.filter(key => historicalRelationKeys.has(key));
+const graph = extendLayout(calculateLayout(anchors, historicalLinks), mapLinks);
+
+function extendLayout({ positions, width, height }, links) {
+  const offsets = [[108, 0], [-108, 0], [0, 65], [0, -65], [108, 65], [-108, 65], [108, -65], [-108, -65]];
+  const occupied = Object.values(positions);
+  let group = 0;
+  function place(id, [x, y], center = false) {
+    if (positions[id]) return;
+    const available = ([xx, yy]) => xx >= 60 && yy >= 40 && occupied.every(([a, b]) => Math.abs(a - xx) >= 96 || Math.abs(b - yy) >= 52);
+    let point = center && available([x, y]) ? [x, y] : null;
+    for (let radius = 1; !point; radius++) {
+      point = offsets.map(([dx, dy]) => [x + dx * radius, y + dy * radius]).find(available);
+    }
+    positions[id] = point;
+    occupied.push(point);
+  }
+  for (const [relative, children] of princelingFamilies) {
+    if (positions[relative]) for (const child of children) place(child, positions[relative]);
+  }
+  for (const [relative, children] of princelingFamilies) {
+    if (!positions[relative]) {
+      place(relative, [130 + group % 8 * 310, height + 145 + Math.floor(group / 8) * 190], true);
+      group++;
+    }
+    for (const child of children) place(child, positions[relative]);
+  }
+  return {
+    positions, links,
+    width: Math.ceil(Math.max(width, ...occupied.map(([x]) => x + 69))),
+    height: Math.ceil(Math.max(height, ...occupied.map(([, y]) => y + 41)))
+  };
+}
 
 let state = { person: null, edge: null, savedCamera: null };
 let camera = { x: 0, y: 0, scale: 1 };
@@ -3235,6 +3396,15 @@ function renderPersonResults() {
     [name, ...aliases, id].some(term => term.toLowerCase().includes(query))) : [];
   matches.sort((a, b) => Number(b[1] === query) - Number(a[1] === query));
   searchResults.replaceChildren();
+  if (princelingTerms.includes(query)) {
+    const note = node("li", "高干亲属研究样本 · ", "no-results");
+    const link = node("a", "数据出处");
+    link.href = sources.cpdPaper[1];
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    note.append(link);
+    searchResults.append(note);
+  }
   for (const [id, name, role] of matches) {
     const row = node("li");
     const button = node("button");
@@ -3299,6 +3469,10 @@ placeMarkers();
 setCamera(overviewCamera());
 updateSelection();
 searchForm.hidden = false;
+if (!location.hash) {
+  searchQuery.value = (new URLSearchParams(location.search).get("q") || "").slice(0, 80);
+  renderPersonResults();
+}
 addEventListener("hashchange", openAddress);
 openAddress();
 </script>
