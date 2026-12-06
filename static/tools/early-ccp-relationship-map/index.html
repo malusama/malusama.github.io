@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<meta name="description" content="查找民国至新中国早期的人物、关系、生平与资料出处。">
+<meta name="description" content="查找民国至当代的人物、关系、生平与资料出处。">
 <link rel="canonical" href="https://malu.moe/tools/early-ccp-relationship-map/">
-<title>民国至新中国早期人物关系图</title>
+<title>中国近现代人物关系图</title>
 <style>
   :root {
     --ink: #272923; --muted: #615f54; --paper: #f6f2e9; --sheet: #fffcf5;
@@ -115,7 +115,7 @@
 </head>
 <body>
 <main class="workspace" id="workspace">
-  <h1 class="visually-hidden" id="page-title">民国至新中国早期人物关系图</h1>
+  <h1 class="visually-hidden" id="page-title">中国近现代人物关系图</h1>
   <p class="visually-hidden" id="canvas-help">拖动或双指滑动平移。捏合或按加减号缩放，按零查看全图。选择人物会高亮直接相连的人物和连线。再点高亮的人物会打开两人之间的关系。按 Escape 清除选择。</p>
   <div class="map-toolbar">
     <form class="map-search" id="map-search" role="search" hidden>
@@ -185,6 +185,7 @@ const categories = {
   family: { label: "亲属·抚养", color: "#397369", dash: [] },
   pursuit: { label: "追求·感情", color: "#956127", dash: [7, 4] },
   work: { label: "直接往来", color: "#4a6789", dash: [5, 4] },
+  succession: { label: "职务交接", color: "#354f84", dash: [] },
   conflict: { label: "冲突·迫害·申诉", color: "#733f72", dash: [] },
   disputed: { label: "有争议", color: "#68645e", dash: [2, 5] }
 };
@@ -2201,11 +2202,137 @@ lifeMilestones.caocy = [
   ["1934年", "赴康奈尔大学学习", "攻读农作物细胞遗传学，后来在复旦大学和沈阳农学院等校任教。", "caoAgronomy"]
 ];
 
+Object.assign(sources, {
+  huaChronology: ["新华社：《华国锋同志生平》", "https://news.sina.com.cn/c/2008-09-01/042714383534s.shtml"],
+  huYaobangChronology: ["人民网：《胡耀邦生平大事年表》", "https://dangshi.people.com.cn/n/2014/0106/c85037-24033792-3.html"],
+  eleventhSixthPlenum: ["1981年十一届六中全会公报", "https://cpc.people.com.cn/GB/64162/64168/64563/65374/4441926.html"],
+  zhaoActing: ["1987年中共中央政治局扩大会议公报，《人民日报》", "https://cn.govopendata.com/renminribao/1987/01/17/1/"],
+  thirteenthFirstPlenum: ["1987年十三届一中全会公报", "https://cpc.people.com.cn/GB/64162/64168/64566/65383/4441834.html"],
+  thirteenthFourthPlenum: ["1989年十三届四中全会公报", "https://cpc.people.com.cn/GB/64162/64168/64566/65386/4441846.html"],
+  zhaoObituary: ["《卫报》：赵紫阳的生平及1989年后的处境", "https://www.theguardian.com/news/2005/jan/18/guardianobituaries.china"],
+  zhaoMemoir: ["赵紫阳口述回忆录《改革历程》英文版，出版社书目", "https://www.simonandschuster.net/books/Prisoner-of-the-State/Zhao-Ziyang/9781439154076"],
+  zhaoVisit: ["1989年5月19日《人民日报》：赵紫阳等到广场看望绝食学生", "https://cn.govopendata.com/renminribao/1989/05/19/1/"],
+  zhaoLiangBurial: ["《联合早报》：赵紫阳、梁伯琪骨灰合葬", "https://www.zaobao.com.sg/news/china/story20191019-998247"],
+  dengChronology: ["人民网：邓小平生平，含军委职务交接", "https://cpc.people.com.cn/n/2013/0814/c69682-22559800.html"],
+  jiangZeminChronology: ["国家档案局：2022年江泽民逝世公告及生平", "https://www.saac.gov.cn/daj/yaow/202212/27d946f87d7346cbbe9ad127dad85c50.shtml"],
+  jiangFarewell: ["新华社：江泽民遗体送别及王冶坪出席记录", "https://www.cac.gov.cn/2022-12/06/c_1671957392928180.htm"],
+  jiangCentenary: ["新华社：习近平在纪念江泽民诞辰100周年大会上的讲话", "https://www.xinhuanet.com.cn/politics/20260817/2429eb536a4b41c4a8aec809cf7b37c3/c.html"],
+  sixteenthFirstPlenum: ["2002年十六届一中全会公报及胡锦涛简历，新华网通稿", "https://finance.sina.com.cn/roll/20021116/0803279190.shtml"],
+  sixteenthFourthPlenum: ["2004年十六届四中全会公报", "https://fuwu.12371.cn/2012/09/27/ARTI1348737447692400.shtml"],
+  eighteenthFirstPlenum: ["2012年十八届一中全会公报", "https://au.china-embassy.gov.cn/jbwzlm/gdxw/201211/t20121115_1001410.htm"],
+  xiState2013: ["新华社：2013年国家主席及国家军委主席交接", "https://lianghui.people.com.cn/2013npc/n/2013/0314/c358756-20790675.html"],
+  xiChronology: ["新华社：习近平简历，2022年10月", "https://cpc.people.com.cn/n1/2022/1023/c448511-32550074.html"],
+  xiState2023: ["新华社：2023年全国人大选举国家主席和国家军委主席", "https://www.xinhuanet.com/politics/leaders/2023-03/10/c_1129425472_5.htm"],
+  xiFamily: ["央广网：习近平、习仲勋与彭丽媛的公开家庭资料", "https://news.cnr.cn/native/gd/20161214/t20161214_523340272.shtml"],
+  xiZhongxunChronology: ["共产党员网：《习仲勋同志生平》", "https://news.12371.cn/2013/10/12/ARTI1381549126172911.shtml"],
+  liPengChronology: ["新华社：《李鹏同志逝世》及生平", "https://cpc.people.com.cn/GB/n1/2019/0723/c87393-31251774.html"],
+  zhuRongjiChronology: ["新华社：《朱镕基同志生平》", "https://www.moe.gov.cn/jyb_xwfb/moe_1946/2026/202608/t20260818_1447196.html"],
+  wenJiabaoChronology: ["人民网：温家宝简历", "https://politics.people.com.cn/n/2012/1116/c1001-19602015.html"],
+  premierTerms: ["战略与国际研究中心（CSIS）：中国国务院总理任期表", "https://beyondparallel.csis.org/wp-content/uploads/2017/03/China-DPRK-High-Level-Officials-Reference-List_FINAL_170315.pdf#page=2"],
+  liKeqiangAppointment: ["新华社：2013年全国人大决定李克强为总理", "https://lianghui.people.com.cn/2013npc/n/2013/0316/c357183-20810671.html"],
+  liKeqiangChronology: ["新华社：《李克强同志逝世》及生平", "https://app.www.gov.cn/govdata/gov/202310/27/508811/article.html"],
+  liQiangAppointment: ["新华社：2023年全国人大决定李强为总理", "https://www.moe.gov.cn/jyb_xwfb/s6052/moe_838/202303/t20230312_1050458.html"]
+});
+Object.assign(people, {
+  huaguofeng: ["华国锋", "1976—1981年任中共中央主席", "周恩来逝世后出任国务院总理，1976年毛泽东逝世后任中共中央主席和中共中央军委主席。1980年卸任总理，1981年辞去党主席及党军委主席。", ["huaChronology", "eleventhSixthPlenum"]],
+  huyaobang: ["胡耀邦", "1982—1987年任中共中央总书记", "1981年接任中共中央主席。1982年中共十二大后，中央不再设主席，胡耀邦当选总书记。1987年1月辞职。", ["huYaobangChronology", "eleventhSixthPlenum", "zhaoActing"]],
+  zhaoziyang: ["赵紫阳", "国务院总理、后任中共中央总书记", "1980—1987年任国务院总理，1987年1月代理总书记，11月正式当选。1989年六四事件后被撤职，此后长期受到软禁，2005年去世。其口述回忆录于2009年出版。", ["zhaoObituary", "thirteenthFirstPlenum", "thirteenthFourthPlenum", "zhaoMemoir"]],
+  jiangzemin: ["江泽民", "1989—2002年任中共中央总书记", "曾任上海市长、上海市委书记。1989年6月当选中共中央总书记，2002年由胡锦涛接任，2004年卸任中共中央军委主席，次年卸任国家军委主席。2022年去世。", ["jiangZeminChronology", "thirteenthFourthPlenum", "sixteenthFourthPlenum"]],
+  hujintao: ["胡锦涛", "2002—2012年任中共中央总书记", "2002年接任中共中央总书记，2003年当选国家主席。2004年接任中共中央军委主席，2012年将党内两项职务交接给习近平，2013年卸任国家主席。", ["sixteenthFirstPlenum", "sixteenthFourthPlenum", "eighteenthFirstPlenum", "xiState2013"]],
+  xijinping: ["习近平", "2012年起任中共中央总书记", "历任福建省省长、浙江省委书记、上海市委书记。2012年当选中共中央总书记并任中共中央军委主席，2013年首次当选国家主席和国家军委主席。", ["xiChronology", "eighteenthFirstPlenum", "xiState2013", "xiState2023"]],
+  lipeng: ["李鹏", "1988—1998年任国务院总理", "1987年11月接任代总理，1988年正式就任。1989年6月代表中央政治局在十三届四中全会上提出关于赵紫阳的报告。1998年转任全国人大常委会委员长。", ["liPengChronology", "thirteenthFourthPlenum"]],
+  zhurongji: ["朱镕基", "1998—2003年任国务院总理", "曾与江泽民同在上海任职，后任国务院副总理和总理。任总理期间，中国于2001年加入世界贸易组织。", ["zhuRongjiChronology", "premierTerms"]],
+  wenjiabao: ["温家宝", "2003—2013年任国务院总理", "1980年代曾任中共中央办公厅主任。1998年任国务院副总理，2003年接替朱镕基出任总理。", ["wenJiabaoChronology", "premierTerms", "liKeqiangAppointment"]],
+  likeqiang: ["李克强", "2013—2023年任国务院总理", "历任河南省省长、辽宁省委书记、国务院副总理。2013年接替温家宝出任国务院总理，2023年卸任后于同年10月去世。", ["liKeqiangChronology", "liKeqiangAppointment"]],
+  liqiang: ["李强", "2023年起任国务院总理", "2023年3月，国家主席习近平提名李强为国务院总理人选，经全国人大会议决定后签署主席令任命。", ["liQiangAppointment"]],
+  xizhongxun: ["习仲勋", "原国务院副总理", "曾任国务院副总理。1978年到广东工作，参与推动广东实行特殊政策和创办经济特区。习近平的父亲。", ["xiZhongxunChronology", "xiFamily"]],
+  pengliyuan: ["彭丽媛", "歌唱家", "军旅歌唱家，与习近平结婚。两人的家庭关系见公开报道。", ["xiFamily"]],
+  wangyeping: ["王冶坪", "江泽民的妻子", "新华社在2022年江泽民遗体送别报道中记载了王冶坪与其他亲属到场。", ["jiangFarewell"]],
+  liangboqi: ["梁伯琪", "赵紫阳的妻子", "2013年去世。2019年，与赵紫阳的骨灰在北京昌平合葬。", ["zhaoLiangBurial"]]
+});
+people.dengxp[1] = "改革开放时期的主要领导人";
+people.dengxp[2] = "早年曾在莫斯科学习。1975年批示处理孙维世家属的申诉。改革开放时期任中共中央军委主席，1989年11月辞职，江泽民接任。";
+people.dengxp[3].push("dengChronology");
+
+Object.assign(overview.positions, {
+  huaguofeng: [742, 1210], huyaobang: [184, 1348], zhaoziyang: [334, 1368], jiangzemin: [510, 1382],
+  hujintao: [707, 1440], xijinping: [887, 1423], lipeng: [430, 1290], zhurongji: [608, 1326],
+  wenjiabao: [771, 1358], likeqiang: [1008, 1325], liqiang: [1005, 1375],
+  xizhongxun: [884, 1331], pengliyuan: [1036, 1462], wangyeping: [503, 1465], liangboqi: [241, 1445]
+});
+Object.assign(relations, {
+  maoHuaChair: ["mao", "huaguofeng", "succession", "接任中共中央主席", "1976年10月", "毛泽东去世后，华国锋出任中共中央主席和中共中央军委主席。他此前已在当年4月出任国务院总理。", ["huaChronology"], 0],
+  huaHuChair: ["huaguofeng", "huyaobang", "succession", "接任中共中央主席", "1981年6月", "十一届六中全会同意华国锋辞去中央委员会主席职务，选举胡耀邦为主席。1982年党章修改后，中央不再设主席，胡耀邦当选总书记。", ["eleventhSixthPlenum", "huYaobangChronology"], 0],
+  huaZhaoPremier: ["huaguofeng", "zhaoziyang", "succession", "国务院总理交接", "1980年9月", "华国锋卸任国务院总理，赵紫阳接任。", ["huaChronology", "zhaoObituary"], 0],
+  huYaoZhaoSecretary: ["huyaobang", "zhaoziyang", "succession", "总书记职务交接", "1987年1月至11月", "胡耀邦1月辞去中共中央总书记职务，赵紫阳代理。11月，赵紫阳在十三届一中全会上正式当选。", ["zhaoActing", "thirteenthFirstPlenum"], 0],
+  dengZhaoCmc: ["dengxp", "zhaoziyang", "work", "中央军委主席与第一副主席", "1987—1989年", "十三届一中全会决定邓小平任中共中央军委主席，赵紫阳任第一副主席。1989年6月，赵紫阳被撤销这个职务。", ["thirteenthFirstPlenum", "thirteenthFourthPlenum"], 0],
+  zhaoJiangSecretary: ["zhaoziyang", "jiangzemin", "succession", "六四事件后总书记换任", "1989年6月", "6月23至24日，中共十三届四中全会撤销赵紫阳的总书记等职务，选举江泽民为总书记。江泽民此前任上海市委书记。", ["thirteenthFourthPlenum", "jiangZeminChronology", "zhaoObituary"], 0],
+  zhaoLiPremier: ["zhaoziyang", "lipeng", "succession", "国务院总理交接", "1987年11月至1988年4月", "赵紫阳辞去国务院总理职务，李鹏先任代总理，次年正式就任。1989年李鹏代表中央政治局向十三届四中全会提出关于赵紫阳的报告。", ["liPengChronology", "thirteenthFourthPlenum"], 0],
+  dengJiangCmc: ["dengxp", "jiangzemin", "succession", "中共中央军委主席交接", "1989年11月", "十三届五中全会上邓小平辞去中共中央军委主席职务，江泽民接任。这次交接发生在江泽民当选总书记约五个月后。", ["dengChronology", "jiangZeminChronology"], 0],
+  jiangHuSecretary: ["jiangzemin", "hujintao", "succession", "总书记、国家主席及军委交接", "2002—2005年", "胡锦涛2002年接任总书记、2003年接任国家主席。江泽民继续担任军委主席，2004年卸任中共中央军委主席，2005年卸任国家军委主席，均由胡锦涛接任。", ["sixteenthFirstPlenum", "sixteenthFourthPlenum", "jiangZeminChronology"], 0],
+  huXiSecretary: ["hujintao", "xijinping", "succession", "总书记、国家主席及军委交接", "2012—2013年", "习近平在2012年十八届一中全会当选总书记并任中共中央军委主席；2013年3月再接任国家主席和国家军委主席。", ["eighteenthFirstPlenum", "xiState2013"], 0],
+  jiangZhuShanghai: ["jiangzemin", "zhurongji", "work", "在上海任职与工作交接", "1988—1989年", "江泽民任上海市委书记期间，朱镕基任上海市长。江泽民进中央后，朱镕基随后担任上海市委书记。", ["jiangZeminChronology", "zhuRongjiChronology"], 0],
+  jiangXiMemorial: ["jiangzemin", "xijinping", "work", "公开悼念与纪念", "2022年及2026年", "习近平参加2022年江泽民遗体送别。2026年8月，他在江泽民诞辰100周年纪念大会上发表讲话。", ["jiangFarewell", "jiangCentenary"], 46],
+  liZhuPremier: ["lipeng", "zhurongji", "succession", "国务院总理交接", "1998年3月", "朱镕基接替李鹏出任国务院总理。李鹏转任全国人大常委会委员长。", ["liPengChronology", "zhuRongjiChronology"], 0],
+  zhuWenPremier: ["zhurongji", "wenjiabao", "succession", "国务院总理交接", "2003年3月", "温家宝在朱镕基任总理期间出任国务院副总理，2003年接任国务院总理。", ["wenJiabaoChronology", "premierTerms"], 0],
+  wenLiPremier: ["wenjiabao", "likeqiang", "succession", "国务院总理交接", "2013年3月", "温家宝任期届满，全国人大决定李克强为国务院总理。", ["liKeqiangAppointment"], 0],
+  liLiPremier: ["likeqiang", "liqiang", "succession", "国务院总理交接", "2023年3月", "李克强卸任总理，李强经全国人大决定出任总理。", ["liKeqiangChronology", "liQiangAppointment"], 0],
+  xiLiKeqiang: ["xijinping", "likeqiang", "work", "提名国务院总理", "2013年3月", "习近平以国家主席身份在十二届全国人大一次会议提名李克强为国务院总理人选，大会投票决定任命。", ["liKeqiangAppointment"], 0],
+  xiLiQiang: ["xijinping", "liqiang", "work", "提名国务院总理", "2023年3月", "习近平以国家主席身份提名李强为国务院总理人选，经全国人大会议决定后签署任命令。", ["liQiangAppointment"], 0],
+  xiFather: ["xizhongxun", "xijinping", "family", "父子", "1953年起", "习仲勋是习近平的父亲，两人关系见公开的家庭资料和照片。", ["xiFamily", "xiZhongxunChronology"], 0],
+  xiPeng: ["xijinping", "pengliyuan", "union", "夫妻", "1980年代起", "央广网的公开家庭报道记载两人的夫妻关系。", ["xiFamily"], 0],
+  jiangWangMarriage: ["jiangzemin", "wangyeping", "union", "夫妻", "至2022年", "王冶坪是江泽民的妻子，2022年出席遗体送别。", ["jiangFarewell"], 0],
+  zhaoLiang: ["zhaoziyang", "liangboqi", "union", "夫妻", "至2005年", "2019年，赵紫阳与梁伯琪的骨灰在北京昌平合葬。", ["zhaoLiangBurial"], 0]
+});
+accounts.zhaoJiangSecretary = [
+  ["全会公报记录的职务变更", "1989年6月，李鹏代表中央政治局提出关于赵紫阳的报告。全会撤销赵紫阳的党内职务，并选举江泽民为总书记。", "thirteenthFourthPlenum"],
+  ["赵紫阳的口述回忆", "赵紫阳在受软禁期间录下自己的回忆，讲述了他在1989年反对以武力处理抗议，以及与其他领导人的分歧。录音整理成书，于2009年出版。", "zhaoMemoir"],
+  ["其后的生活", "《卫报》的讣告记载，赵紫阳卸任后多年受到软禁，有些时期获准短暂出行。2005年在北京去世。", "zhaoObituary"]
+];
+Object.assign(lifeMilestones, {
+  zhaoziyang: [
+    ["1980年9月", "出任国务院总理", "此前曾主政四川，在当地推行经济改革。", "zhaoObituary"],
+    ["1987年1月与11月", "先代理、后当选总书记", "胡耀邦辞职后由赵紫阳代理，十三届一中全会正式选举他为总书记。", "thirteenthFirstPlenum"],
+    ["1989年5月19日", "赴天安门广场看望绝食学生", "同期《人民日报》报道了赵紫阳到广场与学生见面。", "zhaoVisit"],
+    ["1989年6月", "被撤销总书记等职务", "十三届四中全会选举江泽民为总书记。此后赵紫阳长期受到软禁。", "zhaoObituary"],
+    ["2005年1月", "在北京去世", "其口述回忆录于2009年出版。", "zhaoMemoir"]
+  ],
+  jiangzemin: [
+    ["1985年", "任上海市长", "1987年起任上海市委书记。", "jiangZeminChronology"],
+    ["1989年6月", "当选中共中央总书记", "同年11月接任中共中央军委主席。", "jiangZeminChronology"],
+    ["1993年3月", "首次当选国家主席", "同届全国人大同时选举他为国家军委主席。", "jiangZeminChronology"],
+    ["2002—2005年", "陆续卸任党、国家及军委职务", "胡锦涛先后接任总书记、国家主席和军委主席。", "jiangZeminChronology"],
+    ["2022年11月", "在上海去世", "公开送别仪式于12月在北京举行。", "jiangFarewell"]
+  ],
+  hujintao: [
+    ["2002年11月", "当选中共中央总书记", "江泽民继续担任中共中央军委主席。", "sixteenthFirstPlenum"],
+    ["2004年9月", "接任中共中央军委主席", "十六届四中全会同意江泽民辞去该职，由胡锦涛接任。", "sixteenthFourthPlenum"],
+    ["2012年11月", "卸任总书记及中共中央军委主席", "十八届一中全会完成这两项职务的交接，国家主席职务在次年换届。", "eighteenthFirstPlenum"]
+  ],
+  xijinping: [
+    ["2002—2007年", "先后任浙江、上海市委书记", "在中央任职前的地方工作经历见新华社简历。", "xiChronology"],
+    ["2012年11月", "当选中共中央总书记", "十八届一中全会同时决定他为中共中央军委主席。", "eighteenthFirstPlenum"],
+    ["2013年3月", "首次当选国家主席", "十二届全国人大一次会议同时选举他为国家军委主席。", "xiState2013"],
+    ["2022年10月", "第三次当选中共中央总书记", "二十届一中全会选举新一届中央委员会总书记。", "xiChronology"],
+    ["2023年3月", "第三次当选国家主席", "十四届全国人大一次会议同时选举他为国家军委主席。", "xiState2023"]
+  ]
+});
+
 const personAliases = {
   hushi: ["胡適", "胡适之", "胡適之"],
   caocy: ["曹誠英", "曹佩声", "曹珮聲", "曹佩聲", "曹珮声", "丽娟", "麗娟", "表妹", "烟霞洞", "煙霞洞"],
   yezhy: ["葉劍英", "叶帅", "葉帥", "花帅", "花帥", "小护士", "小護士", "小夫人", "北戴河"],
-  sun: ["孫維世"]
+  sun: ["孫維世"],
+  huaguofeng: ["華國鋒"],
+  zhaoziyang: ["趙紫陽"],
+  jiangzemin: ["江澤民"],
+  hujintao: ["胡錦濤"],
+  xijinping: ["習近平"],
+  xizhongxun: ["習仲勳"],
+  zhurongji: ["朱鎔基"],
+  pengliyuan: ["彭麗媛"],
+  likeqiang: ["李克強"],
+  liqiang: ["李強"]
 };
 
 function relationshipSearchEntries() {
@@ -2242,6 +2369,7 @@ const relationshipSprings = {
   pursuit: [181, .105],
   conflict: [285, .043],
   work: [320, .034],
+  succession: [146, .15],
   disputed: [365, .019]
 };
 
@@ -2345,7 +2473,8 @@ const directTies = new Set([
   "maoWangSwim", "yeWangClass", "shuiHeMeet", "pengXueIntroduced",
   "zhuXuFunds", "linJinFriend", "linXuLiterary", "liangXuWitness",
   "zhangYangXiAn", "zhouZhangXiAn",
-  "linLiangDads", "huWeiFriend", "jiangLiVoice"
+  "linLiangDads", "huWeiFriend", "jiangLiVoice", "dengZhaoCmc", "jiangZhuShanghai",
+  "jiangXiMemorial", "xiLiKeqiang", "xiLiQiang"
 ]);
 const excludedLines = new Set([
   "chenMaoXinjiang", "maoZhouLushan", "linBingRoom", "yeXue", "jiangKang"
