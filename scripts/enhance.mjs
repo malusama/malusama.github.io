@@ -1,9 +1,12 @@
 import { readdir, readFile, writeFile, copyFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { join, relative } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { load } from 'cheerio';
 
 const root = process.cwd();
+const mapPage = 'tools/early-ccp-relationship-map/index.html';
+const mapPost = '/post/early-ccp-relationship-map/';
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const correct = s => s.replaceAll('https://malu.ome', 'https://malu.moe').replaceAll('http://malu.ome', 'https://malu.moe');
 async function walk(dir) {
@@ -63,6 +66,19 @@ for (const [path, $] of pages) {
   const image = travel ? $('.article-post img').first().attr('data-original') || $('.article-post img').first().attr('src') : '';
   posts.set(url, { title, date, permalink: encodeURI(url), tags, categories, contents: content, summary, minutes, image });
 }
+const map = pages.get(mapPage);
+if (map) {
+  const script = map('script').text();
+  const split = script.indexOf('// End of map data.');
+  if (split < 0) throw new Error('The relationship map is missing its data boundary');
+  const article = posts.get(mapPost);
+  if (article) {
+    article.people = runInNewContext(`${script.slice(0, split)}\nrelationshipSearchEntries()`, {}, { timeout: 1000 });
+  }
+  const scriptHash = createHash('sha256').update(script).digest('base64');
+  map('head').prepend(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">`);
+  await writeFile(mapPage, map.html().trim() + '\n');
+}
 const sorted = [...posts.values()].sort((a,b) => b.date.localeCompare(a.date));
 const card = (p, rich = false) => `<div class="post"><a href="${esc(p.permalink)}" class="post-link${rich && p.image ? ' has-image' : ''}"><div class="post-copy"><div class="post-detail"><time datetime="${p.date}">${p.date.replaceAll('-', '.')}</time>${rich && (p.categories[0] || p.tags[0]) ? `<span class="post-category">${esc((p.categories[0] || p.tags[0]) === 'Life' ? '生活' : (p.categories[0] || p.tags[0]))}</span>` : ''}</div><h3>${esc(p.title)}</h3>${rich ? `<p class="post-summary">${esc(p.summary)}</p>` : ''}</div>${rich && p.image ? `<img class="post-thumbnail" src="${esc(imageURL(p.image, 320))}" alt="" width="160" height="112" loading="lazy" decoding="async">` : ''}</a></div>`;
 const nav = `<nav class="navbar" aria-label="主导航"><div class="container nav-inner"><a class="brand" href="/"><span aria-hidden="true">😎</span> Malu Blog</a><div class="nav-links"><a href="/articles/">文章</a><a href="/about/">关于</a><button id="dark-mode-button" type="button" aria-label="切换配色" title="切换配色"><span aria-hidden="true">◐</span></button></div></div></nav>`;
@@ -73,6 +89,7 @@ await copyFile(join(import.meta.dirname, '../node_modules/fuse.js/LICENSE'), 'as
 const version = createHash('sha256').update(await readFile('assets/blog.css')).update(await readFile('assets/blog.js')).update(await readFile('assets/theme.js')).digest('hex').slice(0, 12);
 const paperVersion = createHash('sha256').update(await readFile('assets/research-paper.css')).update(await readFile('assets/citation-preview.js')).update(await readFile('assets/phonetic-audio.js')).digest('hex').slice(0, 12);
 for (const [path, $] of pages) {
+  if (path === mapPage) continue;
   const canonical = 'https://malu.moe/' + path.replace(/index\.html$/, '');
   const redirect = $('meta[http-equiv="refresh"]');
   if (redirect.length) {
@@ -172,10 +189,9 @@ for (const [path, $] of pages) {
     if (path === 'articles/index.html') {
       $('title').text('文章归档 | Malu Blog');
       $('header h1').text('文章归档'); $('header .subtitle').text(`${posts.size} 篇记录，关于技术、旅行与日常。`);
-      $('#search-query').attr({'placeholder':'搜索文章、内容或标签…','aria-label':'搜索文章、内容或标签','maxlength':'200'}).before('<label class="search-label" for="search-query">找一篇文章</label>');
       // Rebuild controls so repeated builds remain identical, with search before filters.
       $('.search-label').remove();
-      $('#search-query').before('<label class="search-label" for="search-query">找一篇文章</label>');
+      $('#search-query').attr({'placeholder':'搜索文章、内容、标签或人物…','aria-label':'搜索文章、内容、标签或人物','maxlength':'200'}).before('<label class="search-label" for="search-query">站内搜索</label>');
       $('.filter-container').remove();
       const categories = new Map();
       sorted.forEach(p => p.categories.forEach(c => categories.set(c,(categories.get(c)||0)+1)));

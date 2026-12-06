@@ -1,0 +1,2988 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="查找民国至新中国早期的人物、关系、生平与资料出处。">
+<link rel="canonical" href="https://malu.moe/tools/early-ccp-relationship-map/">
+<title>民国至新中国早期人物关系图</title>
+<style>
+  :root {
+    --ink: #272923; --muted: #615f54; --paper: #f6f2e9; --sheet: #fffcf5;
+    --rule: #dfd7c8; --accent: #923e39; --focus: #265d57;
+    --serif: "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; overflow: hidden; background: var(--paper); color: var(--ink); font: 14px/1.55 var(--sans); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  a { color: #7e332e; text-underline-offset: .2em; }
+  a:hover { color: #3f5d52; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  h2, h3, p { margin-top: 0; }
+  .workspace { position: fixed; inset: 0; display: grid; grid-template: "toolbar" auto "canvas" minmax(0, 1fr) / minmax(0, 1fr); }
+  .workspace.is-focused {
+    grid-template: "toolbar toolbar" auto "canvas details" minmax(0, 1fr) "timeline timeline" auto / minmax(0, 1fr) clamp(275px, 26vw, 370px);
+  }
+  .map-toolbar { grid-area: toolbar; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(8px, env(safe-area-inset-top)) 14px 8px; background: var(--sheet); border-bottom: 1px solid var(--rule); z-index: 4; }
+  .map-toolbar > a { white-space: nowrap; }
+  .map-search { position: relative; width: min(100%, 22rem); min-width: 0; }
+  .map-search input { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 5px; background: #fffdf7; color: var(--ink); font: 16px var(--sans); }
+  .map-search input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .person-results { position: absolute; top: calc(100% + 5px); inset-inline: 0; max-height: min(58dvh, 23rem); overflow: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--rule); border-radius: 5px; background: var(--sheet); box-shadow: 0 5px 14px #4430141f; }
+  .person-results button { display: grid; gap: 1px; width: 100%; padding: 7px 9px; text-align: left; border: 0; background: none; }
+  .person-results button:hover, .person-results button:focus-visible { background: #f7f0e5; }
+  .person-results small, .person-results .no-results { color: var(--muted); }
+  .person-results .no-results { padding: 7px 9px; }
+  .viewport {
+    grid-area: canvas;
+    position: relative; overflow: hidden; touch-action: none; overscroll-behavior: contain;
+    user-select: none; cursor: grab; outline: 0;
+    background-color: #faf6ed;
+    background-image: radial-gradient(#a38e7038 .7px, transparent .9px);
+    background-size: 16px 16px; background-position: center;
+  }
+  .viewport.dragging, .viewport.dragging * { cursor: grabbing !important; }
+  .diagram { position: absolute; inset: 0 auto auto 0; transform-origin: 0 0; isolation: isolate; }
+  .accounts { margin: 13px 0 0; }
+  .account { border-left: 2px solid #ceb5a3; padding: 5px 0 5px 10px; margin: 0 0 7px; }
+  .account h4 { font-size: 12px; margin: 0 0 3px; }
+  .account p { font-size: 13px; margin: 0; }
+  .account a { font-size: 11px; }
+  .diagram canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  .person {
+    position: absolute; z-index: 2; transform: translate(-50%, -50%);
+    width: 90px; height: 46px; padding: 4px 3px; display: grid; place-content: center;
+    border: 1px solid #c8bcab; border-radius: 6px; background: #fffdf7;
+    box-shadow: 0 2px 3px #44301410; text-align: center; transition: border-color .12s, opacity .12s;
+  }
+  .person strong { display: block; font: 700 17px/1.05 var(--serif); letter-spacing: .035em; }
+  .person small { display: block; margin-top: 4px; font-size: 10px; line-height: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 78px; }
+  .person:hover, .person.selected { border-color: #914640; box-shadow: 0 0 0 2px #91464028; z-index: 3; }
+  .person.related { border-color: #9a8976; background: #fffaf0; }
+  .person.selected { border-color: var(--accent); background: #f7e7df; }
+  .person.on-edge { border-color: var(--focus); }
+  .person.muted:not(:hover):not(:focus-visible) { color: #625f57; border-color: #bdb9af; background: #f4f1e9; box-shadow: none; opacity: .38; }
+  .inspector { grid-area: details; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--sheet); border-left: 1px solid var(--rule); }
+  .inspect-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 16px 8px; border-bottom: 1px solid var(--rule); color: var(--muted); font-weight: 650; font-size: 12px; }
+  .reset { border: 0; background: none; padding: 5px 2px; color: var(--accent); white-space: nowrap; }
+  .reset:hover { text-decoration: underline; }
+  .inspect-content { overflow-y: auto; min-height: 0; padding: 17px 16px 16px; scrollbar-width: thin; }
+  .inspect-content h2 { margin: 0 0 7px; font: 740 29px/1.2 var(--serif); }
+  .inspect-content h3 { margin: 15px 0 6px; font-size: 13px; }
+  .inspect-content p { margin-bottom: 10px; color: #47473e; line-height: 1.65; }
+  .inspect-content .tag { display: inline-block; margin: 0 0 9px; border: 1px solid var(--rule); padding: 2px 6px; border-radius: 3px; font-weight: 650; font-size: 11px; color: var(--tag, var(--muted)); }
+  .inspect-content ul { margin: 0; padding: 0; list-style: none; }
+  .related-button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px; width: 100%; text-align: left; padding: 8px 3px; border: 0; border-top: 1px solid #ece5d6; background: transparent; }
+  .related-button:hover { background: #f7f0e5; }
+  .related-button b { display: block; font-size: 13px; }
+  .related-button .relation { color: var(--tag); font-size: 11px; }
+  .chevron { font-size: 16px; color: var(--muted); }
+  .sources li { margin-bottom: 8px; font-size: 13px; }
+  .places { display: flex; flex-wrap: wrap; gap: 6px; }
+  .places button { border: 1px solid var(--rule); background: #f9f3e8; padding: 3px 8px; border-radius: 4px; }
+  .places button:hover { border-color: var(--accent); }
+  .life-timeline {
+    grid-area: timeline; min-width: 0; background: var(--sheet); border-top: 1px solid var(--rule);
+    padding: 8px 16px max(8px, env(safe-area-inset-bottom));
+  }
+  .life-timeline h2 { margin: 0 0 4px; font: 700 19px/1.25 var(--serif); }
+  .life-events {
+    display: grid; grid-auto-flow: column; grid-auto-columns: min(235px, 73vw);
+    gap: 11px; margin: 0; padding: 3px 0 9px; list-style: none;
+    max-height: min(150px, 28dvh); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .life-events:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .life-events li { border-top: 1px solid var(--rule); padding: 8px 8px 0; position: relative; }
+  .life-events li::before {
+    content: ""; position: absolute; top: -3px; left: 8px;
+    width: 5px; height: 5px; background: var(--accent); border-radius: 50%;
+  }
+  .life-date { display: block; color: #7e332e; font-weight: 650; font-size: 12px; }
+  .life-events h3 { margin: 2px 0; font-size: 14px; line-height: 1.4; }
+  .life-events p { margin: 2px 0; color: #47473e; font-size: 12px; }
+  .life-events a { font-size: 11px; }
+  @media (max-width: 720px) {
+    .workspace.is-focused { grid-template: "toolbar" auto "canvas" minmax(0, 1fr) "details" min(28dvh, 300px) "timeline" auto / minmax(0, 1fr); }
+    .inspector { border-left: 0; border-top: 1px solid var(--rule); }
+    .inspect-head { padding-top: 5px; padding-bottom: 4px; }
+    .inspect-content { padding-top: 10px; }
+    .life-timeline { padding-inline: 12px; }
+  }
+</style>
+</head>
+<body>
+<main class="workspace" id="workspace">
+  <h1 class="visually-hidden" id="page-title">民国至新中国早期人物关系图</h1>
+  <p class="visually-hidden" id="canvas-help">拖动或双指滑动平移。捏合或按加减号缩放，按零查看全图。选择人物会高亮直接相连的人物和连线。再点高亮的人物会打开两人之间的关系。按 Escape 清除选择。</p>
+  <div class="map-toolbar">
+    <a href="https://malu.moe/post/early-ccp-relationship-map/">← 图谱文章</a>
+    <form class="map-search" id="map-search" role="search" hidden>
+      <label for="person-query" class="visually-hidden">搜索图中人物</label>
+      <input id="person-query" type="search" maxlength="80" placeholder="搜索姓名或别称…" autocomplete="off" aria-controls="person-results">
+      <span class="visually-hidden" id="person-search-status" role="status"></span>
+      <ul class="person-results" id="person-results" aria-label="人物搜索结果" hidden></ul>
+    </form>
+  </div>
+  <section class="viewport" id="viewport" tabindex="0" aria-labelledby="page-title" aria-describedby="canvas-help">
+    <div class="diagram" id="diagram">
+      <canvas id="lines" aria-hidden="true"></canvas>
+      <div id="markers"></div>
+    </div>
+  </section>
+  <aside class="inspector" id="inspector" aria-label="人物和关系资料" hidden>
+    <header class="inspect-head">
+      <span id="inspect-label">人物</span>
+      <button type="button" class="reset" id="reset">返回全图</button>
+    </header>
+    <div class="inspect-content" id="detail"></div>
+  </aside>
+  <section class="life-timeline" id="life-timeline" aria-labelledby="life-heading" hidden>
+    <h2 id="life-heading"></h2>
+    <ol class="life-events" id="life-events" tabindex="0" aria-labelledby="life-heading"></ol>
+  </section>
+  <noscript><p>这张交互图需要启用 JavaScript。</p></noscript>
+</main>
+<script>
+"use strict";
+
+const sources = {
+  linli: ["林利《孙维世在苏联》", "https://nodebe4.github.io/mjlsh/1989-06-04/林利-孙维世在苏联/"],
+  ren: ["任均口述《我与外甥女孙维世》", "https://taihangsummit.com/2041c0505a/"],
+  lisha: ["周海滨《李莎回忆中共高层人物》", "https://nodebe4.github.io/mjlsh/1989-06-04/周海滨-李莎回忆中共高层人物/"],
+  lin: ["《人民文摘》：林晓霖谈父亲林彪", "https://paper.people.com.cn/rmwz/html/2011-01/01/content_791491.htm"],
+  linlh: ["林立衡1976年陈述，见《文革文库》1977年文件", "https://speechfree.github.io/cultural-revolution-database/post/851/"],
+  jin: ["金山《莫将血恨付秋风》，1978年《人民日报》", "https://cn.govopendata.com/renminribao/1978/10/15/6/"],
+  sunxin: ["孙新世《鲁豫有约》访谈文字存档，2006年", "https://www.zelbbs.zhouenlai.info/viewthread.php?page=1&tid=4323"],
+  sunbing: ["孙冰《一路走来——记大姑孙维世》", "https://nodebe4.github.io/mjlsh/1989-06-04/孙冰-一路走来-记大姑孙维世/"],
+  court: ["最高人民法院特别法庭判决书，1981年", "https://zh.wikisource.org/zh-hans/中华人民共和国最高人民法院特别法庭判决书"],
+  zhou: ["人民网周恩来纪念网：周恩来与邓颖超的婚宴", "https://zhouenlai.people.com.cn/n1/2017/1120/c410352-29657387.html"],
+  archives: ["甘肃档案信息网：孙炳文、孙维世与周恩来", "https://www.cngsda.net/mrda/42980.jhtml"],
+  liu: ["翟云英口述《与刘亚楼相识相伴的点滴回忆》", "https://dangshi.people.com.cn/n/2015/0728/c85037-27371818.html"],
+  su: ["刘亚楼条目：苏丽娃与刘亚楼的婚姻", "https://zh.wikipedia.org/wiki/刘亚楼#家庭"],
+  zhang: ["张瑞芳回忆，见张郎郎《我所知道的孙维世》", "https://taihangsummit.com/2b938d3d18/"],
+  play: ["人民网：《血祭上海》的延安演出", "https://dangshi.people.com.cn/n/2014/0806/c85037-25412327.html"],
+  wikiEn: ["英文维基《孙维世》，引特里尔第118—119页", "https://en.wikipedia.org/wiki/Sun_Weishi#Joining_the_Chinese_Communist_Party"],
+  sima: ["司马璐回忆录，印刷页第320页", "https://omeka.minjian-danganguan.org/files/original/00f42a908d4070458965be2b9d3ae803886fe1d5.pdf#page=348"],
+  mao: ["《人民日报海外版》：毛泽东家庭史", "https://paper.people.com.cn/rmrbhwb/html/2020-07/23/content_1999163.htm"],
+  he: ["贺小平《姑姑贺子珍的沉寂岁月》", "https://www.crt.com.cn/news2007/News/jryw/2021/3/2131195735A99J47D32D089IKK0A44.html"],
+  maohe: ["人民网：引《毛泽东年谱》关于贺子珍、杨开慧的记载", "https://dangshi.people.com.cn/n/2013/1024/c85037-23316705.html"],
+  jiang: ["《女学学志》论文《从娜拉到毛夫人》", "https://jwgs.psc.ntu.edu.tw/wp-content/uploads/2019/06/34-87-145.pdf#page=9"],
+  wedding: ["《四川师范大学学报》：六和塔婚礼史料", "https://wkxb.sicnu.edu.cn/Publish/201705/20170503100703340.pdf#page=5"],
+  wu: ["人民网：伍若兰后人谈朱德与伍若兰", "https://dangshi.people.com.cn/n1/2016/0229/c85037-28159460.html"],
+  kang: ["人民网：朱德与康克清", "https://dangshi.people.com.cn/n/2014/0307/c85037-24562542.html"],
+  cai: ["人民网：向警予与蔡和森在法国", "https://dangshi.people.com.cn/n1/2017/0621/c85037-29353104.html"],
+  caichang: ["人民网《蔡畅：巴黎之恋情牵一生》", "https://dangshi.people.com.cn/n1/2016/0626/c85038-28479096.html"],
+  peng: ["彭述之回忆，第六章", "https://www.openstax.marxists.info/chinese/pdf/chinese_marxists/pengshuzhi/peng6.pdf#page=51"],
+  zheng: ["郑超麟回忆《恋爱与革命》", "https://www.marxists.org/chinese/zhengchaolin/1900-1931/2-07.htm"],
+  lipure: ["《湖南日报》：蔡和森、蔡畅与李一纯", "https://www.hunantoday.cn/news/xhn/202203/15873467.html"],
+  xu: ["外交部：徐以新履历", "https://www.fmprc.gov.cn/web/ziliao_674904/wjrw_674925/lrfbzjbzzl_674933/200011/t20001107_7950152.shtml"]
+};
+
+const categories = {
+  union: { label: "婚姻", color: "#a05248", dash: [] },
+  family: { label: "亲属·抚养", color: "#397369", dash: [] },
+  pursuit: { label: "追求·感情", color: "#956127", dash: [7, 4] },
+  work: { label: "直接往来", color: "#4a6789", dash: [5, 4] },
+  conflict: { label: "冲突·迫害·申诉", color: "#733f72", dash: [] },
+  disputed: { label: "有争议", color: "#68645e", dash: [2, 5] }
+};
+
+const people = {
+  sun: ["孙维世", "导演", "留苏学戏剧，回国后成为话剧导演。1949—1950年参与毛泽东访苏的翻译工作，1968年受迫害死于狱中。", ["archives", "jin"]],
+  zhou: ["周恩来", "中共领导人", "1936年参与西安事变交涉，1949年出任政务院总理。与邓颖超共同照顾早年战友孙炳文的女儿孙维世。", ["xiAn", "foundingCcp", "archives"]],
+  deng: ["邓颖超", "妇女运动领导人", "长期从事妇女工作。她与周恩来共同照顾孙维世。孙新世后来也常到西花厅，称她为妈妈。", ["shuiDeng", "archives", "sunxin"]],
+  bing: ["孙炳文", "生父", "周恩来的早年战友，与任锐育有孙泱、孙维世、孙新世等子女。1927年遇害。", ["archives", "sunxin"]],
+  ren: ["任锐", "生母", "孙维世、孙新世和孙泱的母亲。孙炳文遇害后继续从事地下工作。", ["ren", "jin"]],
+  yang: ["孙泱", "哥哥", "原名孙宁世，曾任朱德秘书和中国人民大学副校长。1967年在受批斗期间死亡。", ["ren", "sunbing", "court"]],
+  xin: ["孙新世", "妹妹", "幼年由姨母一家抚养。留苏回国后在北京大学任教。曾为姐姐申冤，1976年与金山再婚。", ["sunxin", "sunbing", "ren"]],
+  jin: ["金山", "演员、导演", "先后与张瑞芳、孙维世、孙新世结婚。文革中被关押，1975年获释。", ["zhang", "sunxin", "jin"]],
+  zhangrf: ["张瑞芳", "演员", "在话剧《保尔·柯察金》中饰冬妮娅。她回忆排戏期间金山和孙维世越走越近，后来自己决定结束婚姻。", ["zhang"]],
+  lizc: ["李宗昌", "孙新世的首任丈夫", "孙新世在留苏期间与李宗昌结识。金山出狱后，他们一家曾与金山同住并照顾他。", ["sunxin"]],
+  lan: ["孙小兰", "养女", "孙维世和金山的养女。任均的口述记有孙小兰回忆养母的片段。", ["ren"]],
+  lin: ["林彪", "八路军115师师长", "负伤后携妻张梅赴苏治疗，张梅在苏联生下林晓霖。林彪回国后与叶群结婚。", ["lin", "linli"]],
+  zhangmei: ["张梅", "林彪的前妻", "与林彪同赴苏联，1941年生女林晓霖。两人分开后，张梅带孩子留苏，后来回国再婚。", ["lin", "linli"]],
+  xiaolin: ["林晓霖", "林彪与张梅的女儿", "1941年在苏联出生，曾住苏联保育院。", ["lin"]],
+  ye: ["叶群", "林彪后来的妻子", "1943年与林彪结婚。李莎回忆她曾发电报阻拦孙维世回哈尔滨。林立衡后来也记录了叶群转述江青要求抓孙维世的话。", ["linli", "lisha", "linlh"]],
+  linh: ["林立衡", "林彪与叶群的女儿", "又名林豆豆。1976年写下她在家里听见母亲谈论江青要求抓孙维世的经过。", ["linlh"]],
+  liu: ["刘亚楼", "曾留学苏联", "与林彪、孙维世同时期在苏联。回国后曾任中国人民解放军空军司令员。", ["linli", "liu"]],
+  su: ["苏丽娃", "苏兆征的女儿", "资料记载她与刘亚楼结婚，后来离婚。具体婚姻起止时间在此未核定。", ["su"]],
+  di: ["翟云英", "刘亚楼后来的妻子", "1940年代后期认识刘亚楼，并在回忆中讲述两人相识与共同生活的经过。", ["liu"]],
+  jiang: ["江青", "上海时期艺名蓝苹", "在上海从事表演，后赴延安。1938年与毛泽东结婚。文革初期曾与叶群联手查抄上海旧识。", ["jiang", "court", "he"]],
+  mao: ["毛泽东", "中共领导人", "此图列出与杨开慧、贺子珍、江青的关系，以及孙维世担任访苏翻译的公务交集。", ["mao", "he", "jin"]],
+  xu: ["徐以新", "延安鲁艺干部", "后来任外交部副部长。有关他与江青、孙维世的感情说法见于部分回忆，任均明确否认。", ["xu", "sima", "ren"]],
+  yangkh: ["杨开慧", "毛岸英等人的母亲", "与毛泽东结婚，育有毛岸英、毛岸青、毛岸龙。1930年在长沙遇害。", ["mao", "maohe"]],
+  he: ["贺子珍", "李敏的母亲", "井冈山时期与毛泽东结为夫妻。1937年离开延安赴苏，后来在苏联得知毛、江结婚的消息。", ["he", "maohe"]],
+  tang: ["唐纳", "影评人、演员", "与蓝苹在杭州六和塔举办集体婚礼。婚变在1930年代曾见报。", ["wedding", "jiang"]],
+  zhangmin: ["章泯", "戏剧导演", "与蓝苹在上海戏剧圈相识，两人后来有一段交往。", ["jiang"]],
+  zhu: ["朱德", "红军重要领导人", "此图列出井冈山前后与伍若兰、康克清的婚姻。孙维世的哥哥孙泱曾任朱德秘书。", ["wu", "kang", "sunbing"]],
+  wu: ["伍若兰", "湘南起义参加者", "1928年与朱德结婚，1929年遇害。", ["wu"]],
+  kang: ["康克清", "红军干部", "与朱德结婚，后来长期从事妇女儿童工作。", ["kang"]],
+  cai: ["蔡和森", "中共早期领导人", "在留法期间与向警予结为夫妻。后来与李一纯结婚。妹妹蔡畅也在法国参加革命活动。", ["cai", "caichang", "lipure"]],
+  xiang: ["向警予", "早期妇女运动领导人", "在法国与蔡和森结为夫妻，两人曾共同讨论筹建共产党。", ["cai"]],
+  peng: ["彭述之", "中共早期领导人", "在回忆录中讲述了自己、向警予和蔡和森在1925年前后的感情冲突。郑超麟也留下不同角度的回忆。", ["peng", "zheng"]],
+  lipure: ["李一纯", "中共早期党员", "曾与李立三结婚，后与蔡和森结婚。", ["zheng", "lipure"]],
+  lili: ["李立三", "中共早期领导人", "图中列出他与李一纯的婚姻。抗战结束后，他与后来的妻子李莎曾接待从苏联回来的林利和孙维世。", ["zheng", "lisha"]],
+  chang: ["蔡畅", "蔡和森的妹妹", "在留法工作中与李富春相识并结婚。", ["caichang"]],
+  fu: ["李富春", "曾留法勤工俭学", "在旅欧团组织的工作中与蔡畅交往，后来在法国结婚。", ["caichang"]]
+};
+
+// 字段依次为人物、关系类型、图上名称、时间、说明、来源和连线弯曲量。
+const relations = {
+  marriageZhou: ["zhou", "deng", "union", "夫妻", "1925年", "1925年8月8日，周恩来与邓颖超在广州结婚。", ["zhou"], 0],
+  fosterZhou: ["zhou", "sun", "family", "干父女", "1930年代起", "周恩来和邓颖超写信给孙维世的母亲，表示愿把她当作自己的女儿。", ["archives", "ren"], -13],
+  fosterDeng: ["deng", "sun", "family", "干母女", "1930年代起", "邓颖超和周恩来共同照顾孙维世。孙维世称邓颖超为小超妈妈。", ["archives", "ren"], 47],
+  sunParents: ["bing", "ren", "union", "夫妻", "1910年代起", "孙炳文与任锐为夫妻，两人育有孙泱、孙维世、孙新世等子女。", ["archives", "sunxin"], 0],
+  father: ["bing", "sun", "family", "亲生父女", "1920年代", "孙炳文是孙维世的生父，1927年遇害。", ["archives"], 0],
+  mother: ["ren", "sun", "family", "亲生母女", "1920年代起", "任锐在孙炳文遇害后继续抚养孙维世。两人后来曾同在延安学习。", ["ren", "jin"], 0],
+  brother: ["yang", "sun", "family", "兄妹", "1920年代起", "孙泱是孙维世的哥哥。孙泱在1967年受批斗期间死亡后，孙维世写信申诉。", ["ren", "sunbing"], 6],
+  sisters: ["sun", "xin", "family", "姐妹", "1920年代起", "孙新世幼年由姨母一家抚养。姐妹后来在北京重逢，文革中曾秘密见面。", ["sunxin", "sunbing"], 0],
+  adoption: ["sun", "lan", "family", "养母女", "1950年代起", "孙维世和金山领养了孙小兰。孙维世用自己的乳名给养女取名。", ["ren"], 0],
+  jinZhang: ["jin", "zhangrf", "union", "曾为夫妻", "1950年离婚", "张瑞芳回忆，排《保尔·柯察金》时，金山与导演孙维世常一同讨论和散步。张瑞芳后来决定离婚。", ["zhang"], 0],
+  jinSun: ["jin", "sun", "union", "结婚", "1950年10月", "金山与孙维世在北京结婚。1967年金山先被捕，孙维世次年死于狱中。金山获释后才得知死讯。", ["sunxin", "jin"], 0],
+  jinXin: ["jin", "xin", "union", "再婚", "1976年", "孙新世说，金山出狱后，她和第一任丈夫一起照顾他。丈夫去世后，金山写信给党组，请求批准两人结婚。", ["sunxin", "sunbing"], 0],
+  xinLi: ["xin", "lizc", "union", "首段婚姻", "1957年", "孙新世在留苏期间结识李宗昌，两人于1957年成家。李宗昌去世后，孙新世与金山再婚。", ["sunxin"], 0],
+  linZhang: ["lin", "zhangmei", "union", "曾为夫妻", "1930年代至1940年代初", "张梅陪林彪赴苏疗伤，1941年生下林晓霖。两人分开的具体手续与日期未在此图所引材料中核实。", ["lin", "linli"], 0],
+  daughterZhang: ["zhangmei", "xiaolin", "family", "母女", "1941年起", "张梅在苏联生下林晓霖，林彪离苏时母女留下。", ["lin", "linli"], 0],
+  daughterLin: ["lin", "xiaolin", "family", "父女", "1941年起", "林晓霖是林彪与张梅的女儿。父女在她回国后见面。", ["lin"], 0],
+  linYe: ["lin", "ye", "union", "再婚", "1943年", "林利回忆，林彪在1943年托人给孙维世带来一封信，说自己已经结婚。", ["linli", "lin"], 0],
+  yeDaughter: ["ye", "linh", "family", "母女", "1940年代起", "林立衡是林彪与叶群的女儿。下文关于江青找叶群抓人的说法来自她听到的家中谈话。", ["linlh"], 0],
+  linSun: ["lin", "sun", "pursuit", "追求与求婚说法", "1940年代初，莫斯科", "林利回忆，她见过林彪邀请孙维世出游，也读过林彪后来告知自己已经结婚的信。林彪求婚一事由孙维世事后告诉林利。是否有感情回应或性关系，目前仍缺可核材料。", ["linli", "ren", "lisha", "sunWiki"], 0],
+  liuSun: ["liu", "sun", "pursuit", "追求", "1940年代初，苏联", "林利回忆刘亚楼曾公开表示追求孙维世。后来的条目把交往写成婚外情，并称林彪与刘亚楼为此冲突。孙是否回应、两人是否有性关系以及争执细节仍待证。", ["linli", "sunWiki"], 5],
+  liuSu: ["liu", "su", "union", "曾为夫妻", "留苏期间", "现可查到的条目记载刘亚楼与苏丽娃曾结婚并育有一子，后来离婚。图中只列婚姻关系，具体年份和手续有待档案支持。", ["su"], 0],
+  liuDi: ["liu", "di", "union", "再婚", "1940年代后期", "翟云英的口述记录了她与刘亚楼相识、结婚和共同生活的经过。", ["liu"], 0],
+  yeSun: ["ye", "sun", "conflict", "阻拦返哈、卷入迫害", "1940年代后期及文革初期", "李莎回忆，叶群曾冒用李立三名义发电报阻拦孙重返哈尔滨。林利也记得电报。文革中，林立衡听见叶群转述江青要求抓孙。", ["lisha", "linli", "linlh"], -15],
+  jiangSun: ["jiang", "sun", "conflict", "要求抓人", "约1967年", "林立衡于1976年写道，她曾听母亲叶群说，江青要叶派人去大庆抓孙维世。1968年孙被捕，同年死于狱中。", ["linlh", "jin", "court"], -25],
+  jiangYe: ["jiang", "ye", "conflict", "合伙查抄", "1966年", "特别法庭判决认定江青、叶群指使人非法搜查郑君里、赵丹等五名上海文艺人士的家。林立衡的陈述另涉及孙维世。", ["court", "linlh"], -12],
+  jiangXu: ["jiang", "xu", "disputed", "三角恋传闻", "延安时期", "英文维基引特里尔，写江青与徐以新相恋。司马璐以听说记这一故事。任均明确否认。", ["wikiEn", "sima", "ren"], 0],
+  xuSun: ["xu", "sun", "disputed", "三角恋传闻", "延安时期", "英文维基称徐以新后来喜欢孙维世，孙也回应。任均明确否认这段三角恋。江青与孙维世同台演出另有材料。", ["wikiEn", "ren", "play"], 38],
+  maoSun: ["mao", "sun", "work", "访苏翻译", "1949—1950年", "孙维世任毛泽东访苏代表团翻译组组长。", ["jin"], 0],
+  maoJiang: ["mao", "jiang", "union", "夫妻", "1938年", "毛泽东与江青在延安结婚，两人后来育有李讷。", ["he", "jiang"], 0],
+  maoYang: ["mao", "yangkh", "union", "夫妻", "1920年代", "两人育有毛岸英、毛岸青和毛岸龙。毛与贺子珍结合时，杨开慧仍在世。", ["mao", "maohe"], 0],
+  maoHe: ["mao", "he", "union", "曾为夫妻", "1928年起", "井冈山时期二人结合。贺子珍1937年赴苏，后来在那里得知毛与江青结婚。二人育有李敏等子女。", ["maohe", "he"], 0],
+  jiangTang: ["jiang", "tang", "union", "举行婚礼", "1936年", "蓝苹和唐纳在杭州六和塔举行集体婚礼。次年婚变公开见报。", ["wedding", "jiang"], 0],
+  jiangMin: ["jiang", "zhangmin", "pursuit", "曾交往", "1930年代后期，上海", "在上海戏剧圈内，蓝苹后来与导演章泯相恋并同居。", ["jiang"], 0],
+  zhuWu: ["zhu", "wu", "union", "夫妻", "1928年", "两人在湘南起义期间相识并结婚，伍若兰于1929年遇害。", ["wu"], 0],
+  zhuKang: ["zhu", "kang", "union", "夫妻", "1920年代末", "两人相识于红军时期。关于具体结婚年份，不同回忆有1928、1929等说法，图中使用约略时段。", ["kang", "wu"], 0],
+  caiXiang: ["cai", "xiang", "union", "曾为夫妻", "1920年，法国", "两人在法国留学期间结合。广为流传的合影中，两人同看一本打开的《资本论》。", ["cai"], 0],
+  xiangPeng: ["xiang", "peng", "pursuit", "感情纠葛", "1925年前后", "彭述之自述向警予在自己与蔡和森之间感到为难，并说有关问题曾由中央同志讨论。郑超麟记述的细节不同。", ["peng", "zheng"], 0],
+  caiPure: ["cai", "lipure", "union", "再婚", "1920年代后期", "李一纯早先是李立三的妻子，后来与蔡和森结婚。有关婚姻变化的具体月份，各篇回忆并不一致。", ["lipure", "zheng"], 0],
+  liPure: ["lili", "lipure", "union", "曾为夫妻", "1920年代", "郑超麟记载，两人当时以夫妻身份共同前往莫斯科。后来李一纯与蔡和森结婚。", ["zheng", "lipure"], 0],
+  caiSibs: ["cai", "chang", "family", "兄妹", "留法时期", "蔡和森与蔡畅是兄妹，曾与母亲葛健豪及向警予同行赴法。", ["caichang", "cai"], 0],
+  changFu: ["chang", "fu", "union", "夫妻", "1920年代，法国", "蔡畅和李富春在法国从事青年团宣传工作期间相识，后在法国结婚。", ["caichang"], 0]
+};
+
+Object.assign(sources, {
+  ruxin: ["余汝信《江青史料十辨》，《江青年谱》代前言", "https://www.newcenturymc.com/JiangQing_%E4%BB%A3%E5%89%8D%E8%A8%80.pdf"],
+  qi: ["戚本禹回忆录：江青讲自己的上海经历", "https://www.marxists.org/chinese/reference-books/qibenyu/3-29.htm"],
+  qiYouth: ["戚本禹回忆录：江青、俞启威与唐纳", "https://www.marxists.org/chinese/reference-books/qibenyu/2-03.htm"],
+  mu: ["穆欣自述《“文革”蒙冤记》", "https://www.whb.cn/zhuzhan/dushu/20150629/32882.html"],
+  openLetter: ["蓝苹1937年公开信的存留转录", "https://chinadigitaltimes.net/chinese/174018.html"],
+  stageStudy: ["《从娜拉到毛夫人》：蓝苹、章泯与报刊论战", "https://jwgs.psc.ntu.edu.tw/wp-content/uploads/2019/06/34-87-145.pdf#page=19"],
+  staff: ["叶永烈访秦桂贞，节选存档", "https://e.dangdang.com/media/api2.go?action=getDigestContentForH5&digestId=671336"],
+  trial: ["新华社1980年庭审报道：《人民日报》12月10日", "https://cn.govopendata.com/renminribao/1980/12/10/1/"],
+  qinTrial: ["新华社：秦桂贞案的庭审记录", "https://cn.govopendata.com/renminribao/1980/12/30/1/"],
+  luo: ["《毛泽东年谱》第一卷，含毛对斯诺的自述", "https://mdw.marx.gq/gushi/book/%E6%AF%9B%E6%B3%BD%E4%B8%9C%E5%B9%B4%E8%B0%B1%28v2%291.pdf#page=17"],
+  luoFamily: ["赵志超：罗氏家族与毛泽东早年婚姻", "https://www.luos.org/list.asp?unid=3659"],
+  luoGenealogy: ["李跃龙转录《韶山毛氏族谱》卷十五", "https://xt.rednet.cn/content/2021/03/25/9126584.html"],
+  luoShort: ["菲利普·肖特《毛泽东传》修订版，第26页", "https://api.pageplace.de/preview/DT0400.9781786730152_A29002104/preview-9781786730152_A29002104.pdf#page=65"],
+  luoPantsov: ["潘佐夫、莱文《Mao: The Real Story》，第28—29页", "https://leftypol.org/edu/src/1726775008339-1.pdf#page=56"],
+  wuYanan: ["朱鸿召《延安时代的吴光伟》", "https://nodebe4.github.io/mjlsh/1989-06-04/朱鸿召-延安时代的吴光伟/"],
+  wuNotes: ["《往事微痕》61期：吴莉莉与延安冲突的不同材料", "https://digicoll.lib.berkeley.edu/nanna/record/296602/files/Wang_shi_wei_hen_61.pdf#page=60"],
+  dengBio: ["《世纪小平》：邓小平的家庭生活", "https://news.sina.cn/sa/2004-08-22/detail-ikkntiam0845623.d.html"],
+  dengAlt: ["邓小平条目所引刘英的说法", "https://zh.wikipedia.org/wiki/邓小平#妻子"],
+  liwh: ["《湖南日报》新湖南：李维汉与金维映", "https://m.voc.com.cn/xhn/news/201604/14453546.html"],
+  chen: ["人民网：陈独秀、高晓岚、高君曼和潘兰珍", "https://dangshi.people.com.cn/n/2014/0303/c85037-24511682-8.html"],
+  chenBio: ["朱文华《陈独秀传》节选", "https://m.haiwainet.cn/middle/345416/2016/1205/content_30541773_4.html"],
+  chenMao: ["熊月之《陈独秀与毛泽东晤谈的历史意义》", "https://www.ccphistory.org.cn/shds/qwjd/content/56700787-16b8-43b9-bc57-bebae213161c.html"],
+  liusha: ["王光美口述：《我与少奇的相识、相知》", "https://www.whb.cn/zhuzhan/dushu/20200222/327244.html"],
+  hebao: ["雨花台烈士陵园：何宝珍与刘少奇", "https://yht.nanjing.gov.cn/rednanjing/hsjy/hsgs_new/202504/t20250410_5122297.html"],
+  wangReport: ["王友琴：王光美遭批斗的史料", "https://ywang.uchicago.edu/history/docs/2013_10_01.pdf#page=2"],
+  kuai: ["蒯大富口述《清华批斗王光美始末》", "https://nodebe4.github.io/mjlsh/1989-06-04/蒯大富口述-米鹤都整理-清华批斗王光美始末/"],
+  wangCompare: ["《记忆》：蒯大富、戚本禹、王广宇的回忆对照", "https://omeka.minjian-danganguan.org/files/original/c19fdb5b92e6da37336355154f635173efbee1c9.pdf#page=63"],
+  suMem: ["《炎黄春秋》回忆：苏丽娃与刘亚楼在苏联结婚", "https://omeka.minjian-danganguan.org/files/original/f5fc7d6164009cfd3048e8225cff5fa7ebeb6f9c.pdf#page=4"],
+  suTutor: ["钟兆云《刘亚楼上将战场之外的“另一手”》", "https://m.fx361.com/news/2015/0512/3149028.html"],
+  ding: ["丁帆《“红色公主”孙维世命陨五角楼》", "https://news.ifeng.com/history/1/midang/200804/0414_2664_489265_3.shtml"],
+  lang: ["张郎郎《孙维世的故事》，2004年网络转载", "https://bbs.wenxuecity.com/memory/16858.html"],
+  pingfan: ["人民网：邓小平推动冤假错案的平反", "https://dangshi.people.com.cn/n/2015/0105/c85037-26325494.html"]
+});
+
+Object.assign(people, {
+  pei: ["裴明伦", "传记中的人物", "部分传记指他与青年李云鹤有短暂婚姻。余汝信依据新披露的照片题记质疑这段叙事。", ["ruxin"]],
+  yu: ["俞启威", "又名黄敬", "在青岛与李云鹤相恋。戚本禹转述江青称他是她的初恋和入党介绍人。", ["qiYouth", "jiang"]],
+  qin: ["秦桂贞", "曾照顾蓝苹", "在上海认识蓝苹。叶永烈后曾采访她，1980年审判材料也涉及她在文革中被非法关押。", ["staff", "qinTrial"]],
+  zhengjl: ["郑君里", "电影导演", "蓝苹的上海文艺圈旧识。1966年被要求交出江青旧照，家亦遭查抄。", ["trial", "court"]],
+  cui: ["崔万秋", "报刊编辑", "在上海主编《大晚报》副刊，曾为蓝苹刊登消息、剧照和专访，后来著有《江青前传》。", ["linlh", "jiang", "ruxin"]],
+  kangsheng: ["康生", "中共领导人", "文革时期与江青同在中央文革小组。早在山东已与江青相识的传闻，余汝信核对两人的履历后提出质疑。", ["ruxin"]],
+  luo: ["罗一秀", "毛泽东的原配", "族谱列罗氏为毛泽东原配，1910年去世。毛后来告诉斯诺，他没有与她过夫妻生活。她留在毛家后被毛贻昌纳妾的说法见于后来的传记，仍未证实。", ["luoGenealogy", "luo", "luoShort"]],
+  maoyc: ["毛贻昌", "毛泽东的父亲", "又名毛顺生。他与罗一秀的父亲为子女安排婚事。有关后来纳罗氏为妾的说法来自传闻。", ["luoFamily", "luoShort", "luoPantsov"]],
+  wuli: ["吴莉莉", "又名吴光伟", "在延安给美国记者史沫特莱当翻译。贺子珍与她发生冲突一事见于不同记述，关于她与毛的亲密程度说法不一。", ["wuYanan", "wuNotes"]],
+  smedley: ["史沫特莱", "美国记者", "在延安采访时，吴莉莉为她翻译。两人都是贺子珍在窑洞起冲突一事的当事人。", ["wuYanan", "wuNotes"]],
+  lisha: ["李莎", "李立三后来的妻子", "苏联出生。1946年与孙维世、林利同路回中国，后来回忆过阻止孙返哈尔滨的电报。", ["lisha", "linli"]],
+  dengxp: ["邓小平", "曾在莫斯科学习", "图中可查张锡瑗、金维映、卓琳的关系，以及1975年处理孙维世家属申诉的记载。", ["dengBio", "dengAlt", "pingfan"]],
+  zxy: ["张锡瑗", "邓小平的首任妻子", "两人在莫斯科相识，1920年代末结婚。张锡瑗1930年难产去世。", ["dengBio"]],
+  jwy: ["金维映", "曾参加长征", "在苏区与邓小平有过伴侣关系，关于是否正式成婚有不同说法。后来与李维汉结婚，育有李铁映。", ["dengBio", "dengAlt", "liwh"]],
+  zhuolin: ["卓琳", "邓小平的妻子", "1939年在延安与邓小平结婚。", ["dengBio"]],
+  liwh: ["李维汉", "曾留法勤工俭学", "在苏区工作期间与金维映结婚，两人育有李铁映。", ["liwh"]],
+  chendx: ["陈独秀", "《新青年》创办人", "先与高晓岚结婚，后来与她同父异母的妹妹高君曼结合。晚年伴侣是潘兰珍。", ["chen", "chenBio"]],
+  gaoxl: ["高晓岚", "陈独秀的元配", "又称高大众。她与高君曼是同父异母姐妹。", ["chen", "chenBio"]],
+  gaojm: ["高君曼", "高晓岚的妹妹", "曾就读北京女子师范学堂。后来与陈独秀结合。", ["chen", "chenBio"]],
+  pan: ["潘兰珍", "陈独秀晚年的伴侣", "原为上海烟厂女工。陈独秀晚年与她共同生活。", ["chen"]],
+  liusha: ["刘少奇", "中共领导人", "图中选录他与何宝珍、王光美的两段婚姻。", ["hebao", "liusha"]],
+  hebao: ["何宝珍", "刘少奇早年的妻子", "1923年与刘少奇结婚。1934年在南京遇害。", ["hebao"]],
+  wanggm: ["王光美", "刘少奇的妻子", "1948年与刘少奇结婚。1963年陪同刘出访。文革中被清华红卫兵批斗。", ["liusha", "wangReport", "kuai"]]
+});
+
+Object.assign(relations, {
+  jiangPei: ["jiang", "pei", "disputed", "早婚说法", "约1930—1931年", "特里尔等传记写过李云鹤与一位裴姓或费姓青年结婚。余汝信据照片和题记重建她在北平、青岛的行程，认为故事不成立。", ["ruxin"], -12],
+  jiangYu: ["jiang", "yu", "pursuit", "早年伴侣", "1930年代初，青岛", "两人在青岛相恋并同居，俞启威又名黄敬。部分传记将俞列为丈夫，图中按早年伴侣处理。", ["qiYouth", "mu", "jiang"], 0],
+  jiangQin: ["jiang", "qin", "conflict", "上海旧识后来被关押", "1930年代 / 1968年", "秦桂贞曾照顾蓝苹，也出现在蓝苹的婚变自述中。文革中被带往北京，后被关押多年。", ["staff", "openLetter", "qinTrial"], -30],
+  jiangZheng: ["jiang", "zhengjl", "conflict", "索取旧照与抄家", "1966年", "郑君里按张春桥要求交出旧照，后来仍遭查抄。庭审出示郑君里的信，江腾蛟还称叶群让他寻找一封信。要找的是哪一封，回忆并不一致。", ["trial", "court"], 5],
+  jiangCui: ["jiang", "cui", "work", "剧照、专访与传记", "1930年代", "崔万秋在《大晚报》副刊替蓝苹刊登剧照、专访。1977年揭发材料对两人的交往另有政治指控。", ["linlh", "jiang", "ruxin"], 6],
+  jiangKang: ["jiang", "kangsheng", "disputed", "诸城旧识传闻", "山东时期的传闻", "有传记把两人的相识提前到江青的童年或少女时代。余汝信核对年龄、离乡时间和住址，认为相关叙事难以成立。", ["ruxin"], 0],
+  jiangPlay: ["jiang", "sun", "work", "延安同台", "1938年", "延安话剧《血祭上海》中，江青演资本家的姨太太，孙维世演大小姐。两人在上海就认识。", ["play", "ren"], 24],
+  maoLuo: ["mao", "luo", "union", "父母包办的婚事", "清末", "《韶山毛氏族谱》把罗氏列为毛泽东原配。毛在1936年对斯诺说父母曾替他娶妻，并说两人没有共同生活。这段自述没提父亲纳妾。", ["luo", "luoGenealogy", "luoFamily"], 0],
+  maoFather: ["mao", "maoyc", "family", "父子", "清末", "毛贻昌为儿子安排与罗氏的婚事。毛后来对斯诺说自己不接受这场婚姻。", ["luo", "luoFamily"], 0],
+  luoFather: ["luo", "maoyc", "disputed", "纳妾传闻", "清末", "肖特在传记中提到一则说法，罗氏留在毛家，并可能成了毛贻昌的妾。潘佐夫和莱文也将这件事归为韶山部分村民的传言。族谱记载的身份是毛泽东原配。目前未见同时代材料证实纳妾。", ["luoShort", "luoPantsov", "luoGenealogy"], 0],
+  maoWu: ["mao", "wuli", "disputed", "亲密关系的不同说法", "1937年，延安", "毛泽东与吴莉莉有过翻译、交谈和跳舞等交集。后来的叙述有把关系写成恋爱或婚外情的，现有材料对亲密程度说法不同。", ["wuYanan", "wuNotes"], 0],
+  heWu: ["he", "wuli", "conflict", "延安冲突", "1937年", "贺子珍进入史沫特莱的住处，与吴莉莉发生冲突。是否拔枪等细节，在当事人叙述和后来转述中有出入。", ["wuYanan", "wuNotes"], 0],
+  wuSmedley: ["wuli", "smedley", "work", "记者与翻译", "1937年，延安", "吴莉莉在延安为史沫特莱担任翻译，共处于当地英文采访和交际圈。", ["wuYanan"], 0],
+  liLisha: ["lili", "lisha", "union", "夫妻", "莫斯科时期起", "李莎后来与李立三成家。两人战后在哈尔滨接待过孙维世和林利。", ["lisha"], 0],
+  lishaSun: ["lisha", "sun", "work", "同行回国与哈尔滨往事", "1946年起", "李莎、孙维世和林利同路回中国。李莎说阻拦孙维世返哈尔滨的电报署名李立三，李本人否认签过。她回忆是叶群所发。", ["lisha", "linli"], -57],
+  zhuYang: ["zhu", "yang", "work", "领导与秘书", "进入新中国前后", "孙泱曾担任朱德的秘书，后来任中国人民大学副校长。", ["sunbing", "ren"], 0],
+  dengZhang: ["dengxp", "zxy", "union", "夫妻", "1920年代末", "邓小平与张锡瑗在莫斯科中山大学相识，后结婚。张锡瑗1930年难产去世。", ["dengBio"], 0],
+  dengJin: ["dengxp", "jwy", "disputed", "婚姻名分有不同说法", "1930年代初，苏区", "多部传记将金维映列为邓小平的第二任妻子。也有材料转引刘英称二人是假扮夫妻。这条线保留两种说法。", ["dengBio", "dengAlt"], 0],
+  dengZhuo: ["dengxp", "zhuolin", "union", "夫妻", "1939年，延安", "邓小平在延安与卓琳相识并结婚。", ["dengBio"], 0],
+  liJin: ["jwy", "liwh", "union", "夫妻", "1930年代", "金维映后来与李维汉结婚，两人育有李铁映。", ["liwh"], 0],
+  dengXin: ["dengxp", "xin", "conflict", "转办平反申诉", "1975年", "孙新世为姐姐申诉。邓小平批示有关人员查明处理。1977年孙维世获平反。", ["ren", "pingfan", "sunbing"], -70],
+  chenMao: ["chendx", "mao", "work", "投稿、访谈与建党交集", "1910年代末至1920年代初", "毛曾向《新青年》投稿，1920年也曾在上海拜访陈独秀。毛后来对斯诺谈到陈对自己的影响。", ["chenMao"], -87],
+  chenGao: ["chendx", "gaoxl", "union", "元配", "1897年起", "陈家长辈做主，陈独秀与高晓岚结婚。后陈独秀与高晓岚的妹妹高君曼结合。", ["chen", "chenBio"], 0],
+  chenJun: ["chendx", "gaojm", "union", "后来结合", "20世纪初", "《陈独秀传》称两人之后在安庆结合，对两人何时第一次相识只作推测。其他传记将地点、经过写得更具体，来源不一。", ["chenBio", "chen"], 0],
+  gaoSib: ["gaoxl", "gaojm", "family", "同父异母姐妹", "清末至民国", "高君曼是高晓岚同父异母的妹妹。", ["chenBio"], 0],
+  chenPan: ["chendx", "pan", "union", "晚年伴侣", "民国时期", "潘兰珍与陈独秀晚年共同生活。", ["chen"], 0],
+  liuHe: ["liusha", "hebao", "union", "夫妻", "1923年", "两人在安源结婚。何宝珍后来从事地下工作，1934年在南京遇害。", ["hebao"], 0],
+  liuWang: ["liusha", "wanggm", "union", "夫妻", "1948年", "王光美口述了她与刘少奇相识、相知和举办简朴结婚仪式的经过。", ["liusha"], 0],
+  jiangWang: ["jiang", "wanggm", "conflict", "批斗与项链的争议", "1966—1967年", "1967年4月，王光美在清华遭批斗，被迫穿旗袍、戴乒乓球项链。江青曾公开谈论她出访的衣饰，具体是谁决定用这些道具，回忆有分歧。", ["wangReport", "kuai", "wangCompare"], 60]
+});
+
+people.su[2] = "刘亚楼在莫斯科学习时的俄语辅导者，也是他的前妻。她是苏兆征的女儿。";
+people.su[3] = ["suMem", "suTutor"];
+relations.liuSu[5] = "一位协助照料他们儿子的同事回忆，两人在苏联结婚，生有一子，后来离婚。不同叙事对离婚的具体时间不一致。";
+relations.liuSu[6] = ["suMem", "suTutor"];
+people.jiang[2] = "原名李云鹤，艺名蓝苹，也见写作蓝萍。早年从青岛进入上海影剧界，1938年与毛泽东结婚。图中列有婚恋、文艺交往和文革时的牵连。";
+people.mao[2] = "从罗氏、杨开慧到贺子珍和江青。图中也列有涉及吴莉莉的延安传闻，以及孙维世任访苏翻译的公务来往。";
+relations.jiangTang[5] = "蓝苹与唐纳1936年在杭州六和塔举行集体婚礼。婚姻裂痕、唐纳轻生未遂及分手一度成为当年报刊话题。蓝苹在1937年发表公开信作出自己的解释。";
+relations.jiangTang[6] = ["wedding", "openLetter", "stageStudy"];
+relations.jiangMin[6] = ["jiang", "stageStudy", "staff"];
+
+const accounts = {
+  jiangPei: [
+    ["特里尔等后出的传记", "有一个在剧团停办前后匆匆结婚、几个月后离婚的故事。特里尔的英文版写作 Fei。", "ruxin"],
+    ["余汝信的考证", "据陈宗娥保留的照片、题记及江青向维特克所述行程，江青当时在北平和青岛之间活动。这些材料与传记所写的济南婚姻时间线不合。", "ruxin"]
+  ],
+  jiangYu: [
+    ["戚本禹转述江青", "江青称俞启威是自己初恋，也是入党介绍人。她回顾后来与唐纳的相处时，仍拿两人作比较。", "qiYouth"],
+    ["穆欣听见的谈话", "穆欣也回忆，江青1966年谈到过俞启威、唐纳、章泯，并讲述了自己在上海被捕的版本。", "mu"]
+  ],
+  jiangTang: [
+    ["蓝苹1937年的公开信", "她说举行婚礼时没有婚书，并从自己的角度讲起两人的冲突、分手及已有新爱人的事。报纸流传的标题和期刊刊名不完全一致。", "openLetter"],
+    ["戚本禹转述江青1966年的话", "她将相处的变化归于唐纳在婚后限制她的交往，把她当成自己的附属品。", "qi"],
+    ["报刊与学术研究", "婚礼和婚变都见于当时报刊。相关研究把自白信放回当年的报刊论战，梳理不同刊物的转载。", "stageStudy"]
+  ],
+  jiangMin: [
+    ["影剧史研究", "两人在创作《大雷雨》的阶段关系密切，蓝苹演卡嘉琳娜。公开信说她另有爱人，研究将这段婚变放回当时戏剧圈。", "stageStudy"],
+    ["秦桂贞接受的访谈", "叶永烈后来访问过秦桂贞。她照顾过蓝苹、了解她的上海生活，文革中因此成了被追查的旧识。", "staff"]
+  ],
+  jiangZheng: [
+    ["郑君里的信", "1980年法庭出示他生前写给江青的信，记有张春桥找他谈话，以及他交出旧照片的事。", "trial"],
+    ["江腾蛟在庭审中的说法", "他说叶群交代过，江青有一封信在某位上海文艺人士手里，要找信，也要搜日记和照片。", "trial"]
+  ],
+  jiangKang: [
+    ["后出的早年轶闻", "有作品将康生与江青的认识追到诸城，并添入私下交往的细节。", "ruxin"],
+    ["余汝信的考证", "他指出流行叙述中的年龄、在地时间和住址有矛盾，不能据此确定早年的私交。", "ruxin"]
+  ],
+  maoJiang: [
+    ["刘英转述张闻天的反对", "刘英回忆，张闻天曾写信劝毛慎重考虑与江青结婚。警卫员叶子龙回忆的邀客名单等细节，与年谱和其他回忆不一致。", "ruxin"],
+    ["师哲的说法", "据李海文记录，师哲说朱德曾提出限制江青参与工作的条件。另有传记把期限写成二十年。", "ruxin"],
+    ["余汝信核对婚后活动", "江青婚后有公开露面，也担任过文艺和妇女组织职务。余汝信据此质疑存在流传所称的固定协议。", "ruxin"]
+  ],
+  luoFather: [
+    ["肖特的传记", "肖特写的是有一则说法称罗氏留在毛家，并可能成为毛贻昌的妾。", "luoShort"],
+    ["潘佐夫与莱文的传记", "两位作者转述肖特，称韶山部分村民这么说，并明确留下疑问。两传不能当作两份独立证言。", "luoPantsov"],
+    ["李跃龙转录族谱", "《韶山毛氏族谱》把罗氏列为毛泽东的原配，记有生卒和葬地。", "luoGenealogy"]
+  ],
+  maoLuo: [
+    ["毛泽东对斯诺", "他承认父母包办过婚事，说自己从来没有和对方一起生活。", "luo"],
+    ["地方与家族记载", "族谱留下罗氏的出生、去世和安葬记录。地方调查和亲属后人的叙述，在婚龄与是否实际相处上与毛自述有出入。", "luoFamily"]
+  ],
+  maoWu: [
+    ["研究者朱鸿召", "把争执放在史沫特莱组织交际活动、吴莉莉担任翻译以及贺子珍与她冲突的背景中。", "wuYanan"],
+    ["不同叙述的限度", "有回忆把两人写成恋爱，也有文章指出几位当事人的记述对同一晚的细节并不一致。亲密程度仍不明。", "wuNotes"]
+  ],
+  heWu: [
+    ["史沫特莱的版本", "她写到贺子珍到住处争吵并发生肢体冲突。后来的研究指出，她没有提到贺子珍拔枪。", "wuNotes"],
+    ["吴莉莉的说法", "有材料转述吴称贺子珍拔过枪，另一些回忆没有这个细节。", "wuNotes"]
+  ],
+  linSun: [
+    ["林利亲历的交往", "她回忆林彪曾邀请孙维世出游。1943年，她看过林彪托人捎来的信，信中说他已经结婚。", "linli"],
+    ["孙维世转述的求婚", "林利回忆，孙维世后来告诉她，林彪临行前曾求婚，并希望两人一同回国。孙维世没有随林彪离开。", "linli"],
+    ["任均记得的择偶意愿", "她回忆外甥女想找能谈共同事业的人，对做首长夫人没有兴趣。", "ren"],
+    ["李莎对哈尔滨电报的解释", "李莎把后来阻拦孙维世返哈的电报和林彪在苏联的追求联系起来。这是她对电报动机的解释。", "lisha"],
+    ["后来的婚外恋说法", "中文维基将两人的交往写成婚外恋，并把追求与张梅生产写在同一时期。现有引文仍不足以确认孙维世是否接受追求或两人是否发生性关系。", "sunWiki"]
+  ],
+  yeSun: [
+    ["李莎回忆", "她说李立三否认签过那封拦孙返哈的电报，找林彪问过之后，将电报归于叶群。", "lisha"],
+    ["林利回忆", "她也记得哈尔滨方面阻拦孙维世回去。现有公开材料以回忆为主。", "linli"],
+    ["林立衡1976年陈述", "她听见母亲叶群对林立果转述江青要抓孙维世的话。她是在家里听到叶群讲述。", "linlh"]
+  ],
+  jiangSun: [
+    ["林立衡1976年陈述", "她听母亲叶群说江青要抓孙。叶群解释孙在上海做过演员，知道江青的旧事。", "linlh"],
+    ["孙冰的家族回忆", "她说家里后来得知，江青和叶群分别截获孙的信，江青拿信去找周恩来。", "sunbing"],
+    ["丁帆2008年文章", "丁帆写江青截到两封信并打周恩来耳光，没有交代耳光消息来源。新华、凤凰的转载指向同一篇文章。", "ding"],
+    ["张郎郎早年转载", "早期版本写江青据说截到一封、收信人未定，并把耳光归给未具名的近亲回忆。耳光未经独立证实。", "lang"]
+  ],
+  jiangPlay: [
+    ["延安演出资料", "《血祭上海》是纪念淞沪抗战的演出。江青演姨太太，孙维世演资本家的女儿。", "play"],
+    ["任均回忆", "孙维世因此有了大小姐的外号。任均也说两人早在上海便认识，孙维世在延安很少接受江青的邀约。", "ren"]
+  ],
+  jiangXu: [
+    ["英文维基引特里尔", "条目说江青先和徐以新相恋，后来徐喜欢孙维世，孙回应了。", "wikiEn"],
+    ["司马璐及任均", "司马璐说听过这一传闻。任均在延安读鲁艺，也认识徐以新，她明确否认所谓三角恋。", "ren"]
+  ],
+  jinZhang: [
+    ["张瑞芳回忆", "她注意到丈夫与孙维世在排戏时来往日增。与孙谈过后，她决定结束与金山的婚姻。", "zhang"]
+  ],
+  jinXin: [
+    ["孙新世访谈", "她与李宗昌共同照顾出狱的金山。李宗昌去世后，金山向党组写信想和她结婚。", "sunxin"],
+    ["侄女孙冰回忆", "她记得同样在文革中丧偶的小姑和金山一起生活，直到金山1982年去世。", "sunbing"]
+  ],
+  xiangPeng: [
+    ["彭述之本人", "他写向警予在两人之间犹豫，并说相关问题曾在中央的会上由向警予本人提出。", "peng"],
+    ["郑超麟回忆", "他也记述恋爱与党内交涉，但对当事人的决定和处理过程有不同说法。", "zheng"]
+  ],
+  dengJin: [
+    ["通行传记", "将两人写成夫妻，称金维映在苏区整肃期间与邓小平分开。", "dengBio"],
+    ["刘英说法的转引", "刘英有两人假扮夫妻的说法，在此能查到的公开引文是二手转述。", "dengAlt"],
+    ["李维汉家庭资料", "金维映后来与李维汉生活并生有一子，这部分另有传记支持。", "liwh"]
+  ],
+  chenJun: [
+    ["朱文华《陈独秀传》", "传记说首次结识的资料不足，只推测陈去北京时与在校的高君曼产生感情。", "chenBio"],
+    ["其他党史叙事", "有文章将两人结合前后的生活写得更具体，并记下高晓岚仍在安庆的处境。", "chen"]
+  ],
+  jiangWang: [
+    ["关于项链的讲话记录", "王友琴指出，江青在1966年底曾向学生谈到王光美出访佩戴的项链。", "wangReport"],
+    ["蒯大富口述", "他认可批斗发生，但不同意简单归为江青授意用旗袍和乒乓球项链。", "kuai"],
+    ["王广宇、戚本禹的不同回忆", "王说方案经过一系列中央文革成员。戚说道具是学生底下的人搞的。", "wangCompare"]
+  ]
+};
+
+const overview = {
+  initial: "jiang",
+  positions: {
+    pei: [63, 69], yu: [63, 147], tang: [63, 225], zhangmin: [63, 305], qin: [179, 69],
+    cui: [179, 145], kangsheng: [180, 263], zhengjl: [181, 347], jiang: [325, 229],
+    luo: [398, 83], maoyc: [305, 85], yangkh: [498, 70], he: [615, 70], mao: [499, 171], wuli: [630, 166], smedley: [711, 91],
+    xiang: [798, 73], peng: [918, 73], cai: [798, 148], lipure: [918, 148], lili: [918, 219],
+    chang: [798, 219], fu: [798, 294], lisha: [918, 294], xu: [364, 398],
+    deng: [480, 301], zhou: [480, 369], bing: [590, 369], ren: [700, 369], yang: [700, 444],
+    zhu: [925, 451], wu: [806, 414], kang: [806, 486],
+    zhangmei: [64, 510], lin: [208, 510], xiaolin: [86, 587], ye: [208, 657], linh: [67, 657],
+    liu: [219, 792], su: [65, 770], di: [65, 846],
+    sun: [469, 545], jin: [621, 593], zhangrf: [730, 547], xin: [621, 703], lizc: [727, 739], lan: [475, 701],
+    chendx: [913, 635], gaoxl: [815, 607], gaojm: [834, 689], pan: [926, 740],
+    dengxp: [364, 959], jwy: [497, 959], liwh: [626, 959], zxy: [302, 882], zhuolin: [422, 882],
+    liusha: [841, 1014], hebao: [943, 972], wanggm: [731, 987]
+  }
+};
+
+Object.assign(sources, {
+  qiuNotices: ["人民网《“书生气浓的革命家”——瞿秋白》，记《民国日报》三则启事", "https://dangshi.people.com.cn/n/2015/1204/c85037-27890238-2.html"],
+  qiuYear: ["《瞿秋白年谱长编》，1924年条目", "https://en.marxists.info/chinese/pdf/chinese_marxists/qu_qiubai/35.pdf#page=127"],
+  qiuFamily: ["广东政协《文史纵横》瞿独伊家世资料", "https://www.gdszx.gov.cn/attachment/0/0/372/37027.pdf#page=55"],
+  liuMarriages: ["《王光美访谈：刘少奇的五次婚姻经历》转载页", "https://news.ifeng.com/history/1/midang/200806/0623_2664_611542_1.shtml"],
+  shi: ["李海文转述师哲：康生夫妇与毛江婚事", "https://www.chinanews.com/cul/2015/01-24/7001215.shtml"],
+  liuying: ["何方访问刘英，《记忆》刊载", "https://omeka.minjian-danganguan.org/files/original/4f1992574e64cdf4a68176d9c3a9dbe7ca0d983e.pdf#page=4"],
+  zhangLiu: ["刘英《我和张闻天命运与共的历程》序及书目信息", "https://www.ccphistory.org.cn/shds/czzdzwt/content/2796b831-a6af-49b5-9544-b3399c0a08bb.html"],
+  zhangFamily: ["人民网：张闻天与刘英", "https://dangshi.people.com.cn/n/2015/1204/c85037-27890313-4.html"],
+  jinGrand: ["金维映孙辈的回忆，含刘英、邓颖超的口述转引", "https://dangshi.people.com.cn/n/2015/0921/c85037-27613962.html"],
+  jinMarriage: ["《邓小平与金维映：情断“左”的路线》", "https://news.sina.cn/sa/2004-08-17/detail-ikknscsi3960890.d.html"],
+  renCouple: ["人民网：任弼时、陈琮英和他们的孩子", "https://dangshi.people.com.cn/n/2013/0503/c85037-21359569.html"],
+  renCouple2: ["任弼时、陈琮英和他们的孩子，第二页", "https://dangshi.people.com.cn/n/2013/0503/c85037-21359569-2.html"],
+  pengCouple: ["湖南省文史研究馆《彭大将军的婚恋悲歌》", "https://css.hunan.gov.cn/tslm/hxws/wssy/201401_52843/sxrj_7/201609/t20160905_3253390.html"],
+  pengPu: ["张绍良：彭德怀、浦安修婚恋经过", "https://www.crt.com.cn/news2007/news/HStop/2022/11/2211309394243E2B4CA2K47FGJD92J.html"],
+  heXue: ["权延赤笔下贺龙与薛明的婚恋故事", "https://www.crt.com.cn/news2007/news/hsblv/2009/92/099211154E8KK0I274FHCA1BBDHGE.html"],
+  linProof: ["《文革初期与林彪有关的两个事件》", "https://www.aisixiang.com/data/4740.html"],
+  linProofCompare: ["余汝信核对林彪声明的多个版本，《记忆》第55期", "https://digicoll.lib.berkeley.edu/record/259978/files/Ji_Yi_055.pdf#page=17"],
+  maoFirstLove: ["孔东梅转述王海容所说的王十姑故事", "https://news.ifeng.com/photo/history/200709/0913_1398_223997_1.shtml"],
+  kong: ["孔东梅接受采访谈毛家亲属", "https://news.sina.cn/sa/2003-12-23/detail-ikkntiak8934840.d.html?vt=4"],
+  maoPhoto: ["毛泽东家庭照片及亲属说明", "https://www.crt.com.cn/news2007/news/MAOZHUXIJNWZXBOBAO/2022/7/227129561303E54G7HJ2BK6H4J5J2A.html"],
+  sunWiki: ["中文维基《孙维世》流传叙述", "https://zh.wikipedia.org/wiki/%E5%AD%AB%E7%B6%AD%E4%B8%96"],
+  dadazhao: ["人民网：李大钊与赵纫兰的家庭生活", "https://politics.people.com.cn/n/2013/1105/c70731-23434811.html"],
+  ldhistory: ["人民网：李大钊、陈独秀建党前后与李大钊家事", "https://dangshi.people.com.cn/n1/2019/0425/c85037-31048722.html"],
+  zhufamily: ["《人民文摘》：朱德家庭的不寻常经历", "https://paper.people.com.cn/rmwz/html/2011-07/01/content_901675.htm"],
+  zhuhe: ["凤凰网：朱德与贺治华，文中写作贺芝华", "https://news.ifeng.com/history/zhongguojindaishi/201002/0201_7180_1532293_1.shtml"],
+  yefamily: ["人民网：叶剑英家庭回忆及子女母亲", "https://dangshi.people.com.cn/n/2013/0329/c85037-20968215-3.html"],
+  yefamily2: ["人民网：叶剑英家庭，文章首页", "https://dangshi.people.com.cn/n/2013/0329/c85037-20968215.html"],
+  yeFamilyChinaNews: ["中新网：《叶剑英：每临大事有静气》家庭部分（凤凰网转载）", "https://news.ifeng.com/history/1/renwu/200902/0213_2665_1009856.shtml"],
+  yeNickname: ["中文维基《叶剑英》：家庭与「花帅」称呼", "https://zh.wikipedia.org/wiki/叶剑英#家庭"],
+  yeLuoYu: ["罗宇《告别总参谋部》第五章：叶剑英及其子女（自由亚洲电台连载）", "https://www.rfa.org/mandarin/zhuanlan/wenxuejinqu-cite/wxjq-09142017160359.html"],
+  gaoLi: ["李力群《苦难教我宽容》", "https://www.crt.com.cn/news2007/news/yxbd20220324/2024/3/24325111046EKG3BJ6HDFHCBE1G4JI0.html"],
+  luoLin: ["《罗荣桓与林月琴：结婚只吃了一顿面条》", "https://www.crt.com.cn/news2007/news/hsblv/2009/92/09921140181J5CF7F90JBEE5B2C2ED.html"],
+  luoLin2: ["人民网：罗荣桓、林月琴的婚事", "https://dangshi.people.com.cn/n/2014/0307/c85037-24562542-6.html"]
+});
+
+Object.assign(people, {
+  qiu: ["瞿秋白", "中共早期领导人", "曾与王剑虹结婚。王病逝后，与杨之华结合，两人的关系与杨解除旧婚事都见于同一天的登报启事。", ["qiuNotices", "qiuYear"]],
+  yangzh: ["杨之华", "中共妇女运动干部", "原与沈剑龙结婚，女儿瞿独伊由她和瞿秋白抚养。", ["qiuNotices", "qiuFamily"]],
+  shen: ["沈剑龙", "杨之华的前夫", "与杨之华育有女儿。解除婚姻后，他和瞿秋白同登启事，宣布结为朋友。", ["qiuNotices", "qiuFamily"]],
+  wangjh: ["王剑虹", "瞿秋白早年的妻子", "在上海大学学习。1924年初与瞿秋白结婚，同年病逝。", ["qiuNotices", "qiuYear"]],
+  qudy: ["瞿独伊", "杨之华的女儿", "生父是沈剑龙，幼年由母亲和瞿秋白抚养，随瞿姓。", ["qiuFamily"]],
+  xiefei: ["谢飞", "又见记为谢非", "相关传记记载她与刘少奇在革命时期结婚，后分开。", ["liuMarriages"]],
+  wangq: ["王前", "刘少奇的前妻", "与刘少奇育有刘涛、刘允真。", ["liuMarriages"]],
+  wangjian: ["王健", "亦见作王建", "刘少奇的前妻，后与聂真结婚。", ["liuMarriages"]],
+  niezhen: ["聂真", "聂元梓的哥哥", "与已和刘少奇分开的王健结婚。", ["liuMarriages"]],
+  nieyz: ["聂元梓", "北京大学干部", "聂真的妹妹，1966年在北大发起大字报。", ["liuMarriages"]],
+  cao: ["曹轶欧", "康生的妻子", "师哲回忆她在延安中央党校负责一个小班，江青是其中的学员。", ["shi"]],
+  zhangwt: ["张闻天", "中共早期领导人", "刘英的丈夫。关于他在毛、江婚事中是转交反对信还是本人直接写信，回忆有差异。", ["zhangFamily", "zhangLiu", "shi", "ruxin"]],
+  liuying: ["刘英", "张闻天的妻子", "曾参加长征，留下关于张闻天、金维映等人的回忆。", ["zhangLiu", "liuying", "jinGrand"]],
+  linli: ["林利", "留苏学生、回忆者", "与孙维世在莫斯科同住并同路回国。她记下了孙对林彪求婚的讲述，并说看过林后来写给孙的信。", ["linli"]],
+  renjun: ["任均", "孙维世的姨母", "任锐的妹妹，自幼与孙维世相识。她口述了孙在延安与江青的交往以及文革初期来访。", ["ren"]],
+  ywb: ["严慰冰", "陆定一的妻子", "曾给林彪、叶群寄匿名信，涉及叶群的早年私生活。林彪后来写声明逐项否认。", ["linProof", "linProofCompare"]],
+  ldy: ["陆定一", "曾任中宣部部长", "严慰冰的丈夫，文革初期遭整肃。", ["linProof", "linProofCompare"]],
+  wsw: ["王实味", "延安作家", "与叶群有无恋情的说法见于匿名信事件的后出回忆，林彪的声明传本否认此事。", ["linProof", "linProofCompare"]],
+  linlg: ["林立果", "林彪与叶群的儿子", "林立衡1976年陈述中记有他与叶群的家中谈话。", ["linlh", "linProofCompare"]],
+  wangs: ["王十姑", "毛泽东的表姐", "孔东梅转述王海容，称两人少时曾有感情。", ["maoFirstLove"]],
+  maomom: ["文氏", "又称文七妹", "毛贻昌的妻子，毛泽东的母亲。", ["luoGenealogy", "maoPhoto"]],
+  maoying: ["毛岸英", "杨开慧之子", "与弟弟毛岸青早年在苏联生活。回国后与刘思齐结婚。", ["mao", "maoPhoto"]],
+  maoqing: ["毛岸青", "杨开慧之子", "幼年在上海生活，后与哥哥同到苏联。回国后与邵华成家。", ["maoPhoto", "kong"]],
+  maolong: ["毛岸龙", "杨开慧之子", "毛泽东和杨开慧的幼子。", ["mao", "maoPhoto"]],
+  liusiqi: ["刘思齐", "又名刘松林", "刘谦初、张文秋之女，1949年与毛岸英结婚。", ["mao", "maoPhoto"]],
+  shaohua: ["邵华", "毛岸青的妻子", "张文秋之女，与刘思齐是姐妹。", ["maoPhoto", "kong"]],
+  zhangwq: ["张文秋", "刘思齐、邵华的母亲", "两个女儿分别与杨开慧的两个长子成家。", ["maoPhoto"]],
+  limin: ["李敏", "贺子珍之女", "幼年一度与母亲同在苏联，后来回国。1959年与孔令华结婚。", ["he", "mao", "kong"]],
+  konglh: ["孔令华", "李敏的丈夫", "1959年与李敏结婚，女儿孔东梅曾经向媒体讲述毛家的亲属关系。", ["mao", "kong"]],
+  line: ["李讷", "江青之女", "毛泽东和江青的女儿。孔东梅称其子王效芝为表弟。", ["mao", "maoPhoto", "kong"]],
+  renbs: ["任弼时", "曾任驻共产国际代表", "与陈琮英的婚姻经历见于家属回忆；夫妇曾同在莫斯科。", ["renCouple", "renCouple2", "linli"]],
+  chency: ["陈琮英", "任弼时的妻子", "与任弼时结婚后，一度以开画廊等为掩护协助地下工作。", ["renCouple", "renCouple2"]],
+  pengdh: ["彭德怀", "红军领导人", "早年订过婚，先后与刘坤模、浦安修成婚。浦与他在1959年后长期分居。", ["pengCouple", "pengPu"]],
+  zhourl: ["周瑞莲", "彭德怀早年的未婚妻", "湖南省文史研究馆刊载的文章记两人为表亲并订过婚。", ["pengCouple"]],
+  liukm: ["刘坤模", "彭德怀早年的妻子", "彭参加革命后两人分开，多年后重逢。", ["pengCouple"]],
+  puax: ["浦安修", "彭德怀的妻子", "1938年在延安与彭德怀结婚。关于后来提出离婚的经过，不同记述有出入。", ["pengCouple", "pengPu"]],
+  helong: ["贺龙", "红军领导人", "与蹇先任在红军时期成婚，后来在延安与薛明结婚。", ["heXue", "linli"]],
+  jianxr: ["蹇先任", "贺龙的前妻", "参加过长征。林利回忆她曾与孙维世等人在苏联住同一处。", ["heXue", "linli"]],
+  xueming: ["薛明", "贺龙的妻子", "权延赤写她与叶群早在天津认识，后来经人介绍与贺龙成婚。", ["heXue"]],
+  gaogang: ["高岗", "曾任中共中央西北局书记", "权延赤记他曾陪贺龙去见薛明。他的妻子李力群留下了关于婚后生活的回忆。", ["gaoLi", "heXue"]],
+  lilq: ["李力群", "高岗的妻子", "回忆了与高岗在延安相识、婚后的经历，以及高岗去世后她的生活。", ["gaoLi"]],
+  luorh: ["罗荣桓", "红军及八路军将领", "与林月琴在陕北成婚。后来与林彪、聂荣臻同在八路军第115师任职。", ["luoLin", "luoLin2"]],
+  linyo: ["林月琴", "罗荣桓的妻子", "参加过红军。有关婚事的回忆记下了两人结婚时招待战友吃面条的细节。", ["luoLin", "luoLin2"]],
+  yezhy: ["叶剑英", "元帅，民间称「花帅」", "公开报道记有他与冯华、曾宪植、吴博、李刚等人的家庭关系。关于「小护士」的一段说法见罗宇回忆录。", ["yeFamilyChinaNews", "yeNickname", "yeLuoYu"]],
+  zeng: ["曾宪植", "叶剑英的前妻", "叶选宁的母亲。后来从事妇女工作。", ["yefamily", "yefamily2"]],
+  wei: ["危拱之", "曾在苏区从事宣传工作", "与叶剑英的关系见于回忆性材料。", ["yefamily2"]],
+  lidz: ["李大钊", "中共创始人之一", "与赵纫兰结婚。受刑后，赵及家人曾获得友人帮助。", ["dadazhao", "ldhistory"]],
+  zhaorl: ["赵纫兰", "李大钊的妻子", "夫妇相伴多年。女儿李星华回忆过母亲操持家事和遭难后的经历。", ["dadazhao", "ldhistory"]],
+  zhuxing: ["萧菊芳", "朱德早年妻子", "云南时期与朱德成婚，育有朱琦。", ["zhufamily"]],
+  zhuqin: ["陈玉珍", "朱德早年妻子", "朱德在四川时与她成婚。家庭回忆记过她与朱德家人后来重新联系的经过。", ["zhufamily"]],
+  zhuhe: ["贺治华", "也写作贺芝华", "留欧期间与朱德共同生活，育有后来改名为朱敏的女儿。", ["zhufamily", "zhuhe"]],
+  zhumin: ["朱敏", "朱德、贺治华的女儿", "出生于苏联，童年由亲属养育。", ["zhufamily", "zhuhe"]]
+});
+
+people.liusha[2] = "王光美访谈的通行整理稿从何宝珍起列五段婚姻。图中也列其他来源对早年家里安排婚事的说法。";
+people.liusha[3].push("liuMarriages");
+people.zhu[2] = "家庭资料记有云南、四川、留欧和红军等不同时期的婚姻及伴侣关系。孙泱曾任他的秘书。";
+people.zhu[3].push("zhufamily", "zhuhe");
+people.mao[2] = "从罗一秀、杨开慧到贺子珍和江青。图中还列出儿女与姻亲、王十姑的家族口述，以及他在延安与吴莉莉的争议。";
+people.su[3].push("su");
+
+Object.assign(relations, {
+  chenQiu: ["chendx", "qiu", "work", "中共早期共事", "1920年代", "瞿秋白从苏联回国后在中共中央工作，并在陈独秀任内参与理论宣传及党内领导工作。", ["qiuYear", "qiuNotices"], 34],
+  qiuWang: ["qiu", "wangjh", "union", "夫妻", "1924年", "瞿秋白与王剑虹在上海结婚，王在当年夏季病逝。", ["qiuYear", "qiuNotices"], 0],
+  qiuYang: ["qiu", "yangzh", "union", "登报宣布结合", "1924年11月", "上海《民国日报》同日刊出三则启事，分别交代旧婚姻解除、瞿与杨结合，以及瞿与沈结为朋友。", ["qiuNotices", "qiuYear"], 0],
+  yangShen: ["yangzh", "shen", "union", "登报解除婚姻", "1924年11月", "杨之华与沈剑龙登报说明两人于11月18日解除婚姻。启事与杨之华、瞿秋白的启事同日刊出。", ["qiuNotices", "qiuFamily"], 0],
+  qiuShen: ["qiu", "shen", "work", "登报宣布结友", "1924年11月", "同一组启事第三则将瞿秋白与沈剑龙的关系写作结友。", ["qiuNotices"], -45],
+  qiuChild: ["qiu", "qudy", "family", "抚养关系", "1920年代起", "瞿独伊是杨之华与沈剑龙的女儿，随后由杨之华和瞿秋白抚养并随瞿姓。", ["qiuFamily"], 0],
+  yangChild: ["yangzh", "qudy", "family", "亲生母女", "1921年起", "杨之华与沈剑龙的女儿后来叫瞿独伊。", ["qiuFamily"], 0],
+  shenChild: ["shen", "qudy", "family", "亲生父女", "1921年起", "沈剑龙是瞿独伊的生父。", ["qiuFamily"], 0],
+  liuXie: ["liusha", "xiefei", "union", "曾为夫妻", "1930年代", "王光美访谈的整理稿把谢飞（稿中作谢非）列于何宝珍之后。", ["liuMarriages"], 0],
+  liuWangQ: ["liusha", "wangq", "union", "曾为夫妻", "1940年代", "两人育有刘涛、刘允真，后来分开。", ["liuMarriages"], 0],
+  liuWangJ: ["liusha", "wangjian", "union", "短暂婚姻", "1940年代", "访谈整理稿将王健写作王建，称与刘少奇结婚约半年后离婚。", ["liuMarriages"], 0],
+  wangNie: ["wangjian", "niezhen", "union", "后来再婚", "1940年代以后", "王光美访谈整理稿记，王健与刘少奇离婚后跟聂真结婚。", ["liuMarriages"], 0],
+  nieSibs: ["niezhen", "nieyz", "family", "兄妹", "20世纪", "聂真是聂元梓的哥哥。", ["liuMarriages"], 0],
+  kangCao: ["kangsheng", "cao", "union", "夫妻", "1920年代起", "师哲的回忆把他们的结识追溯到上海大学。二人后来从苏联回到延安。", ["shi"], 0],
+  jiangCao: ["jiang", "cao", "work", "延安接触与介绍说", "延安时期", "据师哲，江青进过曹轶欧负责的学习班。师哲把康生、曹轶欧的安排与江青接近毛泽东相联系。", ["shi", "ruxin"], 0],
+  jiangKangMatch: ["jiang", "kangsheng", "disputed", "延安牵线说", "延安时期", "师哲回忆康生安排江青与毛泽东接触。山东早年是否熟识是另一件事，余汝信质疑的是常见传记中的诸城故事。", ["shi", "ruxin"], -56],
+  zhangLiu: ["zhangwt", "liuying", "union", "夫妻", "1935年起", "长征后张闻天与刘英在陕北结婚。刘英后来写了两人经历的回忆。", ["zhangFamily", "zhangLiu"], 0],
+  zhangMaoLetter: ["zhangwt", "mao", "disputed", "反对婚事的信", "1938年", "刘英与师哲对张闻天在反对毛、江婚事的来信中起什么作用有不同回忆。", ["shi", "ruxin", "liuying"], 75],
+  liuyingJin: ["liuying", "jwy", "work", "长征同行", "1934—1935年", "刘英回忆与金维映一起长征。金家后辈引用了她对行军和金维映身体状况的记述。", ["jinGrand"], 0],
+  dengJinMemo: ["deng", "jwy", "work", "相识与留苏回忆", "1930年代", "金维映家属引用邓颖超回忆，记1939年邓随周恩来赴苏后见到金维映。", ["jinGrand", "jinMarriage"], -72],
+  sunLinli: ["sun", "linli", "work", "莫斯科室友与回国同路", "1940年代", "林利说她与孙维世住过国际红色救济会大楼，也回忆了二人在苏联读书及同路回国。她还记下孙后来向她谈起的林彪求婚。", ["linli"], 0],
+  sunAunt: ["sun", "renjun", "family", "姨甥", "1920年代至1960年代", "任均是任锐的妹妹，比外甥女孙维世大几岁。她描述孙在文革初期来访时谈到担心江青报复。", ["ren"], 0],
+  renSisters: ["ren", "renjun", "family", "姐妹", "20世纪", "任均在回忆中称任锐为二姐，也记有两人与孙家子女的合影。", ["ren"], 0],
+  jiangZhouAppeal: ["jiang", "zhou", "disputed", "截信与耳光说法", "1967—1968年", "孙冰说江青得信后去质问周恩来。张郎郎、丁帆写到耳光，所说截信数量也不同。目前未见独立的在场证言或文件能确认耳光。", ["sunbing", "lang", "ding"], 47],
+  sunAppeal: ["sun", "zhou", "disputed", "写信申诉和信件流向", "1967—1968年", "任均、孙冰的回忆记录了亲友遭迫害后孙维世写信。回忆所说收信人和信件去向并不完全相同，所引材料没有申诉信原件。", ["ren", "sunbing", "lang", "ding"], 50],
+  luYan: ["ldy", "ywb", "union", "夫妻", "文革前", "严慰冰是陆定一的妻子。匿名信事件被牵入文革初期对陆定一的整肃。", ["linProof", "linProofCompare"], 0],
+  yeYan: ["ye", "ywb", "conflict", "匿名信及其政治后果", "1960年代初至1966年", "严慰冰给林彪、叶群寄匿名信，内容涉及叶群党籍与私生活。匿名信的文本未完整公开，后出的转述不应当作对指控的核实。", ["linProof", "linProofCompare"], 0],
+  yeWang: ["ye", "wsw", "disputed", "延安有过恋情的说法", "延安时期传闻，1966年被否认", "匿名信事件的后出叙述将王实味和叶群联系在一起。林彪声明的流传版本明确否认。现有材料不足以确认两人的感情关系。", ["linProof", "linProofCompare"], 0],
+  linProof: ["lin", "ye", "conflict", "林彪写声明回应匿名信", "1966年", "多种回忆提到林彪手写声明，回应严慰冰寄来的匿名信，否认叶群与王实味恋爱等指控。声明日期、措辞及是否在会上传阅，回忆和刊本有出入。", ["linProof", "linProofCompare"], 47],
+  yeSon: ["ye", "linlg", "family", "母子", "1940年代起", "林立果是叶群和林彪之子。林立衡的陈述记有他与叶群谈及孙维世。", ["linlh", "linProofCompare"], 0],
+  linSon: ["lin", "linlg", "family", "父子", "1940年代起", "林立果是林彪和叶群之子。流传的林彪声明也提到两个孩子。", ["linlh", "linProofCompare"], 0],
+  maoWang: ["mao", "wangs", "disputed", "少年恋情的家族口述", "清末", "孔东梅说王海容告诉她，毛泽东少时喜欢表姐王十姑，婚事最终未成。这段故事可追溯到家族成员的后年转述。", ["maoFirstLove", "luo"], 0],
+  maoParents: ["maoyc", "maomom", "union", "夫妻", "清末", "毛贻昌与文氏为夫妻。文氏是毛泽东的母亲。", ["luoGenealogy", "maoPhoto"], 0],
+  maoMother: ["mao", "maomom", "family", "母子", "清末至民初", "文氏是毛泽东的母亲。", ["luoGenealogy", "maoPhoto"], -45],
+  maoYing: ["mao", "maoying", "family", "父子", "1922年起", "毛岸英是毛泽东与杨开慧的长子。", ["mao", "maoPhoto"], 0],
+  maoQing: ["mao", "maoqing", "family", "父子", "1923年起", "毛岸青是毛泽东与杨开慧的次子。", ["mao", "maoPhoto"], 15],
+  maoLong: ["mao", "maolong", "family", "父子", "1927年起", "毛岸龙是毛泽东与杨开慧的第三个儿子。", ["mao", "maoPhoto"], 55],
+  yangYing: ["yangkh", "maoying", "family", "母子", "1922年起", "杨开慧与毛泽东的长子是毛岸英。", ["mao", "maoPhoto"], -59],
+  yangQing: ["yangkh", "maoqing", "family", "母子", "1923年起", "杨开慧与毛泽东的次子是毛岸青。", ["mao", "maoPhoto"], -21],
+  yangLong: ["yangkh", "maolong", "family", "母子", "1927年起", "毛岸龙是杨开慧的幼子。", ["mao", "maoPhoto"], 31],
+  yingLiu: ["maoying", "liusiqi", "union", "夫妻", "1949年", "毛岸英与刘思齐结婚。毛岸英次年在朝鲜战争中死亡。", ["mao", "maoPhoto"], 0],
+  qingShao: ["maoqing", "shaohua", "union", "夫妻", "1960年代起", "毛岸青与邵华结婚。二人育有毛新宇。", ["maoPhoto", "kong"], 0],
+  liuShao: ["liusiqi", "shaohua", "family", "同母异父姐妹", "20世纪", "刘思齐和邵华都是张文秋的女儿。她们分别与杨开慧的长子和次子成婚。", ["maoPhoto"], -60],
+  zhangSiqi: ["zhangwq", "liusiqi", "family", "母女", "20世纪", "张文秋是刘思齐的母亲。", ["maoPhoto"], 0],
+  zhangShao: ["zhangwq", "shaohua", "family", "母女", "20世纪", "张文秋是邵华的母亲。", ["maoPhoto"], 0],
+  maoMin: ["mao", "limin", "family", "父女", "1936年起", "李敏是毛泽东和贺子珍的女儿。", ["mao", "kong"], 13],
+  heMin: ["he", "limin", "family", "母女，曾同在苏联", "1930—1940年代", "贺子珍赴苏后，李敏也到苏联，幼年曾住国际儿童院。她们后来回到中国。", ["he", "mao", "kong"], 0],
+  minKong: ["limin", "konglh", "union", "夫妻", "1959年", "李敏与孔令华结婚。", ["mao", "maoPhoto"], 0],
+  maoNe: ["mao", "line", "family", "父女", "1940年起", "李讷是毛泽东和江青的女儿。", ["mao", "maoPhoto"], 80],
+  jiangNe: ["jiang", "line", "family", "母女", "1940年起", "李讷在延安出生，是江青和毛泽东的女儿。", ["mao", "maoPhoto"], 100],
+  renChen: ["renbs", "chency", "union", "夫妻", "1926年起", "两人家乡相近，抗战时期曾共同在莫斯科生活。陈琮英回忆也谈及早年聚少离多和地下工作。", ["renCouple", "renCouple2", "linli"], 0],
+  dengChen: ["deng", "chency", "work", "入党介绍", "1920年代", "任陈家事资料记邓颖超介绍陈琮英入党。莫斯科合照中也有邓、孙维世和任陈一家。", ["renCouple", "linli"], -27],
+  linRen: ["lin", "renbs", "work", "莫斯科的工作交接", "1940年前后", "林利记任弼时回国后，共产国际的中国党代表曾由养伤期间的林彪暂代。", ["linli", "renCouple2"], 0],
+  pengZhou: ["pengdh", "zhourl", "pursuit", "早年订婚", "1910年代", "湖南省文史研究馆文章说，周瑞莲是彭德怀表妹，两人有过婚约。周在婚前去世。", ["pengCouple"], 0],
+  pengLiu: ["pengdh", "liukm", "union", "曾为夫妻", "1920年代起", "两人早年结婚，彭德怀离开家乡后长期失联，后在延安重逢。", ["pengCouple"], 0],
+  pengPu: ["pengdh", "puax", "union", "结婚及后来分居", "1938年起", "两人在延安结婚。庐山会议后长期分居，回忆中有浦安修提出离婚一节。", ["pengCouple", "pengPu"], 0],
+  maoPeng: ["mao", "pengdh", "conflict", "庐山会议和彭家处境", "1959年后", "彭德怀在庐山会议后被撤职。此后的政治压力影响彭德怀与浦安修的关系。", ["pengCouple", "pengPu"], -91],
+  heJian: ["helong", "jianxr", "union", "曾为夫妻", "1930年代至延安时期", "两人在根据地成婚，后来于延安时期分开。", ["heXue", "linli"], 0],
+  heXue: ["helong", "xueming", "union", "介绍相识与结婚", "1940年代初", "贺龙在延安时期与薛明结婚。权延赤的叙事把相识起因与贺龙议论叶群和林彪的恋爱联系起来。", ["heXue"], 0],
+  yeXue: ["ye", "xueming", "disputed", "天津旧识与传看情书轶闻", "天津、延安时期", "权延赤写两人在天津认识，还写薛明听贺龙说叶群传看林彪的情书。传看情书和谈话细节来自这篇后出叙事。", ["heXue"], -63],
+  gaoXue: ["gaogang", "xueming", "work", "参与介绍婚事", "1940年代初", "权延赤写高岗与贺龙一起去见薛明，后来也参与劝说。原叙述包含重构的对话。", ["heXue"], 0],
+  gaoLi: ["gaogang", "lilq", "union", "夫妻", "延安时期起", "李力群本人回忆她与高岗的婚姻，以及高岗去世后她和孩子的处境。", ["gaoLi"], 0],
+  luoLin: ["luorh", "linyo", "union", "夫妻", "1930年代", "在陕北成婚。婚宴吃面条见于后出的回忆性报道。", ["luoLin", "luoLin2"], 0],
+  luoLinService: ["lin", "luorh", "work", "同在第115师", "抗战时期", "林彪任八路军第115师师长，罗荣桓是同师政治干部，二人在该部共事。", ["luoLin", "lin"], 55],
+  yeZeng: ["yezhy", "zeng", "union", "曾为夫妻", "革命战争时期", "曾宪植是叶选宁的母亲；叶家回忆记有两人的家庭关系。", ["yefamily", "yefamily2"], 0],
+  zhuYe: ["zhu", "yezhy", "work", "红军时期共事", "长征至延安", "朱德和叶剑英都曾在红军总部工作；资料亦记叶剑英在延安时期的工作和生活。", ["yefamily2", "zhufamily"], 35],
+  liZhao: ["lidz", "zhaorl", "union", "夫妻", "清末至1927年", "婚事由长辈安排，两人共同生活多年。相关材料引用子女回忆，记录赵纫兰料理家事和支撑家庭的经历。", ["dadazhao", "ldhistory"], 0],
+  chenLi: ["chendx", "lidz", "work", "共同筹建中共", "1920年前后", "陈独秀与李大钊分别在南北推动早期共产主义组织的建立。", ["ldhistory"], 0],
+  zhuXiao: ["zhu", "zhuxing", "union", "早年夫妻", "云南时期", "朱德与萧菊芳在云南成婚，两人有一子朱琦。", ["zhufamily"], 0],
+  zhuChen: ["zhu", "zhuqin", "union", "曾为夫妻", "四川时期", "朱德在四川与陈玉珍结婚，离川后两人长期分开。", ["zhufamily"], 0],
+  zhuHe: ["zhu", "zhuhe", "union", "留欧伴侣，育有女儿", "1920年代", "留欧期间两人共同生活，育有女儿朱敏。不同材料把贺的名字写作贺治华、贺芝华等。", ["zhufamily", "zhuhe"], 0],
+  zhuChild: ["zhu", "zhumin", "family", "父女", "1920年代起", "朱敏是朱德与贺治华的女儿。", ["zhufamily", "zhuhe"], -30],
+  zhuHeChild: ["zhuhe", "zhumin", "family", "母女", "1920年代起", "朱敏幼时和母亲分开，由亲属照看。", ["zhufamily", "zhuhe"], 0]
+});
+
+Object.assign(accounts, {
+  qiuYang: [
+    ["《民国日报》第一则", "杨之华与沈剑龙声明两人11月18日解除婚姻。", "qiuNotices"],
+    ["《民国日报》第二则", "瞿秋白、杨之华声明同日起结合。", "qiuNotices"],
+    ["《民国日报》第三则", "瞿秋白、沈剑龙另行声明结为朋友。三项关系都是由署名启事公开交代的。", "qiuNotices"]
+  ],
+  qiuChild: [
+    ["瞿独伊的家庭资料", "生父是沈剑龙，母亲是杨之华。父母分开后，她由母亲和瞿秋白养育。", "qiuFamily"]
+  ],
+  jiangKangMatch: [
+    ["师哲经李海文转述", "康生请江青到枣园，安排她到中央党校，曹轶欧管班。师哲将这些安排解释为康生给江、毛创造了接触机会。", "shi"],
+    ["余汝信考察诸城传闻", "余汝信质疑的是康生和江青在山东早年就有私交的故事。它与两人在延安时有无来往应当分开看。", "ruxin"]
+  ],
+  zhangMaoLetter: [
+    ["刘英回忆", "刘英说张闻天曾自己写信，劝毛泽东对婚事慎重。", "ruxin"],
+    ["师哲回忆", "师哲说党校学员写信反对，张闻天挑其中措辞较温和的一封转交。", "shi"]
+  ],
+  liuSun: [
+    ["林利的回忆", "刘亚楼公开表示追求孙维世。林利说她们当时把这件事当作笑料。", "linli"],
+    ["中文维基的写法", "条目用了婚外情，也写林、刘争风吃醋。这些细节比林利叙述更具体，当前无法追到可核的现场证词。", "sunWiki"]
+  ],
+  jiangZhouAppeal: [
+    ["孙冰的家属回忆", "说江青和叶群分别截信，又说江青去找周恩来，未写打耳光。", "sunbing"],
+    ["张郎郎的早期转载", "据未具名近亲说打过耳光。所写截信为一封，并未确定原本寄给周恩来还是毛泽东。", "lang"],
+    ["丁帆的文章", "写成江青截获给周、给毛的两封信，并打了周恩来一个耳光。多处转载对应的是同一篇文章。", "ding"]
+  ],
+  linProof: [
+    ["当时见到声明者的事后回忆", "刘志坚等人记得看过林彪手书，但对文字、见到的场合及日期所述不一。", "linProofCompare"],
+    ["流传的完整文本", "一个版本写到婚前私生活、王实味、两名孩子的亲生关系，并称严慰冰的信在造谣。", "linProof"],
+    ["余汝信的文献对读", "有些版本还写了未能确定姓名的另一人。几种后出印本是不同的转引和整录。", "linProofCompare"]
+  ],
+  yeWang: [
+    ["匿名信的后出转述", "文献说匿名信曾指涉王实味。有关交往的完整信件与独立证言均未见于所引资料。", "linProof"],
+    ["林彪声明的流传版本", "明确否认叶群与王实味恋爱。各传本在提及的名字和措辞上有小异。", "linProofCompare"]
+  ],
+  maoWang: [
+    ["王海容经孔东梅转述", "她说毛年轻时喜欢表姐王十姑，家中认为两人生辰八字不合。", "maoFirstLove"],
+    ["毛泽东对斯诺", "说家里曾为他安排婚事，自己不接受这场包办婚姻。他在这段口述里没有提王十姑。", "luo"]
+  ],
+  heXue: [
+    ["权延赤的叙事", "书中由贺龙议论林彪情书一事引出相识，陈正人、高岗、彭真先后参与撮合。逐句对话属于后出的叙事。", "heXue"]
+  ]
+});
+accounts.dengJin.push(["金维映家属与邓颖超回忆", "金家所据的传记也采用夫妻说。邓颖超对金在莫斯科的回忆主要涉及近况和养病，没有讨论两人早年关系的名分。", "jinGrand"]);
+relations.dengJin[6].push("jinMarriage", "jinGrand");
+relations.jiangSun[6].push("sunbing", "lang", "ding");
+relations.jiangXu[6].push("play");
+accounts.jiangXu[1] = ["司马璐回忆录", "司马璐写到自己听过这个传闻。", "sima"];
+accounts.jiangXu.push(["任均口述", "任均认识几位当事人，称从未听说过这段三角恋，并明确否认。", "ren"]);
+accounts.xuSun = accounts.jiangXu;
+relations.xuSun[6].push("sima");
+
+Object.assign(overview.positions, {
+  cao: [292, 158], wangs: [403, 236], maomom: [262, 31],
+  limin: [721, 160], konglh: [721, 234], line: [554, 245],
+  maoying: [1009, 73], maoqing: [1009, 152], maolong: [1104, 239],
+  liusiqi: [1141, 73], shaohua: [1141, 152], zhangwq: [1271, 115],
+  zhangwt: [1055, 328], liuying: [1189, 274],
+  renjun: [621, 460], linli: [360, 578], linlg: [98, 719],
+  ywb: [111, 954], ldy: [68, 1014], wsw: [214, 936],
+  zhuxing: [1088, 405], zhuqin: [1210, 405], zhuhe: [1088, 482], zhumin: [1210, 482],
+  yezhy: [1319, 446], zeng: [1381, 376],
+  qiu: [1053, 635], wangjh: [1053, 714], yangzh: [1161, 635], shen: [1287, 635], qudy: [1208, 706],
+  lidz: [1104, 826], zhaorl: [1254, 826],
+  xiefei: [942, 1050], wangq: [843, 1096], wangjian: [955, 1130], niezhen: [1072, 1128], nieyz: [1177, 1128],
+  helong: [177, 1162], jianxr: [164, 1087], xueming: [288, 1104],
+  gaogang: [288, 1191], lilq: [267, 1260],
+  luorh: [63, 1120], linyo: [64, 1196],
+  renbs: [459, 1103], chency: [580, 1102],
+  pengdh: [579, 1204], liukm: [499, 1282], zhourl: [401, 1243], puax: [658, 1281]
+});
+
+Object.assign(sources, {
+  shenbao: ["《申报》1936年4月26日，三对艺人六和塔证婚消息", "https://zh.wikisource.org/wiki/申報/1936/04/26"],
+  shenbaoReception: ["《申报》1936年5月7日，上海青年会的婚后聚会报道", "https://zh.wikisource.org/wiki/申報/1936/05/07"],
+  weddingLibrary: ["虹口区图书馆：叶露茜与赵丹的相识和六和塔婚礼", "https://www.hqlib.cn/Web/detail.aspx?ID=548427aa&classID=700&className="],
+  liuFamily: ["中文维基《刘少奇》家庭条目及所列参考文献", "https://zh.wikipedia.org/wiki/刘少奇#家庭與個人生活"],
+  yangTrip: ["《上将杨至成国外留学落难记》，抗日战争纪念网", "https://m.krzzjn.com/show-1809-81416.html"],
+  linShoes: ["《毛泽民在莫斯科受到非同一般的礼遇》，提及林彪借皮鞋", "https://m.hsjyjjh.com/nd.jsp?id=130"],
+  maoSchool: ["毛岸青纪念馆：赴苏、国际儿童院及归国经过", "https://www.crt.com.cn/maq/dezq.html"],
+  sovChildren: ["中新网：中共领导人子女在苏联与国际儿童院", "https://www.chinanews.com/mil/2015/05-05/7253712_2.shtml"],
+  zhuMinStory: ["人民网《女儿与爹爹的“生离”“死别”》", "https://dangshi.people.com.cn/n/2014/0616/c85037-25152291.html"],
+  zhuChenLetter: ["《朱德致陈玉珍》家书及背景", "https://news.jstv.com/a/20190802/1564743962691.shtml"],
+  zhuXiaoBio: ["《朱德家庭的不寻常经历》，《羊城晚报》", "https://news.sina.com.cn/o/2011-10-05/173523260184.shtml"],
+  yeChron: ["中文维基《叶剑英》家庭条目及所列参考文献", "https://zh.wikipedia.org/wiki/叶剑英#家庭"],
+  weiStory: ["《血色幽兰》危拱之题材作品，中国作家网", "https://tag.chinawriter.com.cn/chapter/zhuwenke/48623_384705.html"],
+  maoZhuFang: ["人民网《朱旦华：一位女革命家的坚守本色》", "https://dangshi.people.com.cn/n/2015/1105/c85037-27780972.html"],
+  wanghw: ["人民网：王会悟与中共第一次代表大会", "https://dangshi.people.com.cn/n1/2016/0728/c85037-28590850.html"],
+  lidaBio: ["湖南省档案馆：李达", "https://sdaj.hunan.gov.cn/sdaj/wszt/xxsl/xxrw/200609/t20060928_1977878.html"]
+});
+
+Object.assign(people, {
+  zhaodan: ["赵丹", "电影演员", "与叶露茜在杭州六和塔举行婚礼。文革初期，其住所是特别法庭判决所列的被非法搜查住处之一。", ["shenbao", "weddingLibrary", "court"]],
+  yelq: ["叶露茜", "舞台演员", "通过演出认识赵丹，1936年与赵丹参加六和塔婚礼。", ["shenbao", "weddingLibrary"]],
+  guy: ["顾而已", "演员、导演", "与杜小鹃共同参加六和塔婚礼，后来继续从事电影工作。", ["shenbao", "shenbaoReception", "weddingLibrary"]],
+  duxj: ["杜小鹃", "也写作杜小娟", "《申报》在相关报道中也用杜明洁这一名字。与顾而已共同参加六和塔婚礼。", ["shenbao", "shenbaoReception", "weddingLibrary"]],
+  shenjr: ["沈钧儒", "六和塔婚礼证婚人", "1936年为三对新人证婚，当时的《申报》有报道。", ["shenbao", "wedding"]],
+  liuzhou: ["周氏", "资料所列刘少奇元配", "后出的家庭资料列出刘少奇早年由家里安排的一段婚事，配偶只见记姓周。", ["liuFamily"]],
+  yangzc: ["杨至成", "曾赴苏的红军干部", "回国途中一度困在乌兰巴托。后来发表的叙述区分了他与林彪出国、回国的身份。", ["yangTrip"]],
+  fang: ["方志纯", "曾在莫斯科学习", "有材料记林彪去共产国际讲课前向他借皮鞋。后来与朱旦华成婚。", ["linShoes", "maoZhuFang"]],
+  maozm: ["毛泽民", "毛泽东的弟弟", "同在苏联期间，待遇见于共产国际相关材料的文章。后来在新疆与朱旦华结婚。", ["linShoes", "maoZhuFang", "mao"]],
+  zhudh: ["朱旦华", "毛泽民的妻子", "与毛泽民在新疆成家。毛泽民遇害后，她后来与方志纯结婚。", ["maoZhuFang"]],
+  maoyx: ["毛远新", "毛泽民、朱旦华之子", "幼年与母亲在新疆，父亲毛泽民于1943年遇害。", ["maoZhuFang", "mao"]],
+  lidaph: ["李达", "中共一大代表", "与王会悟结婚。夫妻二人在中共成立前后都参与党务。", ["wanghw", "lidaBio"]],
+  wanghw: ["王会悟", "中共一大组织工作参与者", "李达的妻子。上海会场被迫转移后，她参与安排南湖会议。", ["wanghw", "lidaBio"]]
+});
+
+Object.assign(relations, {
+  zhaoYe: ["zhaodan", "yelq", "union", "在六和塔举行婚礼", "1936年4月26日", "虹口区图书馆记录两人因演出结识。两人是参加六和塔集体婚礼的三对新人之一。", ["shenbao", "weddingLibrary"], 0],
+  guDu: ["guy", "duxj", "union", "在六和塔举行婚礼", "1936年4月26日", "顾而已与杜小鹃同蓝苹、唐纳等举行集体婚礼。登报消息写杜明洁，后来报道常写杜小鹃或杜小娟。", ["shenbao", "shenbaoReception", "weddingLibrary"], 0],
+  tangZhao: ["tang", "zhaodan", "work", "六和塔同办婚礼", "1936年4月26日", "《申报》报道赵丹与叶露茜、唐纳与蓝苹、顾而已与杜明洁同日完婚。回到上海后，三对新人又在青年会宴请亲友。", ["shenbao", "shenbaoReception", "weddingLibrary"], 0],
+  zhaoGu: ["zhaodan", "guy", "work", "六和塔同办婚礼", "1936年4月26日", "赵丹、顾而已及其伴侣与蓝苹、唐纳同办婚礼，报章还记了婚礼后几位新人在上海的活动。", ["shenbao", "shenbaoReception"], 0],
+  shenWitness: ["tang", "shenjr", "work", "六和塔婚礼证婚", "1936年4月26日", "《申报》预告沈钧儒为三对艺人证婚。", ["shenbao", "wedding"], 0],
+  jiangZhao: ["jiang", "zhaodan", "conflict", "上海旧识家遭搜查", "1966年", "特别法庭判决书将赵丹家列入江青、叶群指使非法搜查的五处住家。", ["court", "shenbao"], -82],
+  yeJinStage: ["yelq", "jin", "work", "上海同台演剧", "1934年", "据虹口区图书馆整理的材料，叶露茜与金山等人演出《奇迹》，她正是在后台遇见赵丹。", ["weddingLibrary"], 75],
+  liuZhou: ["liusha", "liuzhou", "union", "早年包办婚姻记载", "民国早期", "一份后出的家庭资料把周氏列为刘少奇的元配。王光美访谈的五次婚姻从何宝珍数起。", ["liuFamily", "liuMarriages"], 0],
+  linYangTrip: ["lin", "yangzc", "work", "返国途中同滞乌兰巴托", "1941—1942年前后", "杨至成经历的后出叙述称，返国陆路被切断后，公开赴苏疗伤的林彪获准坐飞机，其余秘密出境的干部需另候隐蔽渠道。公开身份与包机载员等具体手续仍待档案证实。", ["yangTrip", "linli"], 0],
+  linFang: ["lin", "fang", "work", "借皮鞋与申请衣物", "在莫斯科期间", "报道说林彪临时去共产国际讲课时向方志纯借皮鞋穿，曾打报告希望获得皮鞋和外衣。该处只概述申请内容，未刊报告全文。", ["linShoes", "linli"], 20],
+  maoBrother: ["mao", "maozm", "family", "兄弟", "民国时期", "毛泽民是毛泽东的弟弟，同赴苏的干部中有他和方志纯。", ["mao", "linShoes"], -85],
+  maoZhu: ["maozm", "zhudh", "union", "在新疆结婚", "1940年前后", "毛泽民在新疆工作期间与朱旦华成家，两人育有毛远新。", ["maoZhuFang"], 0],
+  zhuFang: ["zhudh", "fang", "union", "后来再婚", "新中国成立前后", "毛泽民遇害后，朱旦华后来与方志纯结婚。", ["maoZhuFang"], 0],
+  maoYuan: ["maozm", "maoyx", "family", "父子", "1941年起", "毛远新是毛泽民与朱旦华的儿子。", ["maoZhuFang"], 0],
+  zhuYuan: ["zhudh", "maoyx", "family", "母子", "1941年起", "朱旦华是毛远新的母亲。", ["maoZhuFang"], 0],
+  heQing: ["he", "maoqing", "family", "在苏照料与同路归国", "1940年代", "贺子珍在苏联和毛岸英、毛岸青有来往。毛岸青纪念馆称，1947年他和贺子珍、李敏一起回国。毛岸英更早回国。", ["maoSchool", "sovChildren"], -47],
+  heYing: ["he", "maoying", "family", "留苏时期照料", "在苏联期间", "中新网所载回忆说，贺子珍在苏联对毛岸英、毛岸青视如己出。两人的母亲是杨开慧。", ["maoSchool", "sovChildren"], -30],
+  xiangYang: ["xiang", "yangzh", "work", "上海相识与妇运交往", "1920年代", "杨之华到上海后结识向警予，后来在上海大学和妇女运动中活动。", ["qiuFamily", "qiuNotices"], 38],
+  yangWang: ["yangzh", "wangjh", "work", "同学、朋友与病中照料", "1924年", "党史文章记两人为同学，王剑虹病重时杨之华曾探望、照顾她。", ["qiuNotices"], 0],
+  liDaWang: ["lidaph", "wanghw", "union", "夫妻", "1920年代起", "李达与王会悟在上海成婚。王会悟在中共一大会议期间参与会务。", ["wanghw", "lidaBio"], 0],
+  chenLiDa: ["chendx", "lidaph", "work", "上海建党筹备", "1920—1921年", "李达参与陈独秀等人在上海开展的早期建党活动，后来出席中共一大。", ["lidaBio", "wanghw"], 55],
+  yeWei: ["yezhy", "wei", "union", "婚姻记载", "1930年代", "数种家庭叙述都将危拱之列为叶剑英的前妻，结婚时间及分开经过各有说法。", ["yeChron", "weiStory"], 0]
+});
+
+people.jianxr[2] = "参加过长征，与贺龙结婚，后来二人在延安时分开。";
+people.jianxr[3] = ["heXue"];
+relations.heJian[6] = ["heXue"];
+people.wei[3] = ["yeChron", "weiStory"];
+people.zhuqin[3].push("zhuChenLetter");
+people.zhuxing[3].push("zhuXiaoBio");
+people.zhuhe[3].push("zhuMinStory");
+people.zhumin[3].push("zhuMinStory");
+relations.zhuXiao[6].push("zhuXiaoBio");
+relations.zhuChen[6].push("zhuChenLetter");
+relations.zhuHe[6].push("zhuMinStory");
+relations.zhuHeChild[6].push("zhuMinStory");
+relations.zhuChild[6].push("zhuMinStory");
+relations.qiuWang[5] = "瞿秋白与王剑虹在上海结婚，王在同年病逝。党史文章说杨之华在王病重时曾多次探望、照顾。";
+relations.qiuYang[5] = "1924年11月27日，上海《民国日报》同日刊出三则启事，分别交代解除旧婚、瞿杨结合和瞿沈结友。";
+relations.liuXie[4] = "1941年";
+relations.liuXie[6].push("liuFamily");
+relations.liuWangJ[5] = "访谈整理稿写作王建，称与刘少奇结婚约半年后离婚。另有传记给出更短的时间。";
+relations.liuWangJ[6].push("liuFamily");
+relations.linZhang[6].push("linShoes");
+people.lin[2] = "负伤后赴苏疗养。林利记他住共产国际的留克斯宿舍。张梅与他同去，并在苏联生下林晓霖。此图另列返乡、申请衣物与后来和叶群结婚的材料。";
+people.lin[3].push("linShoes", "yangTrip");
+relations.jiangTang[6].push("shenbao", "shenbaoReception");
+accounts.jiangTang.push(["《申报》当日报道", "六和塔婚礼另两对新人是赵丹、叶露茜及顾而已、杜明洁。后来《申报》也报道了三对新人返沪后的聚会。", "shenbao"]);
+
+accounts.liuZhou = [
+  ["家庭条目的所列材料", "周氏来自刘少奇家乡邻村，这段婚事由家里安排。", "liuFamily"],
+  ["王光美访谈的整理稿", "婚姻名单从何宝珍数起，未列周氏，因此一共写五次。", "liuMarriages"]
+];
+accounts.liuWangJ = [
+  ["访谈整理稿", "以王建为名，说两人婚姻约维持半年，并说王后来嫁给聂真。", "liuMarriages"],
+  ["另一份家庭叙述", "以王健为名，说朱德夫妇曾牵线，婚姻维持时间很短。", "liuFamily"]
+];
+accounts.linFang = [
+  ["介绍相关材料的文章", "文章提到借皮鞋和申请鞋、外衣两件事，所引网页没有公开林彪的报告原文。", "linShoes"],
+  ["林利的住处记忆", "她说林彪住留克斯宿舍，也常到她和孙维世住的红色救济会大楼。", "linli"]
+];
+accounts.linYangTrip = [
+  ["杨至成经历的后出叙述", "把能公开乘机的原因归于林彪以八路军师长的公开身份赴苏养伤。其他人需保持秘密出国时的身份掩护。", "yangTrip"],
+  ["林利的回忆", "记林彪1941年曾准备离开苏联，回忆着重写他的私事和在留克斯的交往，没有交代转道细节。", "linli"]
+];
+
+Object.assign(overview.positions, {
+  zhaodan: [104, 366], yelq: [52, 448], guy: [52, 303], duxj: [52, 230], shenjr: [142, 249],
+  liuzhou: [770, 1061], yangzc: [300, 490],
+  fang: [1267, 1162], maozm: [1347, 1081], zhudh: [1348, 1176], maoyx: [1355, 1250],
+  lidaph: [1263, 763], wanghw: [1372, 763], wei: [1377, 514]
+});
+// Move the Shanghai cards to leave separate space for the wedding participants.
+Object.assign(overview.positions, {
+  pei: [63, 60], yu: [63, 134], tang: [166, 225], zhangmin: [169, 306],
+  zhengjl: [211, 374], zhaodan: [123, 379], shenjr: [297, 365], kangsheng: [268, 297], liuzhou: [753, 1061]
+});
+
+
+Object.assign(sources, {
+  yangzl: ["杨子烈《往事如烟：张国焘夫人回忆录》", "https://www.kl6mw.com/dfzy/rwk/bqzfldr/zgd_19353/qwts_19359/zgdfrhylnwsry/index.html"],
+  yangzl18: ["杨子烈《往事如烟》第十八章《飘泊在上海》", "https://doosho.com/cn/425/18"],
+  yangzlBio: ["湖北经济学院转载党史资料《学潮女杰——杨子烈》", "https://www.hbue.edu.cn/50/b5/c9264a282805/page.htm"],
+  mengTree: ["孟庆树家庭资料及所引文献", "https://zh.wikipedia.org/wiki/孟庆树"],
+  wangmBio: ["王明家庭资料及所引文献", "https://zh.wikipedia.org/wiki/王明#家庭"],
+  boFamily: ["博古孙辈追述博古与刘群先及其家史", "https://www.crt.com.cn/news2007/News/jryw/2017/12/171228164153F7KBE22C3JJB5IF3A8C7.html"],
+  boBio: ["人民网：博古、刘群先和张越霞的经历", "https://dangshi.people.com.cn/n/2015/1204/c85037-27890254.html"],
+  chenYun: ["于若木口述《我的丈夫叫陈云》", "https://news.sina.com.cn/c/2005-06-14/06236163740s.shtml"],
+  chenYunWedding: ["人民网《陈云的婚恋》第三页", "https://dangshi.people.com.cn/n/2013/0703/c85037-22057185-3.html"],
+  zhuOral: ["马社香访朱旦华，谈毛泽东的婚姻与家庭，《新民晚报》", "https://xmwb.xinmin.cn/home/resfile/2012-09-26/16/16.pdf#page=1"],
+  zhuOral2: ["朱旦华谈毛远新的抚养及对托孤说的回应", "https://www.renjingw.com.cn/newsinfo/11031932.html"],
+  fangSame: ["《人民文摘》：朱旦华改嫁方志纯及其与毛泽民的交情", "https://paper.people.com.cn/rmwz/html/2010-01/01/content_501076.htm"],
+  langKorea: ["张郎郎《我所知道的孙维世的故事》，含金山在朝鲜的叙述", "https://www.bannedbook.org/bnews/zh-tw/cnnews/20240327/2017936.html"]
+});
+Object.assign(people, {
+  zhanggt: ["张国焘", "中共一大代表", "与杨子烈结婚，夫妻因工作和战事长期分开，后在延安见面。", ["yangzl", "yangzl18", "yangzlBio"]],
+  yangzl: ["杨子烈", "中共早期妇女运动参与者", "张国焘的妻子。她晚年写过自己的读书、工作、家庭和离开上海时的经历。", ["yangzl", "yangzlBio"]],
+  zhanghw: ["张海威", "张国焘、杨子烈之子", "杨子烈回忆，孩子幼年随她在上海生活，到了延安才见父亲并知道自己的张姓。", ["yangzl18"]],
+  wangming: ["王明", "曾任驻共产国际代表", "在上海与孟庆树结婚，后来夫妇一同到莫斯科。", ["wangmBio", "mengTree", "shi"]],
+  mengqs: ["孟庆树", "曾做上海女工工作", "在上海与王明结婚。后来随他赴苏，王明去世后整理过他的诗稿。", ["mengTree", "wangmBio"]],
+  bogu: ["博古", "原名秦邦宪", "与刘群先在莫斯科结婚，后来与张越霞成家。孙辈留下了两支家庭相识及寻找旧事的回忆。", ["boFamily", "boBio"]],
+  liuqx: ["刘群先", "无锡工人运动参与者", "曾与博古在莫斯科成婚，参加过长征。赴苏治病期间与金维映有交集。", ["boFamily", "boBio", "jinGrand"]],
+  zhangyx: ["张越霞", "博古后来的妻子", "早年参加浙江学生运动，后来与博古结婚。", ["boBio", "boFamily"]],
+  cheny: ["陈云", "中共领导人", "在延安与于若木结婚。于后来讲述了两人相识和成家的经过。", ["chenYun", "chenYunWedding"]],
+  yurm: ["于若木", "曾在延安学习", "陈云的妻子，留下关于二人相识、婚事和家庭生活的自述。", ["chenYun", "chenYunWedding"]],
+  interpreter: ["朝鲜女翻译", "姓名未核", "张郎郎在讲述金山访朝轶事时提到一位兼做向导的女秘书，其身份及结局未获独立证实。", ["langKorea"]]
+});
+Object.assign(relations, {
+  zhangYang: ["zhanggt", "yangzl", "union", "夫妻与长期离散", "1920年代起", "杨子烈的回忆记录了两人因革命活动长期分居，以及她带孩子从上海辗转赴延安的经过。", ["yangzl", "yangzl18", "yangzlBio"], 0],
+  yangHai: ["yangzl", "zhanghw", "family", "母子", "1920年代起", "孩子幼年随母生活，在上海按杨家的姓氏活动。", ["yangzl18"], 0],
+  zhangHai: ["zhanggt", "zhanghw", "family", "在延安父子相见", "抗战初期", "据杨子烈回忆，孩子到了延安才见到张国焘，后来取名张海威。", ["yangzl18"], -34],
+  zhangLiDa: ["lidaph", "zhanggt", "work", "中共一大代表", "1921年", "李达、张国焘都参加了中共一大。两家的亲属各自留下过关于早期活动的材料。", ["lidaBio", "yangzl"], 0],
+  wangMeng: ["wangming", "mengqs", "union", "夫妻", "1930年起", "夫妇在上海结婚，一起赴苏联。1938年两人在武汉的合影仍有存留。", ["mengTree", "wangmBio"], 0],
+  kangWang: ["kangsheng", "wangming", "work", "同从苏联回到延安", "1937年", "师哲的回忆说康生和曹轶欧在1937年与王明一同回到延安。", ["shi"], 35],
+  boLiu: ["bogu", "liuqx", "union", "在莫斯科结婚", "1928年起", "博古孙辈查访家人和档案后说，二人在莫斯科成婚，此后一起生活多年，生过五个孩子。", ["boFamily", "boBio"], 0],
+  boZhang: ["bogu", "zhangyx", "union", "后来结婚", "1940年代", "刘群先赴苏后，博古与张越霞成家。博古孙辈回忆过家中一度很少谈论前一段婚姻。", ["boFamily", "boBio"], 0],
+  jinLiuSov: ["jwy", "liuqx", "work", "赴苏治病", "1930年代末", "党史资料记两人根据组织安排先后到莫斯科学习、治病。这次赴苏也成为两人家庭史的分水岭。", ["boBio", "boFamily", "jinGrand"], 0],
+  zhangBo: ["zhangwt", "bogu", "work", "长征中的工作交接", "1935年", "长征期间，张闻天接替博古的中央总负责工作。", ["boBio", "zhangFamily"], 45],
+  chenYu: ["cheny", "yurm", "union", "延安成婚", "1938年", "于若木口述了在延安与陈云相识、由看护发展为伴侣的经过。", ["chenYun", "chenYunWedding"], 0],
+  chenYuComrade: ["cheny", "zhangwt", "work", "长征与延安时期共事", "1930年代", "两人是长征与延安时期的中央领导成员。", ["zhangFamily", "chenYunWedding"], 25],
+  jinKorea: ["jin", "interpreter", "disputed", "朝鲜期间的婚外关系说法", "朝鲜战争时期", "张郎郎回忆中有金山访朝与当地女翻译发生感情的叙述，也声称女方遇害。现可追到的是作者事后叙述，暂无独立材料证实她的姓名、两人关系或结局。", ["langKorea"], 0],
+  zhuMaoYuan: ["mao", "maoyx", "family", "伯侄与后来照料", "1950年代起", "朱旦华回忆，毛远新后来在北京读书，假期回南昌。她否认自己因改嫁而跪求毛泽东托孤的说法。", ["zhuOral2", "fangSame"], 38],
+  fangMaoSov: ["fang", "maozm", "work", "莫斯科同住", "赴苏期间", "《人民文摘》整理的家庭记述说，方志纯与毛泽民在苏联学习期间共住一室，相熟多年。", ["fangSame", "linShoes"], 0]
+});
+relations.zhuFang[4] = "1949年";
+relations.zhuFang[6].push("fangSame", "zhuOral2");
+relations.maoHe[6].push("zhuOral");
+relations.maoJiang[6].push("zhuOral");
+accounts.maoJiang.push(["朱旦华的亲属口述", "朱旦华讲过自己所见的毛家生活，也区分了她亲历的情形和从毛泽民、江青等人那里听来的往事。", "zhuOral"]);
+accounts.zhuMaoYuan = [
+  ["朱旦华口述", "她说毛远新在北京读书，假期仍回南昌，也批评有文章编出她因改嫁而跪地托孤的情节。", "zhuOral2"]
+];
+accounts.jinKorea = [
+  ["张郎郎的讲述", "他写女方曾任金日成的秘书，并担任金山的向导和翻译，又写到金山回国后受处分。回忆没有给出女方姓名或可查的当事人档案。", "langKorea"]
+];
+accounts.jinSun = [
+  ["孙新世回忆两人的婚姻", "孙新世谈到姐姐和金山的相处以及家人在文革中的经历。", "sunxin"],
+  ["张郎郎的朝鲜轶闻", "他把金山在朝鲜与一位女翻译的传闻放在孙、金婚后。有关这一说法的来源见金山的对应点线。", "langKorea"]
+];
+relations.jinSun[6].push("langKorea");
+Object.assign(overview.positions, {
+  shenjr: [297, 346], interpreter: [602, 521],
+  zhanggt: [944, 1329], yangzl: [843, 1369], zhanghw: [947, 1424],
+  wangming: [1135, 1273], mengqs: [1243, 1329],
+  bogu: [1092, 1390], liuqx: [1040, 1304], zhangyx: [1188, 1420],
+  cheny: [738, 1290], yurm: [696, 1368]
+});
+
+Object.assign(sources, {
+  linMaArchive: ["俄方档案目录：林彪与马明方谈话，1939年7月6日", "https://docs.historyrussia.org/ru/nodes/46111-zapis-besedy-lin-byao-s-ma-minfanom-moskva-6-iyulya-1939-g"],
+  linSpeech: ["俄方档案目录：林彪在莫斯科会议发言，1939年7月5日", "https://docs.historyrussia.org/ru/nodes/46108"],
+  linLetter: ["俄方档案目录：林彪2月11日致季米特洛夫信，1941年", "https://docs.historyrussia.org/ru/nodes/46215-pismo-lin-byao-g-dimitrovu-moskva-11-fevralya-1941-g"],
+  linLetter2: ["俄方档案目录：林彪2月5日致季米特洛夫信，1941年", "https://docs.historyrussia.org/ru/nodes/46214-pismo-lin-byao-g-dimitrovu-moskva-5-fevralya-1941-g"],
+  wikiRu: ["俄文维基《孙维世》及所列俄文资料", "https://ru.wikipedia.org/wiki/Сунь_Вэйши"]
+});
+Object.assign(people, {
+  mamf: ["马明方", "曾赴苏的中共干部", "俄方档案保存有他与林彪1939年在莫斯科的谈话记录。", ["linMaArchive"]],
+  suzz: ["苏兆征", "中共早期工运领导人", "苏丽娃的父亲。刘亚楼留苏期间接受过苏丽娃的俄语辅导，两人后来成婚。", ["suTutor", "suMem"]]
+});
+Object.assign(relations, {
+  linMa: ["lin", "mamf", "work", "莫斯科谈话有档案", "1939年7月6日", "俄罗斯国家社会政治史档案馆留有二人谈话打字稿，目录记录曾秀甫的签字。俄方所藏同批资料还包括林彪在莫斯科的发言和给季米特洛夫的信。", ["linMaArchive", "linSpeech", "linLetter", "linLetter2"], 0],
+  suFamily: ["suzz", "su", "family", "父女", "20世纪", "苏丽娃是苏兆征的女儿，曾给刘亚楼辅导俄语。", ["suTutor", "suMem"], 0]
+});
+accounts.linMa = [
+  ["1939年同期记录", "7月5日是林彪的会议发言，7月6日是他与马明方的谈话。两件在俄方档案目录中分别著录。", "linMaArchive"],
+  ["1941年2月11日的信", "档案目录注明打字原件带中文签名。存在俄文档案不能据此判断林彪使用何种语言口头交谈。", "linLetter"],
+  ["1941年2月5日的信", "此件目录注明俄文及中文签名。签名语种与本人能否用俄语谈话是两回事。", "linLetter2"]
+];
+people.lin[3].push("linMaArchive", "linLetter");
+people.sun[3].push("wikiRu");
+relations.maoSun[6].push("wikiRu");
+relations.jiangSun[6].push("wikiRu");
+accounts.jiangSun.push(["俄文维基", "该条目援引《人民日报》叙述受调查、抄家、关押等经过，并未写截信和耳光，也没把迫害解释为林彪追求引起。", "wikiRu"]);
+overview.positions.mamf = [354, 658];
+overview.positions.suzz = [57, 899];
+
+Object.assign(sources, {
+  wangLushan: ["黄峥整理《王光美访谈录》第三十二节，庐山会议", "https://www.zhuyinlibrary.com/biography/recent-chinese/book_1795/post_66092.html"],
+  wangLushanExcerpt: ["《王光美访谈录》节选，毛泽东邀游与丝袜", "https://news.ifeng.com/history/1/200711/1105_335_284959_4.shtml"],
+  wangLushanLunch: ["《文汇报》节录《王光美访谈录》，游泳与午饭", "https://news.ifeng.com/history/200610/1021_25_22346_3.shtml"],
+  wangHouseholds: ["《王光美访谈录》节选，王光美与叶群、江青的往来", "https://news.sina.com.cn/c/2006-10-24/092710311833s.shtml"],
+  wangSong: ["宋永毅《“文化大革命”和非理性的毛泽东》，引访谈录并提出个人解释", "https://www.modernchinastudies.org/cn/issues/past-issues/102-mcs-2008-issue-4/1070-2012-01-05-15-35-31.html"]
+});
+
+Object.assign(relations, {
+  maoWangSwim: ["mao", "wanggm", "work", "多次邀游泳", "1954年北戴河、1959年武汉和庐山", "王光美说她1954年在北戴河向毛泽东学游泳，1959年毛又多次邀她。7月下旬那次，她临出门觉得凉，加穿丝袜，刘少奇看她一眼说“噢，还穿丝袜！”王到芦林水库时，毛和其他人已经在游泳。休息时毛问起刘的身体，王告诉他刘犯了肩周炎。", ["wangLushan", "wangLushanExcerpt", "wangSong"], -159],
+  jiangWangLunch: ["jiang", "wanggm", "work", "早年往来与庐山饭桌插话", "西柏坡、北京及1959年庐山", "王光美回忆，江青从前会送礼、约她看电影。庐山另一次集体游泳，江青也在场，还给大家拍了合影。午饭时江青去拍照还没回来，毛让大家先坐。江青回来后说“文章是自己的好，老婆是人家的好”，王说自己很尴尬。", ["wangLushan", "wangLushanLunch", "wangHouseholds", "wangSong"], -73],
+  yeWangClass: ["ye", "wanggm", "work", "早年同学与家中往来", "学生时代及1949年后", "王光美说她和当时叫叶宜敬的叶群一度同班，叶曾到王家做作业。王后来又回忆，叶群婚后陪林彪到中南海看望刘少奇夫妇，带来一本苏联画册。", ["wangHouseholds"], 26]
+});
+
+people.wanggm[2] = "1948年与刘少奇结婚。她回忆了同叶群早年做同学、后来同江青来往，以及1959年毛泽东几次邀她游泳。1963年随刘出访，文革中遭批斗。";
+people.wanggm[3].push("wangLushan", "wangHouseholds");
+relations.liuWang[6].push("wangLushan");
+relations.jiangWang[6].push("wangSong");
+
+Object.assign(accounts, {
+  maoWangSwim: [
+    ["王光美自述：北戴河和武汉", "她说自己1954年向毛泽东学游泳。1959年6月29日毛也请她参加武汉船上的会后活动，刘少奇到场开会，因肩周炎没下水。", "wangLushan"],
+    ["王光美自述：丝袜和芦林水库", "穿丝袜是她出门前觉得冷。她只记刘少奇看她一眼、说了那句话，未说明他当时是否在讽刺或吃醋。毛在庐山后来又约过她，有一次秘书徐业夫还坐车去找她。", "wangLushanExcerpt"],
+    ["后来的解读", "有人把这些邀约和江青在饭桌上的话解读为猜忌。谈话和同游的记载本身支持两人有过这些往来，尚不足以确定有婚外情。", "wangSong"]
+  ],
+  jiangWangLunch: [
+    ["王光美记此前的私交", "她说两人在西柏坡正式相识。进北京以后，江青托人给她的孩子捎过洋娃娃，也曾约她聊天、看电影。", "wangHouseholds"],
+    ["王光美记另一回集体游泳", "同场有孩子和水静、余叔等人。江青给大家拍过合影，后去仙人洞摄影，回来时众人刚坐上饭桌。包含那句插话的长节录见《文汇报》。", "wangLushanLunch"],
+    ["宋永毅的解释", "宋将江青的反应解读为猜忌，并把它与后来文革中对王的迫害联系起来。那层因果是作者根据口述提出的解释。", "wangSong"]
+  ],
+  liuWang: [
+    ["王光美回忆婚礼", "她讲到和刘少奇相识，在西柏坡用简朴的仪式成婚。", "liusha"],
+    ["王光美回忆庐山插曲", "她说赴毛的游泳邀约前因天气凉加穿丝袜，刘少奇看到后说“噢，还穿丝袜！”访谈仅记下这句和他的目光。", "wangLushan"]
+  ]
+});
+accounts.jiangWang.push(["关于私人猜忌的解释", "宋永毅用1959年饭桌插曲说明他对江青与王光美关系的理解。饭桌细节来自王光美的访谈，文革批斗的组织经过另有史料。", "wangSong"]);
+
+Object.assign(sources, {
+  firstCongress: ["中共一大会址纪念馆副馆长访谈：一大会址、参加者与转移会场", "https://dangshi.people.com.cn/n1/2019/0827/c427898-31319373.html"],
+  firstCongressNames: ["浙江党史和文献网：中共一大代表人数及名单考证", "https://www.zjds.org.cn/zsjj/38385.jhtml"],
+  firstCongressLife: ["江苏档案史料：《一大代表的命运》", "https://www.jssjw.gov.cn/art/2015/7/7/art_437_32509.html"],
+  eighthPolitburo: ["中共第八届中央委员会资料，含政治局委员及历次增补", "https://cpc.people.com.cn/GB/64162/139962/8437279.html"],
+  eighthNewspaper: ["《人民日报》1956年9月29日第1版：八届一中全会选出中央机构", "https://cn.govopendata.com/renminribao/1956/09/29/1/"],
+  foundingGovernment: ["《人民日报》1949年10月2日第1版：中央人民政府成立", "https://cn.govopendata.com/renminribao/1949/10/02/1/"],
+  foundingCcp: ["中国共产党新闻网：政协第一届全体会议及中央人民政府的组成", "https://cpc.people.com.cn/GB/64107/65708/65722/4445015.html"],
+  martialMarshal: ["1955年9月27日首次授衔，深圳盐田档案史志", "https://www.yantian.gov.cn/ytdayszxxw/lsjt/content/post_11735086.html"],
+  martialGeneral: ["新华网《中华人民共和国大事记》，1955年首次授衔", "https://www.xinhuanet.com/politics/2019-09/27/c_1125049752.htm"],
+  martialFamilies: ["《湖南日报》新湖南：开国元帅、大将家庭资料", "https://m.voc.com.cn/xhn/news/201603/14454416.html"],
+  launch66: ["中国共产党大事记·1966年，中央文革小组和八届十一中全会", "https://cpc.people.com.cn/GB/64162/64164/4416081.html"]
+});
+
+// The named delegations preserve the differences between delegates and invited attendees.
+const congressDelegates = [
+  ["dongbw", "董必武", "武汉代表", "与同是武汉代表的陈潭秋参加中共一大。1949年后在中央人民政府任职。"],
+  ["chentq", "陈潭秋", "武汉代表", "中共一大武汉代表。后来和毛泽民等在新疆被囚，1943年遇害。"],
+  ["lihj", "李汉俊", "上海代表", "中共一大上海代表。在其兄李书城住宅内举行过会议。"],
+  ["baohs", "包惠僧", "一大参加者", "他如何受委派、怎样计算其代表身份，是史料讨论的问题。"],
+  ["liurj", "刘仁静", "北京代表", "与张国焘为北京方面代表。他后来回忆了大会的过程。"],
+  ["wangjm", "王尽美", "济南代表", "与邓恩铭为济南方面代表。"],
+  ["dengem", "邓恩铭", "济南代表", "与王尽美为济南方面代表。"],
+  ["heush", "何叔衡", "长沙代表", "与毛泽东同赴上海出席一大。"],
+  ["chengb", "陈公博", "广州代表", "从广州到上海参加一大，后来脱离中共。"],
+  ["zhoufh", "周佛海", "旅日方面代表", "从日本回国参加中共一大，后来脱离中共。"]
+];
+for (const [id, title, role, copy] of congressDelegates) {
+  people[id] = [title, role, copy, ["firstCongressNames", "firstCongressLife"]];
+}
+
+const eighthNewPeople = [
+  ["linbq", "林伯渠", "1956年当选政治局委员", "早年参加同盟会。1949年后曾任中央人民政府秘书长。"],
+  ["chenyi", "陈毅", "1956年当选政治局委员", "新四军军长、华东野战军司令员，1955年获元帅军衔。"],
+  ["pengzhen", "彭真", "1956年当选政治局委员", "延安时参与党务，建国后曾任北京市市长及中共北京市委书记。"],
+  ["liubc", "刘伯承", "1956年当选政治局委员", "八路军第一二九师师长，1955年获元帅军衔。"],
+  ["lixiann", "李先念", "1956年当选政治局委员", "曾领导新四军第五师，建国后长期负责经济和财政工作。"],
+  ["keqs", "柯庆施", "1958年增补为政治局委员", "曾任中共上海市委第一书记。王光美回忆里，他也在庐山会议前武汉船上的会上。"],
+  ["lijingq", "李井泉", "1958年增补为政治局委员", "长期在四川和西南工作。王光美记他参加了庐山会议前在武汉船上的会。"],
+  ["tanzl", "谭震林", "1958年增补为政治局委员", "在新四军和华东野战军工作过，曾主管农业工作。"],
+  ["taozhu", "陶铸", "1966年进入政治局及其常委会", "曾任中共中央中南局第一书记，后在文革期间被打倒。"],
+  ["chenbd", "陈伯达", "1956年候补，1966年转为委员", "曾长期担任毛泽东秘书，文革初任中央文革小组组长。"],
+  ["xuxq", "徐向前", "1966年增补为政治局委员", "曾任红四方面军总指挥，1955年获元帅军衔。"],
+  ["nierz", "聂荣臻", "1966年增补为政治局委员", "曾任八路军第一一五师副师长，1955年获元帅军衔。"],
+  ["ulanhu", "乌兰夫", "1956年当选政治局候补委员", "蒙古族，曾任内蒙古自治区人民政府主席。"],
+  ["boyibo", "薄一波", "1956年当选政治局候补委员", "曾任财政部部长、国务院副总理。"],
+  ["lixuef", "李雪峰", "1966年增补为政治局候补委员", "曾任中共中央华北局第一书记。"],
+  ["songrq", "宋任穷", "1966年增补为政治局候补委员", "曾任中共中央东北局第一书记。"],
+  ["xiefz", "谢富治", "1966年增补为政治局候补委员", "曾任公安部部长，文革中任中央文革小组成员。"]
+];
+for (const [id, title, role, copy] of eighthNewPeople) {
+  people[id] = [title, role, copy, ["eighthPolitburo", ...(role.startsWith("1956") ? ["eighthNewspaper"] : [])]];
+}
+for (const id of ["chenyi", "liubc", "xuxq", "nierz"]) people[id][3].push("martialMarshal");
+
+const firstGenerals = [
+  ["suyu", "粟裕", "曾在新四军和华东野战军任职。"],
+  ["xuhaid", "徐海东", "曾任红二十五军军长、红十五军团军团长。"],
+  ["huangkc", "黄克诚", "曾任总参谋长。1959年庐山会议上受批判。"],
+  ["chengeng", "陈赓", "黄埔军校一期生，后曾任军事工程学院院长。"],
+  ["tanzheng", "谭政", "曾任总政治部主任。"],
+  ["xiaojg", "萧劲光", "也写作肖劲光，曾任解放军海军司令员。"],
+  ["zhangyy", "张云逸", "曾任新四军副军长。"],
+  ["luorq", "罗瑞卿", "曾任公安部部长和解放军总参谋长。"],
+  ["wangss", "王树声", "曾在红四方面军任职，后曾任总军械部部长。"],
+  ["xugd", "许光达", "曾任装甲兵司令员。"]
+];
+for (const [id, title, copy] of firstGenerals) {
+  people[id] = [title, "1955年授衔大将", copy, ["martialGeneral", "eighthPolitburo"]];
+}
+
+Object.assign(people, {
+  liisc: ["李书城", "李汉俊的哥哥", "中共一大上海会场在李书城、李汉俊兄弟的住宅。后来曾任中央人民政府农业部部长。", ["firstCongress", "firstCongressNames", "foundingGovernment"]],
+  marin: ["马林", "共产国际代表", "荷兰人亨德里克·斯内夫利特。以共产国际代表身份参加一大。", ["firstCongress", "firstCongressNames"]],
+  nikol: ["尼克尔斯基", "共产国际与会者", "与马林出席过中共一大，两人以国际方面来宾身份与会。", ["firstCongress", "firstCongressNames"]],
+  songql: ["宋庆龄", "孙中山的妻子", "1949年受邀北上出席政协会议，任中央人民政府副主席。", ["foundingGovernment", "foundingCcp"]],
+  lijish: ["李济深", "民革负责人", "1949年参加政协，任中央人民政府副主席。", ["foundingGovernment", "foundingCcp"]],
+  zhanglan: ["张澜", "民盟负责人", "1949年参加政协，任中央人民政府副主席。", ["foundingGovernment", "foundingCcp"]],
+  hexiangn: ["何香凝", "画家、民革人士", "廖仲恺的妻子。曾与周恩来保持来往，1949年当选中央人民政府委员。", ["foundingCcp"]],
+  zhangcq: ["张春桥", "中央文革小组成员", "文革初要求郑君里交出早年江青的旧照片。", ["launch66", "court", "trial"]],
+  yaowy: ["姚文元", "文艺批评者", "1965年发表批评《海瑞罢官》的文章；文革时进入中央文革小组。", ["launch66", "court"]],
+  wanghwv: ["王洪文", "上海工人造反派头头", "文革中从上海工人组织进入中央领导层。", ["court"]],
+  qibenyu: ["戚本禹", "曾在中央文革小组工作", "留下转述江青早年经历和王光美批斗的回忆。", ["launch66", "qi", "qiYouth", "wangCompare"]]
+});
+
+const congressPairs = [
+  ["wangDengCongress", "wangjm", "dengem", "济南代表"],
+  ["dongChenCongress", "dongbw", "chentq", "武汉代表"],
+  ["zhangLiuCongress", "zhanggt", "liurj", "北京代表"],
+  ["liLiCongress", "lidaph", "lihj", "上海代表"],
+  ["maoHeCongress", "mao", "heush", "长沙代表"]
+];
+for (const [id, from, to, label] of congressPairs) {
+  relations[id] = [from, to, "work", "同地代表出席中共一大", "1921年", "同为中共一大的" + label + "，与会身份见代表史料。", ["firstCongressNames", "firstCongressLife"], 0];
+}
+
+Object.assign(relations, {
+  dongLiCongress: ["dongbw", "lidaph", "work", "出席中共一大", "1921年", "董必武代表武汉，李达代表上海，二人共同参加中共一大。", ["firstCongress", "firstCongressNames"], 29],
+  liWangCongress: ["lidaph", "wangjm", "work", "出席中共一大", "1921年", "李达代表上海，王尽美代表济南。两人共同参加这次会议。", ["firstCongress", "firstCongressNames"], 50],
+  liBaoCongress: ["lidaph", "baohs", "work", "中共一大与会者", "1921年", "包惠僧参加了会议。不同记述对他与陈独秀、武汉小组之间的委派关系有不同说法。", ["firstCongressNames", "firstCongressLife"], 0],
+  liChenCongress: ["lidaph", "chengb", "work", "出席中共一大", "1921年", "李达代表上海、陈公博代表广州。", ["firstCongressNames"], 0],
+  zhangZhouCongress: ["zhanggt", "zhoufh", "work", "出席中共一大", "1921年", "张国焘是北京方面代表，周佛海是旅日方面代表。", ["firstCongressNames", "firstCongressLife"], 0],
+  liHouseCongress: ["lihj", "liisc", "family", "兄弟，住宅曾为一大会场", "1921年", "中共一大上海会场在李书城、李汉俊兄弟的寓所。", ["firstCongress"], 0],
+  liMarinCongress: ["lidaph", "marin", "work", "出席中共一大", "1921年", "李达参加筹备并出席一大。马林是参与会议的共产国际代表。", ["firstCongress", "firstCongressNames"], 0],
+  marinNikolCongress: ["marin", "nikol", "work", "国际方面与会者", "1921年", "马林与尼克尔斯基参加了上海的会议。国际方面与会者与中共各地代表有不同身份。", ["firstCongress", "firstCongressNames"], 0],
+  chenMaoXinjiang: ["chentq", "maozm", "conflict", "新疆被捕及遇害", "1942—1943年", "二人在新疆被捕，均于1943年遇害。相关经过也见朱旦华及其家庭的叙述。", ["maoZhuFang", "firstCongressLife"], -23],
+  foundingSong: ["songql", "zhou", "work", "参加新政协及政府筹建", "1949年", "宋庆龄参加政协第一届全体会议，当选中央人民政府副主席。周恩来主持部分筹备工作，后任政务院总理。", ["foundingGovernment", "foundingCcp"], 0],
+  foundingLi: ["lijish", "songql", "work", "同任中央人民政府副主席", "1949年", "宋庆龄、李济深与张澜等同时当选中央人民政府副主席。", ["foundingGovernment", "foundingCcp"], 0],
+  foundingZhang: ["zhanglan", "songql", "work", "同任中央人民政府副主席", "1949年", "张澜与宋庆龄均由第一届政协全体会议选为中央人民政府副主席。", ["foundingGovernment", "foundingCcp"], 0],
+  zhouHe: ["zhou", "hexiangn", "work", "国共合作及后来交往", "1920年代至建国后", "二人从大革命时期起相识。何香凝参加新政协，担任中央人民政府委员。", ["foundingCcp", "heZhouBiography"], 25],
+  jiangZhangCR: ["jiang", "zhangcq", "conflict", "文革时索取上海旧照", "1966年", "特别法庭庭审出示郑君里的来信，信中记张春桥找他了解江青早年经历并收取照片。", ["trial", "court"], 0],
+  yaoZhangCR: ["zhangcq", "yaowy", "work", "海瑞批判及上海文革", "1965年起", "姚文元文章引发对《海瑞罢官》的公开批判。两人参加中央文革小组，后来同为特别法庭被告。", ["launch66", "court"], 0],
+  wangZhangCR: ["zhangcq", "wanghwv", "work", "上海文革中的政治合作", "1967年起", "两人在上海一月夺权及其后的政治活动中有密切交集。相关年份的人事经过见特别法庭判决。", ["court"], 0],
+  jiangQi: ["jiang", "qibenyu", "work", "中央文革与口述材料", "1960年代", "戚本禹在中央文革小组工作期间听江青讲过上海时期。后来对王光美批斗的起因也有自己的叙述。", ["qi", "qiYouth", "wangCompare"], 22]
+});
+sources.heZhouBiography = ["人民网：周恩来与何香凝的交往", "https://dangshi.people.com.cn/n1/2017/0301/c85037-29115046.html"];
+people.hexiangn[3].push("heZhouBiography");
+
+// The roster supplies shared appointments. Individual cards record the family or event links below.
+for (const [id, title, role] of eighthNewPeople) {
+  const year = role.slice(0, 5);
+  relations["eighth_" + id] = ["mao", id, "work", "同属八届中央政治局", year, title + "在名录中的身份为" + role.slice(5) + "。毛泽东为该届中央委员会主席。", ["eighthPolitburo", ...(year === "1956年" ? ["eighthNewspaper"] : [])], 35];
+}
+for (const [id, title] of firstGenerals) {
+  relations["rank1955_" + id] = ["zhu", id, "work", "1955年首次授衔", "1955年9月", "朱德获授元帅军衔，" + title + "获授大将军衔。", ["martialMarshal", "martialGeneral"], -26];
+}
+
+accounts.liBaoCongress = [
+  ["代表名额与实际与会", "纪念史通常列包惠僧为一大的参加者。对于他是和陈公博同列广东代表，还是受陈独秀邀请或委派，不同当事人记述有异。", "firstCongressNames"],
+  ["个人经历资料", "把包的出席放回1921年从武汉到广东又赴上海的工作背景。", "firstCongressLife"]
+];
+Object.assign(sources, {
+  chenYiZhang: ["陈毅家书与张茜，《甘肃日报》刊载", "https://www.gscn.com.cn/doc/003/019/359/00301935959_8195eb88.pdf#page=47"],
+  chenYiLife: ["陈毅与张茜的相识经过", "https://crt.com.cn/news2007/news/hsblv/126418041076BDD71J64A2832E9J2.html"],
+  xuCheng: ["大别山程训宣家属与当地史料", "https://www.thepaper.cn/newsDetail_forward_4211538"],
+  xuYao: ["姚监复记录徐向前对苏区肃反的回忆", "https://www.robertsuettinger.com/wp-content/uploads/2024/10/Chapter-1-FN-036-Yao-Jianfu-on-Xu-Xiangqian-on-the-Soviet-Area-Purges-in-the-30s.pdf#page=1"],
+  xuHuang: ["徐向前与黄杰的家庭资料", "https://crt.com.cn/news2007/News/wrgs/2008/49/0849103814EAB4ID71EF72527058KK_2.html"],
+  nieZhang: ["聂荣臻与张瑞华的婚恋回忆", "https://www.crt.com.cn/news2007/news/hsblv/2009/92/09921147432I3E90BG37BJA482CK7I.html"],
+  liuWife: ["刘伯承家属及履历资料，含汪荣华", "https://zh.wikipedia.org/wiki/刘伯承#家庭"],
+  chuQing: ["楚青口述粟裕早年交往，《文汇报》", "https://wenhui.whb.cn/third/yidian/201811/23/226293.html"],
+  chenWang: ["《三联生活周刊》：陈赓、王根英在上海", "https://old.lifeweek.com.cn/2006/0822/16204.shtml"],
+  chenFuYa: ["《陈赓大将与他战争年代的爱情故事》，包含傅涯", "https://www.hswh.org.cn/e/DoPrint/index.php?classid=36&id=92011"],
+  huangTang: ["人民网：黄克诚、唐棣华的家庭", "https://dangshi.people.com.cn/n1/2017/0612/c85037-29333139.html"],
+  luoLetter: ["人民政协网《罗瑞卿的一封家书》，致郝治平", "https://www.rmzxw.com.cn/c/2025-02-18/3679909.shtml?n2m=1"],
+  tanWang: ["谭政与王长德及陈秋葵的往事", "https://crt.com.cn/news2007/news/hsblv/2009/29/0929104356HJ992DI6KF170K6JCH9C.html"],
+  zhangHan: ["凤凰网：张云逸家庭资料", "https://news.ifeng.com/history/jiemi/200904/0420_6276_1116510_2.shtml"],
+  xuZou: ["人民网：许光达与邹靖华的婚事", "https://dangshi.people.com.cn/n/2013/0723/c85037-22289955.html"],
+  wangYang: ["新湖南开国将帅家属资料，王树声与杨炬", "https://m.voc.com.cn/xhn/news/201603/14454416.html"],
+  xuZhou: ["徐海东家庭及所引文献", "https://zh.wikipedia.org/wiki/徐海东#家庭"],
+  xiaoFamily: ["萧劲光家庭资料及所引文献", "https://zh.wikipedia.org/wiki/萧劲光#家庭"],
+  yangLiFamily: ["杨尚昆、李伯钊子女回忆母亲", "https://m.fx361.com/news/2011/0108/11192082.html"],
+  zhangJq: ["人民网：彭真与张洁清的经历", "https://dangshi.people.com.cn/n/2015/1026/c85037-27741557.html"],
+  zengTao: ["永州党史资料，曾志与陶铸", "https://dsfz.yzcity.gov.cn/yzdqw/dsrw/202003/3d63824a17e74556a2949689e978cf14/files/c07020b1acb84735a4b6f7fe12158cc3.pdf#page=50"],
+  shuiLushan: ["水静口述：陪贺子珍上庐山见毛泽东", "https://news.ifeng.com/history/1/200711/1119_335_302311.shtml"],
+  shuiDeng: ["水静回忆邓颖超，中共中央党史和文献研究院", "https://www.dswxyjy.org.cn/n1/2018/0125/c244523-29786570.html"],
+  shuiOther: ["《记忆》：庐山毛、贺会面的参与者和不同叙述", "https://omeka.minjian-danganguan.org/files/original/5149e148d4e1b6fca17831cc561de3414df08098.pdf#page=71"],
+  zengYu: ["常德市史料：曾希圣及家属", "https://swj.changde.gov.cn/swlg/ztznl/content_86891"],
+  pengLushan: ["中国共产党大事记·1959年，庐山会议", "https://cpc.people.com.cn/GB/64162/64164/4416046.html"]
+});
+
+// A family row adds one person with the same supporting material on both cards.
+const additionalFamilies = [
+  ["zhangqian", "张茜", "chenyi", "陈毅", "1940年代起", "两人在新四军时期相识。陈毅留下给张茜的家书。", ["chenYiZhang", "chenYiLife"]],
+  ["chengxx", "程训宣", "xuxq", "徐向前", "鄂豫皖苏区时期", "嫁给徐向前，后在苏区肃反中遇害。徐向前晚年谈过这段经历。", ["xuCheng", "xuYao"]],
+  ["huangjie", "黄杰", "xuxq", "徐向前", "1940年代起", "加入革命后先后与曾中生、徐向前成家。徐向前传记记录了两人婚后多年生活。", ["xuHuang"]],
+  ["zhangrh", "张瑞华", "nierz", "聂荣臻", "1928年起", "在上海结婚，两人在革命时期长期分隔，后来与女儿聂力重聚。", ["nieZhang"]],
+  ["wangrh", "汪荣华", "liubc", "刘伯承", "1930年代起", "曾参加红军，在革命战争年代与刘伯承结婚。", ["liuWife"]],
+  ["chuqing", "楚青", "suyu", "粟裕", "新四军时期", "本人回忆粟裕向她表达感情时，自己起初拒绝，后来两人在新四军时期成婚。", ["chuQing"]],
+  ["wanggy", "王根英", "chengeng", "陈赓", "1920年代起", "在上海从事工人和地下工作，后来在抗战时期遇害。", ["chenWang", "chenFuYa"]],
+  ["fuya", "傅涯", "chengeng", "陈赓", "1940年代起", "曾在文艺队伍工作，后来与陈赓成婚。", ["chenFuYa"]],
+  ["tangdh", "唐棣华", "huangkc", "黄克诚", "战争时期至1980年代", "曾在部队工作，与黄克诚长期共同生活。", ["huangTang"]],
+  ["haozp", "郝治平", "luorq", "罗瑞卿", "抗战时期起", "罗瑞卿的家书留有他对家人和孩子的嘱托。", ["luoLetter", "martialFamilies"]],
+  ["wangcd", "王长德", "tanzheng", "谭政", "红军时期起", "在部队工作时相识。婚后曾长期随军生活。", ["tanWang"]],
+  ["chenqk", "陈秋葵", "tanzheng", "谭政", "民国早期", "谭政早年的妻子，家庭叙述中记她是陈赓的妹妹。", ["tanWang"]],
+  ["hanbi", "韩碧", "zhangyy", "张云逸", "革命战争时期", "与张云逸的相识及家庭生活见传记性报道。", ["zhangHan"]],
+  ["zoujh", "邹靖华", "xugd", "许光达", "1920年代起", "早年由两家长辈安排婚事。许光达离乡后，两人多年后才重逢。", ["xuZou"]],
+  ["yangju", "杨炬", "wangss", "王树声", "革命战争时期", "曾从事医务工作。与王树声的婚姻见家庭资料。", ["wangYang"]],
+  ["zhoudp", "周东屏", "xuhaid", "徐海东", "红军时期起", "在红军中结识徐海东，此后长期相伴。", ["xuZhou", "martialFamilies"]],
+  ["menzh", "门中华", "xiaojg", "萧劲光", "抗战时期起", "萧劲光后来与她结婚。", ["xiaoFamily", "martialFamilies"]],
+  ["libz", "李伯钊", "yangsk", "杨尚昆", "留苏时期起", "曾留学苏联，回国后从事文艺工作。她的孩子留下了回忆。", ["yangLiFamily"]],
+  ["zhangjq", "张洁清", "pengzhen", "彭真", "抗战时期起", "在延安与彭真结婚。此后协助转交过他在遭关押期间的家信。", ["zhangJq"]],
+  ["zengzhi", "曾志", "taozhu", "陶铸", "1930年代起", "参加过湘南起义，后来与陶铸成家。", ["zengTao"]],
+  ["shuijing", "水静", "yangshk", "杨尚奎", "建国前后", "1959年期间曾陪贺子珍上庐山见毛泽东，后来发表自己的讲述。", ["shuiLushan", "shuiDeng"]],
+  ["yushu", "余叔", "zengxs", "曾希圣", "建国前后", "王光美记她与水静、江青同到芦林水库。", ["zengYu", "wangLushan"]]
+];
+for (const [id, title, partner, partnerName, date, copy, refs] of additionalFamilies) {
+  people[id] = [title, partnerName + "的配偶", copy, refs];
+  relations["family_" + id] = [partner, id, "union", "婚姻", date, copy, refs, 0];
+}
+
+Object.assign(people, {
+  nieLi: ["聂力", "聂荣臻、张瑞华之女", "幼年与父母分开，后来与家人团聚。", ["nieZhang"]],
+  yangsk: ["杨尚昆", "曾任中央办公厅主任", "与李伯钊结婚，二人的子女写过母亲与家庭。", ["eighthPolitburo", "yangLiFamily"]],
+  yangshk: ["杨尚奎", "江西省委领导人", "水静的配偶。水静的回忆涉及他和贺子珍、毛泽东的来往。", ["shuiLushan", "shuiDeng"]],
+  zengxs: ["曾希圣", "曾任安徽省委第一书记", "余叔的配偶，二人在地方及中央会议期间有多组共同的社会交往。", ["zengYu", "wangLushan", "eighthPolitburo"]],
+  zhouxz: ["周小舟", "时任湖南省委第一书记", "1959年庐山会议上与彭德怀、黄克诚、张闻天同受批判。", ["wangLushan", "pengLushan"]],
+  wangrr: ["王任重", "曾任湖北省委第一书记", "王光美记得她在庐山赴约前听说他也曾应邀游泳。", ["wangLushan"]],
+  xuYef: ["徐业夫", "毛泽东秘书", "据王光美，有次他打电话转达游泳邀请，还坐车去含鄱口一带找人。", ["wangLushan"]],
+  liuzd: ["刘振德", "刘少奇秘书", "接了毛泽东卫士转达游泳邀请的电话，载于王光美口述。", ["wangLushan"]],
+  huqiaom: ["胡乔木", "毛泽东秘书、中央书记处候补书记", "庐山期间负责文件起草。王光美回忆他曾找刘少奇商量文件。", ["wangLushan", "eighthPolitburo"]]
+});
+
+Object.assign(relations, {
+  wanHuangBrother: ["chengeng", "chenqk", "family", "兄妹", "1920年代", "陈秋葵是陈赓的妹妹，谭政和陈赓家族由此有姻亲。", ["tanWang"], 0],
+  nieDaughter: ["nierz", "nieLi", "family", "父女", "1930年代起", "聂力是聂荣臻与张瑞华的女儿。", ["nieZhang"], 0],
+  zhangDaughter: ["zhangrh", "nieLi", "family", "母女", "1930年代起", "张瑞华和聂荣臻育有女儿聂力。", ["nieZhang"], 0],
+  wangShui: ["wanggm", "shuijing", "work", "一同到芦林水库", "1959年庐山", "王光美回忆，另一次赴约时水静也来了，江青给众人拍过合影。", ["wangLushan", "wangLushanLunch"], 22],
+  wangYu: ["wanggm", "yushu", "work", "一同到芦林水库", "1959年庐山", "王光美口述列余叔为在场者，席间还有孩子和其他家属。", ["wangLushan", "wangLushanLunch"], 45],
+  shuiHeMeet: ["shuijing", "he", "work", "陪贺子珍赴庐山会面", "1959年", "水静说她陪贺子珍上庐山与毛泽东会面；不同文章对组织过程和会面细节有出入。", ["shuiLushan", "shuiOther", "zhuOral"], 38],
+  shuiDeng: ["shuijing", "deng", "work", "妇女工作和个人交往", "1940—1950年代起", "水静留下向邓颖超请教以及两人往来的口述。", ["shuiDeng"], 0],
+  maoWangRR: ["mao", "wangrr", "work", "应邀游泳的回忆", "1959年庐山", "王光美称自己听说，去芦林水库之前一天，王任重也曾应邀。这里只能追到她的转述。", ["wangLushan", "wangLushanExcerpt"], 74],
+  xuWangSwim: ["xuYef", "wanggm", "work", "传达游泳邀请", "1959年庐山", "王光美说徐业夫给她打过电话，有次她外出游览，他又坐车来找。", ["wangLushan", "wangLushanLunch"], 0],
+  liuWangSwim: ["liuzd", "wanggm", "work", "接到邀游的来电", "1959年庐山", "王光美记毛泽东的卫士打电话给刘振德，由他转告。", ["wangLushan", "wangLushanExcerpt"], 0],
+  huLiuLushan: ["huqiaom", "liusha", "work", "讨论会议文件", "1959年庐山", "据王光美，刘少奇与胡乔木当面商量过起草中原拟继续纠左的文件。", ["wangLushan", "eighthPolitburo"], 42],
+  maoZhouLushan: ["pengdh", "zhouxz", "conflict", "同受批判", "1959年庐山", "周小舟与彭德怀、张闻天、黄克诚都在庐山会议转向反右倾后受批判。", ["wangLushan", "pengLushan"], 0],
+  pengHuangLushan: ["pengdh", "huangkc", "conflict", "同受批判", "1959年庐山", "彭德怀发信后，黄克诚等人在会上被指为支持彭的意见。", ["wangLushan", "pengLushan"], 0],
+  yangZhouOffice: ["yangsk", "zhou", "work", "中央工作上的交集", "建国初期至1960年代", "杨尚昆长期在中央办公厅工作。周恩来与杨尚昆、李伯钊夫妇都在延安和建国后从事党政或文艺工作。", ["eighthPolitburo", "yangLiFamily", "foundingCcp"], 45],
+  pengXueIntroduced: ["pengzhen", "xueming", "work", "参与撮合说", "1940年代初延安", "权延赤写彭真曾劝薛明考虑贺龙的求婚。文章是后出的叙事，包含重构的场景和对话。", ["heXue"], 25],
+  chenJiangCR: ["chenbd", "jiang", "work", "中央文革小组", "1966年", "陈伯达最初任中央文革小组组长，江青和他同在组内。", ["launch66"], 13]
+});
+
+accounts.shuiHeMeet = [
+  ["水静自述", "她记载自己陪贺子珍上山，以及到会面地点的经历。", "shuiLushan"],
+  ["朱旦华等人的线索", "另有参与者和亲属回忆。后出的文章对何人安排、当晚情景等有差别，需与当事人的材料对读。", "shuiOther"]
+];
+Object.assign(sources, {
+  newYouth: ["北京大学：北京大学与五四运动，《新青年》的人物与活动", "https://news.pku.edu.cn/info/1781/20191.htm"],
+  newYouthPaper: ["中国作家网：从约稿到《狂人日记》在《新青年》发表", "https://www.chinawriter.com.cn/n1/2022/0330/c419384-32387494.html"],
+  luxunForeword: ["鲁迅《呐喊·自序》，记朋友前来约稿", "https://zh.wikisource.org/zh-hans/呐喊"],
+  luxunHu: ["人民网：鲁迅与胡适在新文化运动中的往来", "https://culture.people.com.cn/n/2015/0921/c22219-27611350.html"],
+  zhuAnXu: ["赵建中据档案和研究述许广平与朱安的往来", "https://www.thepaper.cn/newsDetail_forward_23191925"],
+  luHaiying: ["周海婴《鲁迅与我七十年》，中国作家网介绍", "https://www.chinawriter.com.cn/n1/2021/0925/c440989-32236252.html"],
+  zhouBrothers: ["《中华读书报》：周氏兄弟失和原因新探，含1923年绝交信", "https://news.nankai.edu.cn/mtnk/system/2016/08/08/000292037.shtml"],
+  zhouNobuko: ["马春花、韩琛：二周失和叙事中的羽太信子与证据", "https://www.aisixiang.com/data/72169.html"],
+  zhuWife: ["人民网：朱自清早年婚事、武钟谦和陈竹隐", "https://dangshi.people.com.cn/n1/2017/0518/c85037-29285038.html"],
+  zhuHouse: ["清华校史馆：朱自清在清华园的居所和家属", "https://xsg.tsinghua.edu.cn/info/1005/3962.htm"],
+  zhuQinhuai: ["清华校史馆：朱自清与俞平伯同游秦淮河", "https://xsg.tsinghua.edu.cn/info/1004/1556.htm"],
+  zhuWen: ["清华校友总会刊材料：朱自清、闻一多和清华中文系", "https://www.tsinghua.org.cn/__local/1/0A/21/F46710ED18969E17ECE4FDFC03A_734BCF1E_1A9EBC.pdf#page=3"],
+  liangDaughter: ["清华校史馆：梁再冰回忆父亲梁思成和母亲林徽因", "https://xsg.tsinghua.edu.cn/info/1004/2819.htm"],
+  liangLetters: ["清华校史馆：梁启超的家书及子女", "https://xsg.tsinghua.edu.cn/info/1004/2102.htm"],
+  liangLinShu: ["林洙口述《守候思成》，清华校友总会", "https://www.tsinghua.org.cn/info/1951/20492.htm"],
+  linRoom: ["《北京日报》：太太的客厅与文人往事", "https://news.bjd.com.cn/2025/03/31/11115417.shtml"],
+  linRoom2: ["中新网：林徽因的客厅与金岳霖等人的交往", "https://www.chinanews.com/cul/2012/03-31/3788456.shtml"],
+  xuDiary: ["《徐志摩年谱》，载梁启超证婚，国家图书馆扫描", "https://upload.wikimedia.org/wikipedia/commons/8/8a/NLC416-07jh010065-23185_%E5%BE%90%E5%BF%97%E6%91%A9%E5%B9%B4%E8%AD%9C.pdf#page=86"],
+  xuFamily: ["《环球人物》：徐志摩、张幼仪和陆小曼的经历", "https://paper.people.com.cn/hqrw/html/2012-07/06/content_1080917.htm"],
+  xuAfter: ["湖南省作家网：徐志摩身后陆小曼、胡适等人的往来", "https://www.frguo.com/content/646954/66/15371138.html"],
+  huDiaryCao: ["中国作家网：据胡适、曹诚英相关日记检视关系", "https://www.chinawriter.com.cn/n1/2025/0120/c404063-40405546.html"],
+  huCaoKinship: ["北京大学新闻网：《曹佩声与胡适》，含姻亲关系及胡适日记摘录", "https://news.pku.edu.cn/info/3021/142911.htm"],
+  huCaoReview: ["杭州网：《杭州烟霞洞展板上的两处错误》，追查程法德转述", "https://hznews.hangzhou.com.cn/wghz/content/2024-01/08/content_8671525.htm"],
+  caoAgronomy: ["复旦大学：《曹诚英：我国第一位农学女教授》", "https://news.fudan.edu.cn/2012/1227/c974a64641/page.htm"],
+  huCaoEarly: ["中国作家网：曹诚英与胡适的往来与传说", "https://www.chinawriter.com.cn/2013/2013-10-24/178666.html"],
+  laoHu: ["人民网：老舍和胡絜青的家庭", "https://culture.people.com.cn/n/2015/0304/c22219-26633776.html"],
+  shuYi: ["《文艺报》：舒乙关于老舍及家人的回忆", "https://www.chinawriter.com.cn/n1/2023/0213/c442005-32622643.html"],
+  bingFriends: ["中国作家网：冰心的朋友圈与吴文藻", "https://www.chinawriter.com.cn/n1/2018/0803/c404063-30205121.html"],
+  shenZhang: ["中国作家网：沈从文与张兆和的婚恋", "https://www.chinawriter.com.cn/2013/2013-01-31/153313.html"],
+  shenLetters: ["中国作家网：沈从文给张兆和的家书及其称谓", "https://www.chinawriter.com.cn/n1/2020/0331/c404064-31656080.html"],
+  qianYang: ["清华校史馆：钱锺书与杨绛", "https://xsg.tsinghua.edu.cn/info/1004/3261.htm"],
+  yangFamily: ["清华校友总会：杨绛、钱锺书与钱瑗一家", "https://www.tsinghua.org.cn/info/1951/19860.htm"],
+  bajinXiao: ["巴金关于萧珊的文字，《人民日报》1983年2月22日第8版", "https://cn.govopendata.com/renminribao/1983/02/22/8/"],
+  yuWang: ["中国作家网：郁达夫与王映霞的婚恋", "https://www.chinawriter.com.cn/n1/2017/0113/c404064-29021695.html"],
+  yuDivorce: ["赵瑜《郁达夫毁家纪事》节选，含资料和文学叙述", "https://www.chinawriter.com.cn/n1/2023/0918/c424967-40080343.html"],
+  xiaoHong: ["中国作家网：萧红、萧军与鲁迅的交往", "https://www.chinawriter.com.cn/n1/2023/0203/c404064-32616849.html"],
+  xiaoTwo: ["中新网：萧红、萧军与鲁迅及端木蕻良", "https://www.chinanews.com/cul/2011/03-08/2890779.shtml"],
+  xiaoShang: ["中国作家网：从《商市街》看萧红的生活和记忆", "https://www.chinawriter.com.cn/n1/2022/0314/c419384-32374448.html"],
+  dingBei: ["丁玲主编《北斗》及胡也频往事，资料连载", "https://news.sina.com.cn/o/2005-03-09/13265311613s.shtml"],
+  guoFamily: ["日本学术机构所藏研究，含郭沫若自述及佐藤富子、于立群关系", "https://www.i-repository.net/contents/outemon/ir/204/204030410.pdf#page=5"]
+});
+
+Object.assign(people, {
+  zhuZiq: ["朱自清", "散文家、清华中文系教师", "与俞平伯同游秦淮河，两人各写同题散文。先后与武钟谦、陈竹隐成家。", ["zhuWife", "zhuHouse", "zhuQinhuai"]],
+  wuzq: ["武钟谦", "朱自清的元配", "与朱自清育有子女。她去世后，朱写《给亡妇》回忆她和家庭生活。", ["zhuWife", "zhuHouse"]],
+  chenzhy: ["陈竹隐", "朱自清后来的妻子", "曾学绘画、昆曲，在武钟谦去世后与朱自清相识、成婚。", ["zhuWife", "zhuHouse"]],
+  yupb: ["俞平伯", "文学研究者", "与朱自清同游秦淮河，两人以同一题目分别写了散文。", ["zhuQinhuai"]],
+  wenyd: ["闻一多", "诗人、学者", "与朱自清在清华及西南联大共事。", ["zhuWen", "liangLetters"]],
+  luxun: ["鲁迅", "本名周树人", "在《新青年》发表《狂人日记》。原配朱安，后来与许广平共同生活。与弟周作人失和的原因有多种记述。", ["newYouthPaper", "zhuAnXu", "luHaiying", "zhouBrothers"]],
+  zhuan: ["朱安", "鲁迅的原配", "由两家长辈安排婚事。长期照料周家老人，鲁迅去世后曾与许广平有联系。", ["zhuAnXu"]],
+  xuguangp: ["许广平", "教师、作者", "与鲁迅通信后成为伴侣，育有周海婴，后来整理鲁迅遗稿。", ["zhuAnXu", "luHaiying"]],
+  zhouhy: ["周海婴", "鲁迅、许广平之子", "写过《鲁迅与我七十年》，记录父母及家庭成员的经历。", ["luHaiying"]],
+  zhouzr: ["周作人", "作家、翻译家", "鲁迅的弟弟，妻子是羽太信子。1923年与鲁迅失和分居。", ["zhouBrothers", "zhouNobuko"]],
+  nobuko: ["羽太信子", "周作人的妻子", "早年与周作人在日本相识。二周失和的后出叙述时有关于她的推测。", ["zhouBrothers", "zhouNobuko"]],
+  qianxt: ["钱玄同", "语言文字学者", "《新青年》作者。鲁迅在《呐喊·自序》回忆朋友催他为刊物写文章一事，研究将其与钱玄同联系起来。", ["luxunForeword", "newYouthPaper"]],
+  hushi: ["胡适", "《新青年》作者、学者", "1917年与江冬秀结婚。1923年在杭州养病时与曹诚英相恋，二人的交往见于日记、书信和友人回忆。", ["newYouth", "luxunHu", "huDiaryCao"]],
+  jiangdx: ["江冬秀", "胡适的妻子", "婚事由老家长辈安排。胡适与曹诚英交往期间的私下争执，在后出叙事中有不同版本。", ["huDiaryCao", "huCaoEarly"]],
+  caocy: ["曹诚英", "农学家，又名曹佩声", "胡适称她为「表妹」，她是胡适一位兄嫂的同父异母妹妹，也是胡适和江冬秀婚礼上的伴娘。1923年与胡适相恋，后来赴康奈尔大学学习，回国研究作物遗传与育种。", ["huCaoKinship", "huDiaryCao", "caoAgronomy"]],
+  liangqc: ["梁启超", "学者、近代政治人物", "梁思成的父亲。曾任徐志摩、陆小曼婚礼的证婚人。", ["liangLetters", "xuDiary"]],
+  liangsch: ["梁思成", "建筑史学者", "梁启超之子，与林徽因长期从事建筑调查。林徽因去世后与林洙结婚。", ["liangDaughter", "liangLetters", "liangLinShu"]],
+  linhy: ["林徽因", "建筑学者、作家", "与梁思成成婚并共同调查古建筑。她的客厅是当时北平一些文人的聚会处。", ["liangDaughter", "linRoom", "linRoom2"]],
+  liangzb: ["梁再冰", "梁思成、林徽因的女儿", "晚年出版关于父母的回忆。", ["liangDaughter"]],
+  linshu: ["林洙", "建筑学史料整理者", "梁思成后来的妻子。曾口述两人的相识、家庭生活。", ["liangLinShu"]],
+  jinyuel: ["金岳霖", "哲学家、逻辑学者", "与梁思成和林徽因一家长期往来。关于他与林徽因的情感，后出的叙述有不同写法。", ["linRoom", "linRoom2"]],
+  xuzhm: ["徐志摩", "诗人", "曾与张幼仪结婚，离婚后与陆小曼结婚。与梁启超、胡适、林徽因都有往来。", ["xuDiary", "xuFamily", "linRoom"]],
+  zhangyy2: ["张幼仪", "徐志摩的前妻", "1915年与徐志摩成婚，后来两人在欧洲离婚。回国后从事教育及金融工作。", ["xuFamily", "xuDiary"]],
+  luxm: ["陆小曼", "画家、徐志摩后来的妻子", "早年与王赓成婚，后来嫁给徐志摩。梁启超是婚礼证婚人。", ["xuDiary", "xuFamily", "xuAfter"]],
+  wanggeng: ["王赓", "陆小曼的前夫", "在军界工作。与陆小曼成婚后又离婚。", ["xuFamily", "xuDiary"]],
+  laoshe: ["老舍", "本名舒庆春", "作家，1931年与胡絜青结婚。舒乙等家属保存了不少家庭与文坛往来的记忆。", ["laoHu", "shuYi"]],
+  hujieq: ["胡絜青", "画家、老舍的妻子", "与老舍育有子女，后来从事绘画，也讲述过家庭往事。", ["laoHu", "shuYi"]],
+  shuyi: ["舒乙", "老舍、胡絜青之子", "曾任中国现代文学馆负责人，出版过家庭与文学回忆。", ["shuYi"]],
+  bingxin: ["冰心", "本名谢婉莹", "作家，与社会学者吴文藻成婚。晚年回忆了在燕京和北平的朋友圈。", ["bingFriends", "linRoom"]],
+  wuwen: ["吴文藻", "社会学者", "冰心的丈夫。夫妇有长期的共同生活和学术交往。", ["bingFriends"]],
+  shencw: ["沈从文", "小说家", "曾给张兆和写信求婚，婚后仍有大量家书留存。和丁玲、胡也频有友谊。", ["shenZhang", "shenLetters", "dingBei"]],
+  zhangzhh: ["张兆和", "沈从文的妻子", "曾是沈从文的学生。1933年与沈结婚，后来参与整理他的文字。", ["shenZhang", "shenLetters"]],
+  qianzs: ["钱锺书", "作家、学者", "在清华认识杨绛，婚后二人同赴欧洲留学，育有钱瑗。", ["qianYang", "yangFamily"]],
+  yangjiang: ["杨绛", "本名杨季康", "作家、翻译家。与钱锺书结婚，晚年写《我们仨》。", ["qianYang", "yangFamily"]],
+  qianyuan: ["钱瑗", "钱锺书、杨绛之女", "杨绛《我们仨》中的家庭成员，曾在北京师范大学从事英语教学。", ["yangFamily"]],
+  bajin: ["巴金", "本名李尧棠", "作家。与萧珊成婚、共同生活，后来写到对她的怀念。", ["bajinXiao"]],
+  xiaoshan: ["萧珊", "巴金的妻子", "本名陈蕴珍，曾从事翻译。巴金晚年在文章中讲述与她的生活。", ["bajinXiao"]],
+  yudf: ["郁达夫", "作家", "曾与孙荃结婚，后来与王映霞同居并成婚。两人分手前后的争执进入了诗文和信件。", ["yuWang", "yuDivorce"]],
+  wangyx: ["王映霞", "郁达夫后来的妻子", "她与郁达夫的婚恋，以及后来各自的说法，见于回忆和文学史资料。", ["yuWang", "yuDivorce"]],
+  sunquan: ["孙荃", "郁达夫首任妻子", "与郁达夫育有子女。郁后来与王映霞成家。", ["yuWang", "yuDivorce"]],
+  xiaohong: ["萧红", "本名张乃莹", "曾与萧军共同生活，二人到上海后与鲁迅相识。后来与端木蕻良结婚。", ["xiaoHong", "xiaoTwo", "xiaoShang"]],
+  xiaojun: ["萧军", "本名刘鸿霖", "与萧红称作二萧。两人一起写作，也都和鲁迅通信。", ["xiaoHong", "xiaoTwo"]],
+  duanmu: ["端木蕻良", "本名曹京平", "作家，后来与萧红结婚。两人曾在抗战期间辗转迁居。", ["xiaoTwo", "xiaoHong"]],
+  dingling: ["丁玲", "本名蒋冰之", "与胡也频共同生活，参加左联，曾主编《北斗》。", ["dingBei"]],
+  huyep: ["胡也频", "作家、左联成员", "与丁玲共同生活，是左联五烈士之一。", ["dingBei"]],
+  guomr: ["郭沫若", "作家、历史学者", "留日期间与佐藤富子共同生活。回国后与于立群成家。", ["guoFamily"]],
+  guosato: ["佐藤富子", "也称安娜", "郭沫若在日本时的伴侣，共同养育子女。", ["guoFamily"]],
+  yuliq: ["于立群", "郭沫若后来的妻子", "参与过抗战时期的文化活动。郭回国后与她成婚。", ["guoFamily"]]
+});
+
+Object.assign(relations, {
+  chenHuNY: ["chendx", "hushi", "work", "《新青年》与文学改良", "1910年代末", "胡适在陈独秀创办的《新青年》发表《文学改良刍议》，陈独秀随后发表《文学革命论》。", ["newYouth", "luxunHu"], 39],
+  chenLuNY: ["chendx", "luxun", "work", "《新青年》出版与作者", "1918年", "鲁迅的《狂人日记》刊于《新青年》。有关请他给《新青年》写东西的具体过程，鲁迅自序和后来的研究都有涉及。", ["newYouth", "newYouthPaper", "luxunForeword"], -35],
+  qianLuNY: ["qianxt", "luxun", "work", "登门约稿和铁屋子的比喻", "1918年前后", "鲁迅在《呐喊·自序》中记友人来约稿和谈铁屋子。研究根据编辑往来指出此人是钱玄同。", ["newYouthPaper", "luxunForeword"], 0],
+  luHuNY: ["luxun", "hushi", "work", "新文化运动与白话写作", "1910—1920年代", "两人都在《新青年》发表过文章。鲁迅和胡适后来在学术出版、青年作者等问题上亦有往来和分歧。", ["luxunHu", "newYouth"], 32],
+  luZhu: ["luxun", "zhuan", "union", "由家里安排成婚", "1906年起", "朱安与鲁迅成婚，长期留在周家照料老人。二人的婚姻生活见书信、家属回忆和后人考证。", ["zhuAnXu", "luHaiying"], 0],
+  luXu: ["luxun", "xuguangp", "union", "伴侣与共同生活", "1920年代后期至1936年", "许广平与鲁迅早年从师生、通信发展为伴侣，后共同居住并育有周海婴。", ["zhuAnXu", "luHaiying"], 0],
+  luZhouSon: ["luxun", "zhouhy", "family", "父子", "1929年起", "周海婴是鲁迅与许广平之子。", ["luHaiying"], 0],
+  xuZhouSon: ["xuguangp", "zhouhy", "family", "母子", "1929年起", "周海婴是许广平与鲁迅之子。", ["luHaiying"], 0],
+  zhuXuFunds: ["zhuan", "xuguangp", "work", "鲁迅身后的联系", "1936年后", "研究据档案说明，许广平与朱安之间还有生活费、家庭事务及鲁迅遗物的联系，两人曾见面。", ["zhuAnXu", "luHaiying"], 15],
+  luZhouBrothers: ["luxun", "zhouzr", "family", "兄弟，1923年失和", "清末至民国", "两人是亲兄弟。1923年周作人写绝交信，鲁迅随后离开八道湾居所。双方日记留下了时间线，争执的直接原因至今有推测。", ["zhouBrothers", "zhouNobuko"], 0],
+  zhouNobuko: ["zhouzr", "nobuko", "union", "夫妻", "留日期间起", "周作人与羽太信子在日本成婚。羽太信子后来随周作人到中国。", ["zhouNobuko", "zhouBrothers"], 0],
+  luNobuko: ["luxun", "nobuko", "disputed", "二周失和中的流传说法", "1923年前后", "后出的叙述将鲁迅、周作人关系破裂联系到羽太信子和周家开支，另有私生活方面的传闻。没有当时的材料可以坐实流传的性关系情节。", ["zhouBrothers", "zhouNobuko"], -43],
+  huJiang: ["hushi", "jiangdx", "union", "夫妻", "1917年起", "胡适与江冬秀的婚事由长辈安排，在回国后举行婚礼。家事材料并记二人此后长期相伴。", ["huDiaryCao", "huCaoEarly"], 0],
+  huCao: ["hushi", "caocy", "pursuit", "杭州烟霞洞之恋", "1923年夏秋", "胡适在杭州烟霞洞养病时，与他称作「表妹」的曹诚英相恋。她是他兄嫂的同父异母妹妹，这个称呼来自两家的姻亲关系。胡适当时仍与江冬秀维持婚姻。", ["huDiaryCao", "huCaoKinship", "huCaoReview"], 0],
+  zhuWuMarriage: ["zhuZiq", "wuzq", "union", "夫妻", "1910年代至1929年", "武钟谦是朱自清早年的妻子。朱自清在她去世后写散文《给亡妇》。", ["zhuWife", "zhuHouse"], 0],
+  zhuChenMarriage: ["zhuZiq", "chenzhy", "union", "后来成婚", "1932年起", "朱自清在武钟谦去世后与陈竹隐相识，两人结婚后曾同住清华园。", ["zhuWife", "zhuHouse"], 0],
+  zhuYuQinhuai: ["zhuZiq", "yupb", "work", "同游秦淮河与同题散文", "1923年", "两人同游南京秦淮河，约定各写一篇同名散文。清华校史馆梳理了日期与刊发经过。", ["zhuQinhuai"], 0],
+  zhuWenChinese: ["zhuZiq", "wenyd", "work", "清华中文系共事", "1930—1940年代", "二人曾任教清华。朱自清休假时，闻一多曾代理中文系主任。", ["zhuWen"], 0],
+  liangFather: ["liangqc", "liangsch", "family", "父子与家书", "1901年起", "梁思成是梁启超的长子。梁启超给子女的信留下了留学、职业和婚事的记录。", ["liangLetters", "liangDaughter"], 0],
+  liangLinMarriage: ["liangsch", "linhy", "union", "夫妻及建筑史研究搭档", "1928年起", "两人成婚后在中国营造学社等机构工作，多地调查古建筑。女儿梁再冰回忆了父母和家庭生活。", ["liangDaughter", "liangLetters"], 0],
+  liangChild: ["liangsch", "liangzb", "family", "父女", "1929年起", "梁再冰是梁思成、林徽因的女儿。", ["liangDaughter"], 0],
+  linLiangChild: ["linhy", "liangzb", "family", "母女", "1929年起", "梁再冰是林徽因、梁思成的女儿。", ["liangDaughter"], 0],
+  liangShuMarriage: ["liangsch", "linshu", "union", "再婚", "1962年起", "林洙的口述讲述了林徽因病逝后她自己与梁思成相识以至结婚的经过。", ["liangLinShu", "liangDaughter"], 0],
+  linJinFriend: ["linhy", "jinyuel", "work", "友谊与恋慕说法", "1930—1940年代", "金岳霖与梁思成、林徽因有长期学术和私人交往。林徽因曾向金岳霖表白等说法见于后来的回忆和传记，具体谈话缺少同期记录。", ["linRoom", "linRoom2", "liangLinShu"], 0],
+  linXuLiterary: ["linhy", "xuzhm", "work", "旅英相识和文艺往来", "1920年代起", "两人在旅英期间相识，回国后在文艺圈多有往来。有关感情程度的说法多出自后来的传记和回忆。", ["linRoom", "xuFamily"], 0],
+  linBingRoom: ["linhy", "bingxin", "disputed", "《我们太太的客厅》原型之说", "1930年代", "后人常将冰心小说的女主人公和林徽因联系起来，也有研究指出这种对应缺乏直接证据。两人的文艺圈有实际交集。", ["linRoom", "bingFriends"], -30],
+  xuZhangFirst: ["xuzhm", "zhangyy2", "union", "早年夫妻，后在欧洲离婚", "1915年至1922年", "婚事由双方家庭安排。两人后在欧洲分开；张幼仪的家族口述以及年谱各有关于离婚的线索。", ["xuFamily", "xuDiary"], 0],
+  xuLuWedding: ["xuzhm", "luxm", "union", "再婚", "1926年起", "徐志摩与陆小曼结婚，梁启超证婚。徐去世后，陆还整理过他的遗著。", ["xuDiary", "xuAfter"], 0],
+  wangLuFirst: ["wanggeng", "luxm", "union", "早年夫妻", "1920年代", "王赓与陆小曼曾为夫妻，后来离婚。陆其后与徐志摩成婚。", ["xuFamily", "xuDiary"], 0],
+  liangXuWitness: ["liangqc", "xuzhm", "work", "师友与婚礼证婚", "1926年及此前", "梁启超为徐志摩与陆小曼证婚。年谱载其训辞和受邀经过，具体口语版在后来的转述中不尽相同。", ["xuDiary"], 0],
+  huXuFriend: ["hushi", "xuzhm", "work", "新月社与朋友往来", "1920—1930年代", "两人同在新月文艺圈。徐志摩去世后，胡适还与陆小曼通信并处理有关纪念事务。", ["xuDiary", "xuAfter"], -23],
+  laoHuMarriage: ["laoshe", "hujieq", "union", "夫妻", "1931年起", "老舍与胡絜青结婚，后来育有子女。胡絜青和舒乙的回忆留下了家庭生活的细节。", ["laoHu", "shuYi"], 0],
+  laoShuFamily: ["laoshe", "shuyi", "family", "父子", "1935年起", "舒乙是老舍与胡絜青之子。", ["shuYi"], 0],
+  huShuFamily: ["hujieq", "shuyi", "family", "母子", "1935年起", "舒乙在文章和访谈里多次追忆其母胡絜青。", ["shuYi", "laoHu"], 0],
+  bingWuMarriage: ["bingxin", "wuwen", "union", "夫妻", "1929年起", "冰心与吴文藻结婚。文坛交游和燕京大学生活见于晚年回忆。", ["bingFriends"], 0],
+  shenZhangMarriage: ["shencw", "zhangzhh", "union", "婚恋与家书", "1933年起", "沈从文多次给张兆和写信，两人1933年结婚，后来还有大量家书留存。", ["shenZhang", "shenLetters"], 0],
+  qianYangMarriage: ["qianzs", "yangjiang", "union", "夫妻", "1935年起", "两人在清华相识，后来结婚并共同出国留学。", ["qianYang", "yangFamily"], 0],
+  qianDaughter: ["qianzs", "qianyuan", "family", "父女", "1937年起", "钱瑗是钱锺书与杨绛的女儿。", ["yangFamily"], 0],
+  yangDaughter: ["yangjiang", "qianyuan", "family", "母女", "1937年起", "杨绛《我们仨》记她与钱瑗、钱锺书的家庭生活。", ["yangFamily"], 0],
+  baXiaoMarriage: ["bajin", "xiaoshan", "union", "夫妻", "1940年代起", "巴金的文章回顾他与萧珊的婚姻及她去世后自己的生活。", ["bajinXiao"], 0],
+  yuWangMarriage: ["yudf", "wangyx", "union", "婚恋与分手", "1920年代后期至1940年", "两人相恋、同居又结婚，后来分开。作品、书信和亲友回忆对分手原因有不同说法。", ["yuWang", "yuDivorce"], 0],
+  yuSunMarriage: ["yudf", "sunquan", "union", "早年夫妻", "民国初年起", "两人由家里安排成婚。郁达夫后来与王映霞共同生活。", ["yuWang", "yuDivorce"], 0],
+  xiaoXiaoCouple: ["xiaohong", "xiaojun", "pursuit", "早年伴侣", "1930年代", "二萧曾在哈尔滨、青岛、上海等地共同生活和写作。萧红也在《商市街》写到这一阶段的生活。", ["xiaoHong", "xiaoTwo", "xiaoShang"], 0],
+  xiaoDuanMarriage: ["xiaohong", "duanmu", "union", "后来成婚", "1938年起", "萧红与萧军分开后与端木蕻良结婚。二人在战时迁徙，萧红最终在香港病逝。", ["xiaoHong", "xiaoTwo"], 0],
+  luXiaoWriter: ["luxun", "xiaohong", "work", "书信、指导与推介作品", "1930年代", "鲁迅与萧红通信并为她的《生死场》作序，萧红也写过回忆鲁迅的文章。", ["xiaoHong", "xiaoTwo"], 21],
+  luJunWriter: ["luxun", "xiaojun", "work", "通信及为作品作序", "1930年代", "萧军与鲁迅通信。鲁迅也为他的《八月的乡村》作序。", ["xiaoHong", "xiaoTwo"], 30],
+  dingHuCouple: ["dingling", "huyep", "pursuit", "伴侣、共同办刊和写作", "1920—1930年代", "丁玲和胡也频共同生活，并在文学和左联活动中有交集。", ["dingBei"], 0],
+  shenDingFriends: ["shencw", "dingling", "work", "文坛朋友", "1920—1930年代", "沈从文、丁玲和胡也频早年有交往，曾一起参与文学工作。后来对这段友谊的叙事有不同角度。", ["dingBei", "shenZhang"], 28],
+  guoSatoCouple: ["guomr", "guosato", "union", "留日时期长期伴侣", "1910年代后期起", "二人在日本共同生活，有多名子女。郭1937年回国后长期分隔，后来在香港再见。", ["guoFamily"], 0],
+  guoYuMarriage: ["guomr", "yuliq", "union", "回国后成婚", "抗战时期起", "郭回国后与于立群成婚。郭的回忆和后来的研究对这一时期的两处家庭都有叙述。", ["guoFamily"], 0]
+});
+
+accounts.luNobuko = [
+  ["1923年的当事人文字", "周作人绝交信和兄弟的日记让分居经过有迹可循。信里没有交代争执的具体起因。", "zhouBrothers"],
+  ["传记与回忆的后续叙事", "经济、家务及私生活的解释各有传播。马春花、韩琛重读羽太信子在不同叙事中被赋予的角色和实际可用证据。", "zhouNobuko"]
+];
+accounts.huCao = [
+  ["1923年日记与往来书信", "胡适日记记下两人赏桂、读书，也记下离开烟霞洞前对这段时光的留恋。曹诚英的信表达了对胡适的感情，两人离开烟霞洞后仍通信和见面。", "huDiaryCao"],
+  ["汪静之的晚年回忆", "他回忆曾到烟霞洞看胡适，并说曹佩声后来亲口告诉他，她和胡适相好了。采访见沈卫威的研究。", "huDiaryCao"],
+  ["离婚、持刀和怀孕的说法", "后出的传记和回忆谈到胡适想离婚、江冬秀持刀反对。怀孕和堕胎一说可追到程法德转述其父，转述中的留学时间与档案所载相隔多年。这些细节仍缺同期材料独立证实。", "huCaoReview"]
+];
+accounts.linBingRoom = [
+  ["常见的原型读法", "有人把冰心小说的客厅与林徽因在北平的客厅对上，并讲到山西醋的轶闻。", "linRoom"],
+  ["能核的来往与争议", "两人在北京文艺圈有交集。小说人物、现实人物以及后来的回忆经过了多层解释。", "bingFriends"]
+];
+accounts.linJinFriend = [
+  ["梁家友人及客厅", "材料可交叉看到金岳霖和梁、林夫妇的学术、朋友交往。", "linRoom"],
+  ["后出的情感故事", "常见的恋慕叙事来自晚年记忆和传记转述。具体对话缺少同期记录。", "linRoom2"]
+];
+accounts.yuWangMarriage = [
+  ["婚恋及分手资料", "据来往、往事和当事人的文字梳理了关系开始、婚后冲突和正式分开。", "yuWang"],
+  ["《毁家纪事》的再叙述", "以诗文及史料追问哪些细节可证，作者也用文学笔法还原了一些场景。", "yuDivorce"]
+];
+Object.assign(sources, {
+  zhuHu: ["清华校史馆：《朱自清与胡适》，含日记书信及交往", "https://xsg.tsinghua.edu.cn/info/1004/3084.htm"],
+  liangShen: ["中国作家网：沈从文与梁思成、林徽因的友谊", "https://www.chinawriter.com.cn/n1/2025/0924/c404063-40570704.html"],
+  liangTsinghua: ["清华校史馆：林徽因、梁思成及新林院", "https://xsg.tsinghua.edu.cn/info/1004/1907.htm"],
+  qianJi: ["清华大学：钱基博与朱自清", "https://www.tsinghua.edu.cn/info/1661/56113.htm"],
+  qianYangRecall: ["杨绛讲钱锺书离开西南联大的经过", "https://news.sina.com.cn/cul/2004-11-25/1132.html"],
+  laoWar: ["中国作家网：《老舍先生与“文协”》", "https://www.chinawriter.com.cn/jdzj/2016/2016-02-29/266398.html"],
+  laoWarGroup: ["中国文联：中华全国文艺界抗敌协会及成员", "https://www.cflac.org.cn/wywzt/2015/kangzhanwenyi/wenyizhenying/wyzd/gtq/201508/t20150827_305530.html"],
+  baLu: ["上海党史网：巴金对鲁迅的回忆及书信", "https://www.ccphistory.org.cn/shds/shhm/content/1d831b48-b165-4391-91d3-185ceeed55c7.html"],
+  baBing: ["中国作家网：巴金、冰心的友情", "https://www.chinawriter.com.cn/n1/2019/1107/c404063-31442851.html"],
+  laoMemo: ["胡絜青口述老舍在1966年8月最后几天", "https://news.ifeng.com/history/zhongguoxiandaishi/200912/1207_7179_1464872.shtml"],
+  maoKong: ["孔明珠：姑妈孔德沚的遗墨，含孔与茅盾的材料", "https://www.chinawriter.com.cn/n1/2024/0506/c404063-40229595.html"],
+  xuMaoPublishing: ["《济南大学学报》：茅盾与许广平参与《鲁迅选集》出版的新考", "https://journal.ujn.edu.cn/rc-pub/front/front-article/download/154023044/lowqualitypdf/%E8%8C%85%E7%9B%BE%E3%80%81%E8%AE%B8%E5%B9%BF%E5%B9%B3%E4%B8%8E%E5%BC%80%E6%98%8E%E4%B9%A6%E5%BA%97%E7%89%88%E3%80%8A%E9%B2%81%E8%BF%85%E9%80%89%E9%9B%86%E3%80%8B%E7%9A%84%E5%87%BA%E7%89%88%E6%96%B0%E8%80%83.pdf#page=3"],
+  caoBiography: ["中国作家网：曹禺的婚姻和创作回忆", "https://www.chinawriter.com.cn/n1/2020/0909/c404005-31854427.html"],
+  caoMemorial: ["曹禺纪念馆展出的家属资料", "https://www.crt.com.cn/news2007/News/lyjs/2010/430/104301510125D493GA25F7B81E2544I_2.html"],
+  caoLove: ["《南方周末》：曹禺、方瑞与杨振声", "https://www.infzm.com/contents/62375"],
+  twoLetters: ["教育部中国大学生在线：鲁迅、许广平《两地书》", "https://dxs.moe.gov.cn/zx/a/ds_ts/211201/1738685.shtml"]
+});
+
+Object.assign(people, {
+  qianjibo: ["钱基博", "钱锺书的父亲", "文学研究者，与朱自清来往。清华资料记有二人谈学术时的经历。", ["qianJi", "qianYangRecall"]],
+  maodun: ["茅盾", "本名沈德鸿", "与孔德沚结婚。曾参与鲁迅著作的选编及出版。", ["maoKong", "xuMaoPublishing"]],
+  kongdz: ["孔德沚", "茅盾的妻子", "与茅盾共同生活多年。侄女记过她保留的书信、照片及家庭史。", ["maoKong"]],
+  caoyu: ["曹禺", "原名万家宝", "话剧作家。与郑秀、方瑞、李玉茹的婚姻均有传记资料。", ["caoBiography", "caoMemorial"]],
+  zhengxiu: ["郑秀", "曹禺的前妻", "与曹禺结婚后育有女儿，二人后来离婚。", ["caoBiography", "caoMemorial"]],
+  fangrui: ["方瑞", "又名邓泽生", "与曹禺通信并协助誊稿，后来成婚。", ["caoBiography", "caoLove"]],
+  liyuru: ["李玉茹", "京剧演员", "曹禺晚年的妻子。曹禺的家属和纪念馆都留下了相关记述。", ["caoBiography", "caoMemorial"]],
+  yangzs: ["杨振声", "作家、教育家", "曾任教清华等校。方瑞与曹禺相恋前与杨有往来，详情可见据家人及书信整理的报道。", ["caoLove"]]
+});
+
+Object.assign(relations, {
+  zhuHuLetters: ["zhuZiq", "hushi", "work", "通信、学术和出版往来", "1920—1940年代", "两人先因新文学和语言改革有接触，后来有通信、相互评阅作品和出版方面的往来。清华校史馆整理了两人的日记和书信。", ["zhuHu"], 0],
+  qianZhuOlder: ["qianjibo", "zhuZiq", "work", "学术、任教和通信", "民国时期", "钱基博与朱自清有教学、著述和私下交往。相关沿革见清华大学所刊文章。", ["qianJi"], 0],
+  qianFather: ["qianjibo", "qianzs", "family", "父子", "民国至建国初", "钱锺书是钱基博之子。杨绛回忆他曾因家庭和父亲的安排离开西南联大。", ["qianJi", "qianYangRecall"], 0],
+  shenLinFamily: ["shencw", "linhy", "work", "文坛与战时友人", "民国时期", "沈从文与梁思成、林徽因相识并长期交往，留下书信和关于两人家里聚会、抗战时期生活的回忆。", ["liangShen", "linRoom"], 0],
+  shenLiangFamily: ["shencw", "liangsch", "work", "朋友与家庭交往", "民国时期", "研究梳理两家在北平和抗战期间的交往。", ["liangShen"], 17],
+  laoMaoWar: ["laoshe", "maodun", "work", "文协与抗战文学", "1938年后", "中华全国文艺界抗敌协会成立，老舍主持会务，茅盾等作家参与。", ["laoWar", "laoWarGroup"], 0],
+  laoGuoWar: ["laoshe", "guomr", "work", "文协与抗战文化活动", "1938年后", "老舍、郭沫若参加抗战文艺活动。协会成立及职务见同一时期文艺界资料。", ["laoWar", "laoWarGroup"], 0],
+  laoBaWar: ["laoshe", "bajin", "work", "抗战时期文协", "1938年后", "巴金参加文协活动，老舍主持会务。", ["laoWar", "laoWarGroup"], 0],
+  laoLiuMemo: ["laoshe", "mao", "work", "胡絜青记老舍生前读诗", "1966年", "胡絜青回忆老舍生前最后几天曾读毛泽东的诗词。该文是家属事后口述，诗词阅读不表示有私人接触。", ["laoMemo"], -46],
+  baLuMemories: ["bajin", "luxun", "work", "通信和追忆", "1930年代及此后", "巴金与鲁迅有过书信往来，鲁迅逝世后写过纪念文章。", ["baLu"], 0],
+  baBingFriends: ["bajin", "bingxin", "work", "文坛朋友", "1930年代至晚年", "通信、家属回忆及纪念文章记录了巴金和冰心家庭的相处。", ["baBing", "bingFriends"], 0],
+  maoKongCouple: ["maodun", "kongdz", "union", "夫妻", "民国早期起", "孔德沚与茅盾结婚并共同生活多年。家人保存了孔的文字、照片等。", ["maoKong"], 0],
+  maoXuEdit: ["maodun", "xuguangp", "work", "鲁迅著作选编和出版", "1930年代后期", "研究从稿件、馆藏和版本考察茅盾、许广平及开明书店在《鲁迅选集》出版中的角色。", ["xuMaoPublishing"], 0],
+  caoZhengMarriage: ["caoyu", "zhengxiu", "union", "早年夫妻", "民国时期", "二人成婚后育有子女，关系的变化见曹禺家庭和传记资料。", ["caoBiography", "caoMemorial"], 0],
+  caoFangMarriage: ["caoyu", "fangrui", "union", "后来结婚", "1940年代起", "两人相识后通信、誊抄剧本，后来结婚。", ["caoBiography", "caoLove"], 0],
+  caoLiMarriage: ["caoyu", "liyuru", "union", "晚年夫妻", "1970年代末起", "方瑞去世后曹禺与李玉茹结婚。", ["caoBiography", "caoMemorial"], 0],
+  caoYang: ["caoyu", "yangzs", "disputed", "师生交往及感情纠葛的叙述", "1930—1940年代", "曹禺和杨振声有师生和文坛交往。后出的传记和报道把方瑞的感情选择与两人的关系联系起来。", ["caoLove"], 30]
+});
+relations.luXu[6].push("twoLetters");
+people.linshu[3].push("liangTsinghua");
+accounts.liangShuMarriage = [
+  ["林洙口述", "两人在清华有交集。林洙从自己的角度讲述了离婚、照看梁思成与后来结婚的过程。", "liangLinShu"]
+];
+Object.assign(sources, {
+  sunSongPhoto: ["孙中山故居纪念馆：孙中山、宋庆龄婚后在日本的合影", "https://sswgw.org.cn/wwdc/szsww/4202.htm"],
+  sunSongHistory: ["孙中山故居纪念馆馆刊：宋庆龄与孙中山的婚姻", "https://sswgw.org.cn/wcm.files/upload/CMSsszxw/202003/202003060248005.pdf#page=6"],
+  songSisters: ["上海民革史料：宋氏三姐妹与家人", "https://www.shmg.org.cn/detailpage/wszl-c7a5d9d6-cc2b-11ec-912f-8c554a2845d4.html"],
+  chiangSongDiary: ["蒋介石日记解读：求婚与宋美龄", "https://m.haiwainet.cn/middle/345621/2015/1116/content_29358997_1.html"],
+  chiangMaoDiary: ["杨天石等据蒋介石日记考察早年婚事", "https://news.sina.cn/sa/2007-02-12/detail-ikftpnny3821021.d.html"],
+  chiangChenMemo: ["《记忆》刊《陈洁如回忆录》版本和史料的考察", "https://omeka.minjian-danganguan.org/files/original/cf9152d183878fcfe39ec69c0d85473d5d0f403e.pdf#page=24"],
+  chiangSon: ["台湾国史馆：蒋经国日记中的国事与家事", "https://presidentialcck.drnh.gov.tw/article.php?access=PATA00024%2F2aa20b2c#page=3"],
+  xiAn: ["中共党史和文献研究院：西安事变和谈及有关人物", "https://www.dswxyjy.org.cn/n/2014/0107/c244520-24045602.html"],
+  zhangFamilyOral: ["央广网：张学良与于凤至的婚姻及离婚", "https://xj.cnr.cn/2014xjfw/2014xjfwws/20160201/t20160201_521294860.shtml"],
+  heLiaoMuseum: ["廖仲恺何香凝纪念馆馆藏与陈列介绍", "https://jng.zhku.edu.cn/bgjj/bgjj.htm"],
+  luTalkRuan: ["鲁迅《论“人言可畏”》，谈到阮玲玉事件与报界", "https://zh.wikisource.org/zh-hans/論「人言可畏」"],
+  ruanPress: ["《华东师范大学学报》：近代报业和阮玲玉相关报道", "https://xbzs.ecnu.edu.cn/CN/article/downloadArticleFile.do?attachType=PDF&id=11703#page=4"],
+  ruanReel: ["中国作家网：阮玲玉等民国影人的生活", "https://www.chinawriter.com.cn/n1/2017/0220/c404063-29093888.html"],
+  shangFamily: ["韦然访谈：上官云珠与程述尧", "https://www.thepaper.cn/newsDetail_forward_6255778"],
+  shangWH: ["《文汇报》：上官云珠的家庭和从影经历", "https://wenhui.whb.cn/third/yidian/201811/23/226254.html"],
+  zhaoHuang: ["黄宗英回忆赵丹，澎湃新闻采访", "https://www.thepaper.cn/newsDetail_forward_1361597"],
+  zhangEileen: ["中国作家网：据遗稿考证张爱玲的生平与人际关系", "https://www.chinawriter.com.cn/n1/2025/0513/c404064-40478847.html"],
+  zhangEileenCouples: ["中国作家网：张爱玲的婚恋", "https://www.chinawriter.com.cn/2013/2013-08-29/172505.html"],
+  creationShanghai: ["上海党史网：郁达夫与创造社在上海的活动", "https://www.ccphistory.org.cn/shds/shhm/content/fd797d54-931f-477b-b72e-37299621489b.html"]
+});
+
+Object.assign(people, {
+  sunzs: ["孙中山", "中华民国临时大总统", "早年与卢慕贞成婚，1915年与宋庆龄在日本结婚。", ["sunSongPhoto", "sunSongHistory"]],
+  lumuz: ["卢慕贞", "孙中山的原配", "孙中山早年的妻子。家庭及婚姻沿革见馆藏研究。", ["sunSongHistory"]],
+  jiangjs: ["蒋介石", "国民党领导人", "曾与毛福梅、陈洁如有婚姻经历，1927年与宋美龄结婚。1936年西安事变中被扣留。", ["chiangSongDiary", "chiangMaoDiary", "chiangChenMemo", "xiAn"]],
+  songml: ["宋美龄", "宋家三姐妹中的小妹", "1927年与蒋介石成婚。与宋庆龄、宋蔼龄是姐妹。", ["songSisters", "chiangSongDiary"]],
+  songal: ["宋蔼龄", "宋庆龄、宋美龄的姐姐", "与孔祥熙结婚。有关全家往来的照片及档案见纪念机构刊载。", ["songSisters"]],
+  kongxx: ["孔祥熙", "曾任国民政府财政部长", "宋蔼龄的丈夫。", ["songSisters"]],
+  songzw: ["宋子文", "曾任国民政府行政院院长", "宋家兄弟之一，西安事变期间参与谈判。", ["songSisters", "xiAn"]],
+  maofm: ["毛福梅", "蒋介石的原配", "蒋经国的生母。与蒋介石的婚事和后来分开在蒋氏日记及家庭资料中有记述。", ["chiangMaoDiary", "chiangSon"]],
+  chenjier: ["陈洁如", "蒋介石早年伴侣", "晚年写过回忆录，书中讲了自己与蒋介石的交往。婚姻名分、起止和部分细节有不同叙述。", ["chiangChenMemo", "chiangMaoDiary"]],
+  jiangjg: ["蒋经国", "蒋介石、毛福梅之子", "曾留学苏联，后来长期参与国民党政务。", ["chiangSon", "chiangMaoDiary"]],
+  liaozk: ["廖仲恺", "同盟会、国民党政治人物", "与何香凝结婚。第一次国共合作期间任职国民党。", ["heLiaoMuseum", "heZhouBiography"]],
+  liaocz: ["廖承志", "廖仲恺、何香凝之子", "后来从事侨务及对日工作。", ["heLiaoMuseum", "eighthPolitburo"]],
+  liaomx: ["廖梦醒", "廖仲恺、何香凝之女", "曾做翻译和社会工作。", ["heLiaoMuseum", "heZhouBiography"]],
+  zhangxl: ["张学良", "东北军将领", "早年与于凤至成婚，后来与赵一荻共同生活。1936年与杨虎城发动西安事变。", ["xiAn", "zhangFamilyOral"]],
+  yanghc: ["杨虎城", "西北军将领", "1936年与张学良发动西安事变。", ["xiAn"]],
+  yufz: ["于凤至", "张学良早年的妻子", "与张学良共同生活多年。后分居、离婚；具体经过在回忆和报道中各有记述。", ["zhangFamilyOral"]],
+  zhaoyd: ["赵一荻", "也称赵四小姐", "与张学良相识后长期相伴，后来正式结婚。", ["zhangFamilyOral"]],
+  ruanly: ["阮玲玉", "民国电影演员", "与张达民和唐季珊分别有过感情关系。她去世后，多家报刊报道，鲁迅也就舆论写过文章。", ["ruanReel", "ruanPress", "luTalkRuan"]],
+  zhangdm: ["张达民", "阮玲玉早年的伴侣", "与阮玲玉共同生活过。双方之后的争执曾见于报端。", ["ruanReel", "ruanPress"]],
+  tangjs: ["唐季珊", "商人", "阮玲玉后来的伴侣。两人的相处和当年报道在后世多有讨论。", ["ruanReel", "ruanPress"]],
+  shangyz: ["上官云珠", "本名韦均荦", "电影演员，曾与姚克、程述尧等成家。她的儿子韦然回忆过母亲与程述尧的婚姻。", ["shangFamily", "shangWH"]],
+  yaoke: ["姚克", "剧作家", "曾与上官云珠结婚，两人后来离异。", ["shangWH", "shangFamily"]],
+  chengsy: ["程述尧", "戏剧活动参与者", "曾与上官云珠结婚。韦然讲过家里以及他与母亲分开的经过。", ["shangFamily"]],
+  huangzy: ["黄宗英", "作家、演员", "与赵丹结婚。晚年受访时多次谈到赵丹和他们的家庭。", ["zhaoHuang"]],
+  zhangaile: ["张爱玲", "小说家", "抗战后期与胡兰成结合，后分开。另有关于她与导演桑弧的交往的研究。", ["zhangEileen", "zhangEileenCouples"]],
+  hulc: ["胡兰成", "作家", "与张爱玲有过一段婚姻，后来分开。两人的书信与回忆均有存留。", ["zhangEileen", "zhangEileenCouples"]],
+  sanghu: ["桑弧", "电影导演", "曾导演张爱玲编剧的影片，也参加过民国后期上海电影界的创作。", ["zhangEileen", "zhangEileenCouples"]]
+});
+
+Object.assign(relations, {
+  sunSongMarriage: ["sunzs", "songql", "union", "在东京结婚", "1915年", "纪念馆存有孙中山与宋庆龄婚后的合影，也有论文讨论双方结婚的背景。", ["sunSongPhoto", "sunSongHistory"], 0],
+  sunLuFirst: ["sunzs", "lumuz", "union", "早年夫妻", "清末至民国早期", "卢慕贞是孙中山早年的妻子，其后孙与宋庆龄结婚。", ["sunSongHistory"], 0],
+  songQingMei: ["songql", "songml", "family", "姐妹", "民国时期", "宋庆龄与宋美龄是姐妹。", ["songSisters"], 0],
+  songAiQing: ["songal", "songql", "family", "姐妹", "民国时期", "宋蔼龄是宋庆龄的姐姐。", ["songSisters"], 0],
+  songAiMei: ["songal", "songml", "family", "姐妹", "民国时期", "宋蔼龄与宋美龄是姐妹。", ["songSisters"], 38],
+  songMeiBro: ["songml", "songzw", "family", "兄妹", "民国时期", "宋子文与宋美龄是兄妹，二人都参与民国时期的公共事务。", ["songSisters", "xiAn"], 0],
+  kongSongMarriage: ["kongxx", "songal", "union", "夫妻", "1910年代起", "孔祥熙与宋蔼龄结婚，由此同宋庆龄、宋美龄成为姻亲。", ["songSisters"], 0],
+  chiangSongMarriage: ["jiangjs", "songml", "union", "夫妻", "1927年起", "1927年二人在上海结婚。资料引蒋介石日记梳理婚前交往、求婚和成婚的过程。", ["chiangSongDiary", "songSisters"], 0],
+  chiangMaoFirst: ["jiangjs", "maofm", "union", "元配", "清末起", "蒋介石早年与毛福梅结婚，育有蒋经国，后来离婚。", ["chiangMaoDiary"], 0],
+  chiangChenEarly: ["jiangjs", "chenjier", "union", "早年婚姻与版本争议", "1920年代", "陈洁如在回忆录中称二人成婚。蒋介石日记与回忆录都涉及双方交往，具体时间、手续和若干私下谈话有出入。", ["chiangChenMemo", "chiangMaoDiary"], 0],
+  chiangSonPair: ["jiangjs", "jiangjg", "family", "父子", "民国时期", "蒋经国是蒋介石与毛福梅之子。", ["chiangSon", "chiangMaoDiary"], 0],
+  maoSonPair: ["maofm", "jiangjg", "family", "母子", "民国时期", "毛福梅是蒋经国的母亲。", ["chiangSon", "chiangMaoDiary"], 26],
+  liaoHeMarriage: ["liaozk", "hexiangn", "union", "夫妻及政治活动", "清末至1925年", "何香凝与廖仲恺结婚。二人早年留日并参加革命活动。", ["heLiaoMuseum", "heZhouBiography"], 0],
+  liaoSon: ["liaozk", "liaocz", "family", "父子", "民国时期", "廖承志是廖仲恺与何香凝之子。", ["heLiaoMuseum"], 0],
+  heLiaoSon: ["hexiangn", "liaocz", "family", "母子", "民国时期", "何香凝与廖仲恺育有廖承志。", ["heLiaoMuseum"], 0],
+  heLiaoDaughter: ["hexiangn", "liaomx", "family", "母女", "民国时期", "廖梦醒是何香凝、廖仲恺的女儿。", ["heLiaoMuseum", "heZhouBiography"], 29],
+  zhangYangXiAn: ["zhangxl", "yanghc", "work", "西安事变中的合作", "1936年", "张学良、杨虎城在西安采取行动，随后参与处置事变。", ["xiAn"], 0],
+  zhouZhangXiAn: ["zhou", "zhangxl", "work", "西安事变交涉", "1936年", "周恩来到西安，与张学良、杨虎城等协商，并参与推动和平解决。", ["xiAn"], 0],
+  zhangChiangXiAn: ["zhangxl", "jiangjs", "conflict", "西安事变及其后", "1936年", "西安事变后张学良送蒋介石回南京，之后长期受到拘禁。", ["xiAn", "zhangFamilyOral"], 0],
+  zhangYuMarriage: ["zhangxl", "yufz", "union", "早年夫妻，后来离婚", "民国至1960年代", "两人早年成婚，张学良长期被限制自由期间分处两地。离婚信和家属回忆中有多种说法。", ["zhangFamilyOral"], 0],
+  zhangZhaoMarriage: ["zhangxl", "zhaoyd", "union", "长期相伴，后来结婚", "1920年代末起", "她与张学良相识后长期相伴，后来在台湾成婚。", ["zhangFamilyOral"], 0],
+  ruanZhangPartner: ["ruanly", "zhangdm", "pursuit", "早年共同生活", "1920年代起", "二人曾共同生活，分开后的纠纷成为1930年代上海报刊的话题。", ["ruanReel", "ruanPress"], 0],
+  ruanTangPartner: ["ruanly", "tangjs", "pursuit", "后来交往", "1930年代", "阮玲玉与唐季珊在上海交往，关于争执和遗书的后出说法来源不一。", ["ruanReel", "ruanPress"], 0],
+  luRuanPress: ["luxun", "ruanly", "work", "撰文评论阮玲玉事件", "1935年", "阮玲玉去世后，鲁迅写《论“人言可畏”》，讨论当时新闻和舆论的责任。", ["luTalkRuan", "ruanPress"], 0],
+  shangYaoMarriage: ["shangyz", "yaoke", "union", "曾为夫妻", "民国后期", "二人在上海成婚，后来分开。相关经过见影人回忆。", ["shangWH", "shangFamily"], 0],
+  shangChengMarriage: ["shangyz", "chengsy", "union", "曾为夫妻", "建国初期", "上官云珠后来与程述尧结婚。其子韦然采访和回忆了家庭关系的经过。", ["shangFamily"], 0],
+  zhaoHuangCouple: ["zhaodan", "huangzy", "union", "后来成婚", "1940年代后期起", "赵丹此前与叶露茜举行过婚礼。黄宗英留下自己与赵丹的婚姻及共同创作的回忆。", ["zhaoHuang", "weddingLibrary"], 0],
+  eileenHuMarriage: ["zhangaile", "hulc", "union", "婚恋与决裂", "1940年代", "两人曾在上海结合。分开经过见胡兰成回忆以及张爱玲书信及遗稿的研究。", ["zhangEileen", "zhangEileenCouples"], 0],
+  eileenSangMovies: ["zhangaile", "sanghu", "work", "编剧和导演合作", "1940年代后期", "张爱玲编剧，桑弧执导《不了情》《太太万岁》等。两人的友谊也有传记讨论。", ["zhangEileen", "zhangEileenCouples"], 0],
+  yuGuoCreation: ["yudf", "guomr", "work", "一起创办创造社", "1921年起", "郁达夫和郭沫若等人在留日期间发起创造社，回国后进行文学创作与出版。", ["creationShanghai", "guoFamily"], 0]
+});
+
+accounts.chiangChenEarly = [
+  ["陈洁如的回忆", "她从当事人的角度讲述了成婚和后来分开的过程。存世回忆录有不同版本。", "chiangChenMemo"],
+  ["蒋介石日记的线索", "后人用蒋的日记考察多段婚姻的并存和分开。一些流行叙事中的对话仍主要来自回忆。", "chiangMaoDiary"]
+];
+Object.assign(sources, {
+  caiPku: ["北京大学：蔡元培任校长期间的聘任和学校改革", "https://news.pku.edu.cn/info/3021/860211.htm"],
+  wangGuoweiHistory: ["清华国学研究院：王国维、国学导师与纪念碑分工", "https://www.tacl.tsinghua.edu.cn/ct/wdds.htm"],
+  chenFuLetters: ["中国作家网：陈寅恪致傅斯年的遗札及交往", "https://www.chinawriter.com.cn/n1/2017/1031/c404063-29618707.html"],
+  fuPku: ["北京大学校友网：傅斯年与北大的往来", "https://www.pku.org.cn/info/1208/4481.htm"],
+  chenTangTsinghua: ["清华校友总会：陈寅恪与唐筼", "https://www.tsinghua.org.cn/info/1952/17759.htm"],
+  qianJiang: ["教育部：钱学森回上海与蒋英结婚", "https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/s5129/s6118/s6123/200911/t20091101_127923.html"],
+  qianReturn: ["清华校史馆：据中美档案记钱学森归国交涉", "https://xsg.tsinghua.edu.cn/info/1003/3145.htm"],
+  qianLetter: ["国家博物馆藏钱学森致陈叔通的求助信", "https://www.chnmuseum.cn/zp/zpml/gshww/202104/t20210401_249471.shtml"],
+  shangSangFilm: ["张爱玲小说与改编电影研究，含《太太万岁》主创资料", "https://ah.lib.nccu.edu.tw/bitstream/140.119/77235/1/202201.pdf#page=27"],
+  luYuFriends: ["中国作家网：鲁迅与郁达夫在北京的交游", "https://www.chinawriter.com.cn/n1/2023/0202/c404064-32616422.html"],
+  huMarryDiary: ["人民网：胡适婚事和婚礼的日记记录", "https://dangshi.people.com.cn/n1/2015/1231/c85037-28000128.html"],
+  yuHuRed: ["中国社科院：俞平伯的《红楼梦》研究及胡适的角色", "https://www.cass.cn/xueshuchengguo/wenzhexuebulishixuebu/202101/t20210115_5244944.shtml"],
+  rankFull: ["北方网：1955年授衔大将名录", "https://news.enorth.com.cn/system/2005/04/13/001003836.shtml"],
+  firstArchives: ["中央档案馆馆藏中共一大档案介绍", "https://www.dswxyjy.org.cn/n1/2019/0621/c423733-31173660.html"]
+});
+sources.pengLushan = ["中国共产党大事记·1959年，庐山会议", "https://cpc.people.com.cn/GB/64162/64164/4416041.html"];
+Object.assign(people, {
+  caiyp: ["蔡元培", "曾任北京大学校长", "主持北大改革，聘陈独秀及胡适等任教。", ["caiPku", "newYouth"]],
+  fusinian: ["傅斯年", "史学家", "北大学生时主编《新潮》，与胡适有师友关系，后来任国立台湾大学校长。", ["fuPku", "newYouth"]],
+  wanggw: ["王国维", "清华国学研究院导师", "研究经史和文学。陈寅恪、梁思成等在他去世后参与制作纪念碑。", ["wangGuoweiHistory"]],
+  chenyinke: ["陈寅恪", "历史学家", "与唐筼成婚，曾在清华及西南联大等校任教。", ["chenTangTsinghua"]],
+  tangyun: ["唐筼", "陈寅恪的妻子", "与陈寅恪成家。清华校友史料记了二人的相识、迁居和晚年。", ["chenTangTsinghua"]],
+  qianxs: ["钱学森", "科学家、工程师", "1947年在上海与蒋英结婚。1955年夫妇从美国归国。", ["qianJiang", "qianReturn", "qianLetter"]],
+  jiangying: ["蒋英", "歌唱家、声乐教师", "蒋百里的女儿。1947年与钱学森结婚后赴美，后同返中国。", ["qianJiang", "qianReturn"]],
+  jiangbl: ["蒋百里", "军事理论家", "本名蒋方震，蒋英的父亲。两家早年有来往。", ["qianJiang"]],
+  chenshut: ["陈叔通", "全国人大常委会副委员长", "钱学森曾给他写信求助。信函现藏中国国家博物馆。", ["qianLetter", "qianReturn"]]
+});
+
+Object.assign(relations, {
+  caiChenPku: ["caiyp", "chendx", "work", "延聘为北大文科学长", "1917年", "陈独秀受蔡元培延聘出任北大文科学长，《新青年》后来也迁到北京出版。", ["caiPku", "newYouth"], 0],
+  caiHuPku: ["caiyp", "hushi", "work", "聘任及北大新文化活动", "1917年起", "胡适由蔡元培聘至北大任教，与《新青年》等新文化活动有密切交集。", ["caiPku", "newYouth"], 20],
+  huFuPku: ["hushi", "fusinian", "work", "北大师友与《新潮》", "五四前后", "傅斯年在北大组织《新潮》时与胡适有师友关系，后来仍在学界共事。", ["fuPku", "newYouth"], 0],
+  chenTangMarriage: ["chenyinke", "tangyun", "union", "夫妻", "1928年起", "两人成婚后辗转多处生活，家庭史和书信材料有记载。", ["chenTangTsinghua"], 0],
+  chenLiangSchools: ["chenyinke", "liangsch", "work", "合作制作王国维纪念碑", "1929年", "清华国学研究院材料记王国维纪念碑由梁思成设计，陈寅恪撰文，马衡篆额、林志钧书丹。", ["wangGuoweiHistory"], 31],
+  chenWangTeachers: ["chenyinke", "wanggw", "work", "清华国学研究院同事", "1920年代", "二人均任导师。王国维去世后，陈寅恪还为他的纪念碑撰文。", ["wangGuoweiHistory"], 0],
+  wangLiangTeachers: ["wanggw", "liangqc", "work", "清华国学研究院同事", "1920年代", "梁启超、王国维同为清华国学研究院导师。", ["wangGuoweiHistory"], 0],
+  chenFuAcademia: ["chenyinke", "fusinian", "work", "史语所与书信交往", "民国时期", "陈寅恪与傅斯年在中央研究院历史语言研究所的工作交往，以及后来彼此问候，在书札中有记录。", ["chenFuLetters"], 0],
+  qianJiangWedding: ["qianxs", "jiangying", "union", "上海结婚，后来同行归国", "1947年起", "在上海举行婚礼后赴美。1955年夫妇与子女踏上回国旅程。", ["qianJiang", "qianReturn"], 0],
+  jiangFather: ["jiangbl", "jiangying", "family", "父女", "民国时期", "蒋英是蒋方震（蒋百里）的女儿。", ["qianJiang"], 0],
+  qianChenLetter: ["qianxs", "chenshut", "work", "写信求助归国", "1955年", "钱学森写信给陈叔通，反映在美国受到限制并希望回国。信的原件在国家博物馆。", ["qianLetter", "qianReturn"], 0],
+  zhouQianReturn: ["zhou", "qianxs", "work", "归国交涉", "1950年代", "钱学森的归国与中美交涉有关。清华校史馆据档案回顾了中方接到信及交涉的过程。", ["qianReturn", "qianLetter"], 12],
+  shangSangMovie: ["shangyz", "sanghu", "work", "合作拍摄《太太万岁》", "1947年", "上官云珠出演桑弧执导、张爱玲编剧的《太太万岁》，她饰演施咪咪。", ["shangSangFilm", "zhangEileen"], 0],
+  quanShanghai: ["shangyz", "zhengjl", "work", "电影合作", "1949年前后", "上官云珠曾出演郑君里执导的影片，同期片目还有赵丹等演员。", ["shangWH", "shangSangFilm"], 32],
+  luYuFriend: ["luxun", "yudf", "work", "通信和文坛朋友", "1920年代至1930年代", "两人有文学交往，研究依据同期文章、日记和亲友回忆梳理了北京时期来往。", ["luYuFriends"], 25],
+  huYuRed: ["hushi", "yupb", "work", "《红楼梦》研究与学术往来", "1920年代", "胡适发起对《红楼梦》的考证，俞平伯的研究与之有承接和分歧。", ["yuHuRed"], 15],
+  maoDongEighth: ["mao", "dongbw", "work", "同属八届中央政治局", "1956年起", "毛泽东、董必武均在八届一中全会当选政治局委员。", ["eighthPolitburo", "eighthNewspaper"], 19],
+  zhuChenMarshals: ["zhu", "chenyi", "work", "同获首批元帅军衔", "1955年9月", "朱德、陈毅同在1955年首次授衔的十大元帅名单里。", ["martialMarshal", "martialGeneral"], 15]
+});
+people.jiangdx[3].push("huMarryDiary");
+relations.huJiang[6].push("huMarryDiary");
+relations.liMarinCongress[6].push("firstArchives");
+for (const id of ["zhu", "pengdh", "lin", "helong", "luorh", "yezhy"]) {
+  people[id][2] += " 1955年获授元帅军衔。";
+  people[id][3].push("martialMarshal");
+}
+for (const [id, title] of firstGenerals) {
+  people[id][3].push("rankFull");
+  relations["rank1955_" + id] = ["chenyi", id, "work", "1955年首次授衔", "1955年9月", "陈毅获授元帅军衔，" + title + "获授大将军衔。", ["martialMarshal", "rankFull"], -13];
+}
+for (const [id] of eighthNewPeople) {
+  relations["eighth_" + id][0] = "dongbw";
+  const edge = relations["eighth_" + id];
+  edge[5] = edge[5].replace("毛泽东为该届中央委员会主席。", "董必武是该届政治局委员。");
+}
+Object.assign(sources, {
+  laoCaoRenyi: ["中国作家网：老舍与北京人艺的合作", "https://www.chinawriter.com.cn/n1/2024/0229/c404063-40186117.html"],
+  renyiHistory: ["《人民日报海外版》：北京人艺从创立到《茶馆》", "https://paper.people.com.cn/hwbwap/html/2022-07/06/content_25927289.htm"],
+  zhengCaoTsinghua: ["清华大学：《郑秀与曹禺的婚恋》", "https://www.tsinghua.edu.cn/info/2032/79046.htm"],
+  laoHenshui: ["中国作家网：张恨水与老舍的交往和友情", "https://www.chinawriter.com.cn/n1/2020/0910/c404063-31856109.html"],
+  linFatherSource: ["两家父亲林长民与梁启超，基于亲历记载的考证", "https://www.thepaper.cn/newsDetail_forward_30767106"],
+  linSonSource: ["梁从诫口述《倏忽人间四月天》，回忆母亲林徽因", "https://nodebe4.github.io/mjlsh/1989-06-04/梁从诫-倏忽人间四月天-回忆我的母亲林徽因/"],
+  huWeiLetters: ["清华校友总会：赵元任、胡适与韦莲司通信", "https://www.tsinghua.org.cn/info/1952/17704.htm"],
+  huWeiReading: ["中国作家网：韦莲司与胡适的交往和书信", "https://www.chinawriter.com.cn/2013/2013-10-11/176999.html"],
+  shenGaoNotes: ["中国作家网：高青子生平、作品与沈从文交往的考证", "https://www.chinawriter.com.cn/n1/2026/0410/c404063-40698466.html"],
+  luWengReading: ["中国作家网：徐志摩、陆小曼及翁瑞午的关系叙述", "https://www.chinawriter.com.cn/2013/2013-06-21/165267.html"],
+  zhouThree: ["《民间历史》所收《鲁迅三兄弟家事拾遗》", "https://nodebe4.github.io/mjlsh/1989-06-04/老衲-鲁迅三兄弟家事拾遗/"],
+  zhouJianrenFamily: ["周建人家庭年表及文献", "https://zh.wikipedia.org/wiki/周建人#家庭"]
+});
+Object.assign(people, {
+  zhanghens: ["张恨水", "小说家、报人", "与老舍曾在抗战文艺圈有来往。两人的交往见家属、友人及留下的文章。", ["laoHenshui"]],
+  linchm: ["林长民", "林徽因的父亲", "曾任职北洋政府。赴欧期间带林徽因同行，与梁启超有友谊和共同的社会活动。", ["linFatherSource", "liangLetters"]],
+  liangcj: ["梁从诫", "梁思成、林徽因之子", "成年后参与环境保护，也写、讲过对母亲林徽因的回忆。", ["linSonSource", "liangDaughter"]],
+  weiliansi: ["韦莲司", "胡适在美留学时的友人", "英文名 Edith Clifford Williams。与胡适、赵元任等保持长期通信。", ["huWeiLetters", "huWeiReading"]],
+  zhaoyr: ["赵元任", "语言学家", "与胡适是朋友。留学时认识韦莲司，此后四十多年通信。", ["huWeiLetters"]],
+  gaoqz: ["高青子", "民国作家", "文学研究通过作品、信件和口述还原她与沈从文的接触。", ["shenGaoNotes"]],
+  wengrw: ["翁瑞午", "与陆小曼来往密切", "在徐志摩生前已认识陆小曼。徐去世后仍与陆长期来往。", ["luWengReading", "xuAfter"]],
+  zhoujr: ["周建人", "鲁迅、周作人的弟弟", "参加过出版与科普工作。早年与羽太芳子成婚，后来与王蕴如共同生活。", ["zhouThree", "zhouJianrenFamily"]],
+  yoshiko: ["羽太芳子", "羽太信子的妹妹", "与周建人成婚。周氏三兄弟的家庭史涉及她与姐姐在中国的生活。", ["zhouThree", "zhouJianrenFamily"]],
+  wangyr: ["王蕴如", "周建人后来的妻子", "与周建人的家庭关系见周家后来发表的资料和研究。", ["zhouThree", "zhouJianrenFamily"]]
+});
+Object.assign(relations, {
+  laoCaoRenyi: ["laoshe", "caoyu", "work", "北京人艺与剧本创作", "1950—1960年代", "曹禺任北京人民艺术剧院首任院长。北京人艺组织排演过老舍的《龙须沟》《茶馆》等作品，报刊和剧院材料保存了合作的记录。", ["laoCaoRenyi", "renyiHistory"], 28],
+  laoZhangFriends: ["laoshe", "zhanghens", "work", "文坛同人及友谊", "民国时期及建国初", "老舍与张恨水在抗战文艺界往来，也有文章记过两人的交情。", ["laoHenshui"], 0],
+  linFatherFamily: ["linhy", "linchm", "family", "父女与旅欧经历", "1904年起", "林长民是林徽因的父亲，林徽因曾随他到欧洲。", ["linFatherSource"], 0],
+  linLiangDads: ["linchm", "liangqc", "work", "朋友及两家往来", "民国时期", "两人相识，后来因各自子女婚姻成为姻亲。有文章引用他们的文字和后辈回忆。", ["linFatherSource", "liangLetters"], 25],
+  liangSonCJ: ["liangsch", "liangcj", "family", "父子", "1932年起", "梁从诫是梁思成与林徽因的儿子。", ["linSonSource", "liangDaughter"], 0],
+  linSonCJ: ["linhy", "liangcj", "family", "母子", "1932年起", "梁从诫留下关于母亲早年与家人生活的回忆。", ["linSonSource", "liangDaughter"], 0],
+  huWeiFriend: ["hushi", "weiliansi", "work", "长期通信与感情解读", "留美时期至晚年", "两人在胡适留美时认识，此后有数十年通信。一些传记把部分文字解读为恋慕，也有文章强调持续的友谊。", ["huWeiLetters", "huWeiReading"], 0],
+  zhaoWeiLong: ["zhaoyr", "weiliansi", "work", "留学友人与通信", "留美时期起", "赵元任与韦莲司在美国相识，往来持续多年。", ["huWeiLetters"], 0],
+  huZhaoFriends: ["hushi", "zhaoyr", "work", "留学友人与语言学交往", "民国时期", "二人早年在美国相识，之后长期通信，在国语工作等方面也有交集。", ["huWeiLetters"], 20],
+  shenGaoClaim: ["shencw", "gaoqz", "disputed", "文坛往来及感情说法", "1940年代前后", "据作品、传主资料和回忆可追到两人的文学交往。后来的传记有将高青子与沈从文私生活相联的说法，相关过往在同期材料中的细节有限。", ["shenGaoNotes", "shenLetters"], 0],
+  luWengPartner: ["luxm", "wengrw", "pursuit", "多年往来与陪伴", "1930年代起", "翁瑞午与陆小曼长期过从。后世对是否构成婚姻、关系开始时间及徐志摩生前是否知情有不同讲法。", ["luWengReading", "xuAfter"], 0],
+  luZhouJianFamily: ["luxun", "zhoujr", "family", "兄弟", "清末至民国", "周建人是鲁迅和周作人的弟弟。", ["zhouThree", "zhouJianrenFamily"], 0],
+  zhouJrYoshiko: ["zhoujr", "yoshiko", "union", "早年夫妻", "民国早期", "周建人与羽太芳子成婚，后来家庭分居。", ["zhouThree", "zhouJianrenFamily"], 0],
+  zhouJrWang: ["zhoujr", "wangyr", "union", "后来成家", "民国时期", "在与羽太芳子长期分开后，周建人和王蕴如共同生活。旧婚如何结束在不同叙事中有争议。", ["zhouThree", "zhouJianrenFamily"], 0],
+  nobukoYoshiko: ["nobuko", "yoshiko", "family", "姐妹", "民国时期", "羽太芳子是羽太信子的妹妹，姐妹分别与周建人、周作人成婚。", ["zhouThree", "zhouJianrenFamily"], 0]
+});
+relations.caoZhengMarriage[6].push("zhengCaoTsinghua");
+people.zhengxiu[3].push("zhengCaoTsinghua");
+accounts.shenGaoClaim = [
+  ["研究能确认的交往", "考证以高青子发表的作品、生活线索和后人的回忆相互对读，考察她的文学活动。", "shenGaoNotes"],
+  ["沈家资料的范围", "存世的沈从文家书记录了夫妻的往来，无法独立交代所有流传的感情细节。", "shenLetters"]
+];
+accounts.luWengPartner = [
+  ["陆小曼及友人往事", "相关故事常把徐志摩生前的朋友圈与徐去世后翁、陆的相处连写。事件先后和评价在不同文史作者笔下各异。", "luWengReading"],
+  ["徐志摩身后材料", "徐去世后的书信、治丧和出版材料可以追到陆小曼及周围朋友的来往。", "xuAfter"]
+];
+
+const expandedRegions = [
+  ["中共一大与早期建党", 1478, 35, 8, [
+    "dongbw", "chentq", "heush", "liurj", "wangjm", "dengem", "lihj", "liisc",
+    "chengb", "baohs", "zhoufh", "marin", "nikol"
+  ]],
+  ["八届政治局", 1478, 238, 8, [
+    "linbq", "chenyi", "liubc", "xuxq", "nierz", "lixiann", "pengzhen",
+    "ulanhu", "boyibo", "keqs", "lijingq", "tanzl", "taozhu", "chenbd", "lixuef",
+    "songrq", "xiefz", "yangsk", "zhangjq", "zengzhi", "libz"
+  ]],
+  ["首批大将、元帅与家属", 1478, 500, 8, [
+    "suyu", "chuqing", "chengeng", "wanggy", "fuya", "tanzheng", "chenqk", "wangcd",
+    "huangkc", "tangdh", "luorq", "haozp", "xiaojg", "menzh", "xugd", "zoujh",
+    "xuhaid", "zhoudp", "zhangyy", "hanbi", "wangss", "yangju", "zhangqian", "chengxx",
+    "huangjie", "zhangrh", "nieLi", "wangrh"
+  ]],
+  ["庐山会议与文革初期", 1478, 850, 8, [
+    "shuijing", "yangshk", "yushu", "zengxs", "zhouxz", "wangrr", "xuYef", "liuzd",
+    "huqiaom", "zhangcq", "yaowy", "wanghwv", "qibenyu"
+  ]],
+  ["民国政界与宋家、廖家", 1478, 1078, 8, [
+    "sunzs", "lumuz", "songql", "songml", "songal", "kongxx", "songzw", "jiangjs",
+    "maofm", "chenjier", "jiangjg", "zhangxl", "yufz", "zhaoyd", "yanghc", "lijish",
+    "zhanglan", "hexiangn", "liaozk", "liaocz", "liaomx", "jiangfangl", "zhangzuol"
+  ]],
+  ["《新青年》、北大与鲁迅一家", 67, 1493, 7, [
+    "luxun", "zhuan", "xuguangp", "zhouhy", "zhouzr", "nobuko", "qianxt",
+    "caiyp", "hushi", "jiangdx", "caocy", "fusinian", "xiaohong", "xiaojun",
+    "duanmu", "ruanly", "zhangdm", "tangjs", "zhoujr", "yoshiko", "wangyr",
+    "weiliansi", "zhaoyr"
+  ]],
+  ["清华、京派文人与家属", 817, 1493, 7, [
+    "zhuZiq", "wuzq", "chenzhy", "yupb", "wenyd", "qianjibo", "qianzs",
+    "yangjiang", "qianyuan", "liangqc", "liangsch", "linhy", "liangzb", "linshu",
+    "jinyuel", "xuzhm", "zhangyy2", "luxm", "wanggeng", "shencw", "zhangzhh",
+    "chenyinke", "tangyun", "linchm", "liangcj", "gaoqz", "wengrw", "wanggw"
+  ]],
+  ["抗战文艺、戏剧与创作圈", 1567, 1493, 7, [
+    "laoshe", "hujieq", "shuyi", "bajin", "xiaoshan", "bingxin", "wuwen",
+    "guomr", "guosato", "yuliq", "yudf", "wangyx", "sunquan", "dingling",
+    "huyep", "maodun", "kongdz", "caoyu", "zhengxiu", "fangrui", "liyuru",
+    "yangzs", "zhanghens"
+  ]],
+  ["上海电影、舞台与写作", 67, 1812, 7, [
+    "shangyz", "yaoke", "chengsy", "huangzy", "zhangaile", "hulc", "sanghu",
+    "xubeih", "jiangbiw", "zhangdaof"
+  ]],
+  ["留学、归国与家属", 817, 1892, 7, [
+    "qianxs", "jiangying", "jiangbl", "chenshut"
+  ]]
+];
+overview.width = 2260;
+for (const [, left, top, columns, ids] of expandedRegions) {
+  for (const [index, id] of ids.entries()) {
+    overview.positions[id] = [left + (index % columns) * 102, top + 45 + Math.floor(index / columns) * 77];
+  }
+}
+Object.assign(sources, {
+  jiangYingCcom: ["中央音乐学院《缅怀蒋英先生》，含蒋英关于钱家的口述", "https://zhuanti.ccom.edu.cn/hnjyls/info/1004/1010.htm"],
+  jiangYingFarewell: ["中央音乐学院：蒋英告别仪式的报道及李双江到场照片", "https://zhuanti.ccom.edu.cn/hnjyls/info/1003/1014.htm"],
+  liShuangCcom: ["凤凰网2013年采访：李双江求学经历及学校未能核实的说法", "https://ent.ifeng.com/cehua/special/lishuangjiang2013/qiuxue.shtml"],
+  liShuangFarewell: ["报道回顾李双江以学生身份送别蒋英", "https://xinjiapo.news/index.php/news/143664/amp"]
+});
+people.lishuangj = ["李双江", "歌唱家、曾就读中央音乐学院", "报道将蒋英列为他在中央音乐学院学声乐时的老师之一。2012年，他到场送别蒋英。", ["liShuangCcom", "liShuangFarewell", "jiangYingFarewell"]];
+overview.positions.lishuangj = [1250, 1937];
+relations.jiangLiVoice = ["jiangying", "lishuangj", "work", "声乐教学与师生交往", "1950年代末起", "公开报道将蒋英列为李双江求学时的声乐老师之一。中央音乐学院2012年的蒋英告别报道中有李双江到场的照片。网传的感情故事未找到点名两人的当事人证言或校方档案。", ["liShuangCcom", "liShuangFarewell", "jiangYingFarewell"], 15];
+accounts.jiangLiVoice = [
+  ["教学与送别", "老师名单见李双江求学经历的报道。中央音乐学院刊出的同期照片可确认他参加了2012年蒋英的送别仪式。", "jiangYingFarewell"],
+  ["2013年报道写了什么", "凤凰网引用未具名人士，称李双江在校时曾卷入感情纠葛，但没有指明对方是谁。记者向学院求证，得到的回应是年代久远、情况不清楚。", "liShuangCcom"]
+];
+people.jiangying[3].push("jiangYingCcom");
+relations.qianJiangWedding[6].push("jiangYingCcom");
+accounts.qianJiangWedding = [
+  ["蒋英自述", "她小时候一度被送到钱家生活，改名钱学英，不久回到蒋家。她记得钱家提出仍把她当干女儿。", "jiangYingCcom"],
+  ["结婚与归国", "1947年钱学森回上海与蒋英成婚。两人后来在美国生活，1955年与子女一道回国。", "qianJiang"]
+];
+
+Object.assign(sources, {
+  zhangFatherArchive: ["浙江省档案馆所藏张学良书信及人物介绍", "https://www.zjda.gov.cn/art/2012/8/27/art_1402411_13096707.html"],
+  zhangFamilyBank: ["《中国国家博物馆馆刊》张侃侃《张作霖、张学良与边业银行》", "https://www.chnmuseum.cn/yj/xscg/xslw/201812/t20181224_36438.shtml"],
+  zhangZuolinLife: ["时空档案·张作霖人物小传", "https://www.cmcarchive.org/zh/figures/zhang-zuolin"],
+  zhangZuolin1927: ["故宫博物院所藏《张作霖进京就任大元帅后，国务会议议决两案》", "https://www.dpm.org.cn/classify_detail/157196.html"],
+  zhangHuanggu: ["深圳盐田档案史志《1928年6月4日 张作霖命丧皇姑屯》", "https://www.yantian.gov.cn/ytdayszxxw/lsjt/content/post_11736743.html"],
+  jiangJgLife: ["台湾国立公共资讯图书馆《民国近代史》·蒋经国", "https://edata.nlpi.edu.tw/CNH/Personage/personage.aspx?ID=0000041"],
+  jiangFangPhoto: ["台湾国史馆档案《蒋方良与亲友合影及蒋经国留俄生活照》", "https://ahonline.drnh.gov.tw/index.php?act=Archive%2FSearch%2FeyJxdWVyeSI6W3siZmllbGQiOiJpbl9zdG9yZV9ubyIsInZhbHVlIjoiMDA1MDAwMDAwMTMxUCIsImF0dHIiOiIrIn1dfQ%3D%3D"],
+  jiangFangLife: ["澎湃新闻《蒋方良诞辰100周年》，留苏与婚姻", "https://www.thepaper.cn/newsDetail_forward_1469374"],
+  jiangFangDeath: ["美国之音2004年12月15日报道，蒋方良在台北去世", "https://www.voachinese.com/a/a-21-a-2004-12-15-11-1-63397297/995516.html"],
+  xuBeiLife: ["故宫博物院·徐悲鸿", "https://www.dpm.org.cn/lemmas/241713.html"],
+  xuBeiChronology: ["上海海事大学徐悲鸿艺术学院《徐悲鸿年表》", "https://art.shmtu.edu.cn/xbhnb/list.htm"],
+  jiangBiMemo: ["蒋碧薇《蒋碧薇回忆录》，含《我与悲鸿》《我与道藩》", "https://books.google.com/books/about/%E8%92%8B%E7%A2%A7%E8%96%87%E5%9B%9E%E5%BF%86%E5%BD%95.html?id=RIW0vwEACAAJ"],
+  jiangBiFudan: ["复旦大学管理学院刊物，徐悲鸿留法与蒋碧薇的经历", "https://www.fdsm.fudan.edu.cn/_upload/article/files/6a/53/e914c43e43568408743eb7192136/86ddd032-93b1-445c-a91b-71d183c96189.pdf#page=97"],
+  jiangBiSep: ["《文艺报》刊载的徐悲鸿传记取材回顾，含分手与往来材料", "https://wyb.chinawriter.com.cn/attachment/202105/19/3042ed89-26b0-4ace-ba03-d27b0b3b7094.pdf#page=1"],
+  jiangBiLetters: ["雅昌刊载西泠拍卖图录介绍，含蒋碧薇赠张道藩诗文手迹及照片", "https://news.artron.net/20261127/n1156047.html"],
+  zhangDaoLife: ["台湾国家文化记忆库《张道藩》", "https://tcmb.culture.tw/zh-tw/detail?id=216&indexCode=WenHsun"],
+  zhangDaoBio: ["《永远的「文艺斗士」——张道藩》，台湾国家图书馆出版资讯", "https://isbn.ncl.edu.tw/NEW_ISBNNet/C00_index.php?KeepThis=true&Pfile=1588&TB_iframe=true&height=650&width=900#page=1"],
+  jinStage: ["中国文联《百年巨匠·金山》", "https://www.cflac.org.cn/new_zt/ku/2026/bnjj/rw/hj/p1_26367/"],
+  jinLaterLife: ["沅陵县人民政府·金山，平反及晚年任职", "https://www.yuanling.gov.cn/yuanling/c108827/202003/9a7962f8fd1f4929b6f8e96e48919994.shtml"],
+  jinFamilyMemo: ["湖南省文史研究馆刊载许康文，金山的戏剧生涯与家庭", "https://css.hunan.gov.cn/tslm/hxws/wssy/201501/wssw_4/201609/t20160905_3253278.html"],
+  yeGroupLife: ["台湾国立公共资讯图书馆《民国近代史》·叶群", "https://edata.nlpi.edu.tw/CNH/Personage/personage.aspx?ID=0005500"],
+  yeNinth: ["中国共产党新闻网·中共第九届中央委员会", "https://cpc.people.com.cn/GB/64162/139962/8437276.html"],
+  yeCrash: ["深圳盐田档案史志，1971年9月13日坠机经过", "https://www.yantian.gov.cn/ytdayszxxw/lsjt/content/post_11735198.html"],
+  tangParis: ["叶永烈《唐纳不为人知的故事》，含家属资料和旅法照片", "https://www.people.com.cn/24hour/n/2013/1109/c25408-23487396.html"],
+  tangLateParis: ["《遭遇唐纳》，一位巴黎华文报纸记者的事后回忆", "https://ent.sina.com.cn/x/2011-07-14/23273360494.shtml"]
+});
+
+Object.assign(people, {
+  zhangzuol: ["张作霖", "奉系将领、张学良的父亲", "长期掌握东北军政，1927年在北京就任安国军政府陆海军大元帅。1928年在皇姑屯事件中遇害。", ["zhangFatherArchive", "zhangZuolin1927", "zhangHuanggu"]],
+  jiangfangl: ["蒋方良", "蒋经国的妻子", "原名芬娜，与蒋经国在苏联相识，1935年两人成婚。1937年随蒋经国和家人到中国。2004年在台北去世。", ["jiangJgLife", "jiangFangPhoto", "jiangFangDeath"]],
+  xubeih: ["徐悲鸿", "画家、美术教育家", "曾留学法国，后来在国立中央大学任教并主持北平艺专。与蒋碧薇长期共同生活，后来分开。", ["xuBeiLife", "xuBeiChronology", "jiangBiFudan"]],
+  jiangbiw: ["蒋碧薇", "《我与悲鸿》《我与道藩》作者", "青年时与徐悲鸿同行赴日、赴法，后来与张道藩有长期感情往来。她晚年分别记述了这两段经历。", ["jiangBiMemo", "jiangBiFudan", "zhangDaoBio"]],
+  zhangdaof: ["张道藩", "曾任台湾立法院院长", "早年在英国、法国学美术。与蒋碧薇多年保持感情往来。两人的书信和回忆均有存留。", ["zhangDaoLife", "zhangDaoBio", "jiangBiLetters"]]
+});
+people.jin[3].push("jinStage", "jinFamilyMemo", "jinLaterLife");
+people.tang[2] = "本名马骥良，曾在上海从事电影评论、表演和新闻工作。与蓝苹在六和塔举行婚礼，后来分开。晚年旅居法国。";
+people.tang[3].push("shenbao", "tangParis");
+people.ye[3].push("yeGroupLife", "yeNinth");
+people.jiangjg[3].push("jiangJgLife", "jiangFangPhoto");
+
+Object.assign(relations, {
+  zhangFatherSon: ["zhangxl", "zhangzuol", "family", "父子", "1901—1928年", "张学良是张作霖的长子。早年在父亲的部队任职，后来协助整军。1928年张作霖遇害后，张学良接掌东北军政。", ["zhangFatherArchive", "zhangFamilyBank", "zhangChronology"], 0],
+  jiangJgFang: ["jiangjg", "jiangfangl", "union", "在苏联成婚", "1935—1988年", "蒋经国在乌拉尔地区的工厂工作期间认识芬娜，两人于1935年结婚。1937年蒋经国带家人回国，芬娜后来使用中文名蒋方良。", ["jiangJgLife", "jiangFangPhoto", "jiangFangLife"], 0],
+  xuJiangPartner: ["xubeih", "jiangbiw", "pursuit", "共同生活，后来分开", "1917—1945年", "蒋碧薇与徐悲鸿先后同行赴日、赴法，长期共同生活，育有一子一女。两人1945年分开。对早年的结婚手续和离异过程，不同叙述的措辞有出入。", ["jiangBiMemo", "jiangBiFudan", "jiangBiSep"], 0],
+  jiangZhangPartner: ["jiangbiw", "zhangdaof", "pursuit", "长期感情往来", "1930年代后期起", "蒋碧薇与张道藩早年在欧洲结识。可查的诗文手迹包括她1938至1939年写赠张道藩的作品。她后来与张道藩先后赴台湾，并在《我与道藩》中回忆这段交往。", ["jiangBiMemo", "zhangDaoBio", "jiangBiLetters", "jiangBiFudan"], 0]
+});
+
+Object.assign(accounts, {
+  zhangFatherSon: [
+    ["档案馆的人物说明", "浙江省档案馆记张学良为张作霖长子，并列出他早年入讲武堂、在父亲部队任职及协助整军的经过。", "zhangFatherArchive"],
+    ["父子在东北的实际往来", "国家博物馆馆刊研究两人先后经营边业银行，可与张学良的早年军政经历相互参照。", "zhangFamilyBank"]
+  ],
+  jiangJgFang: [
+    ["相识、结婚与回国", "国立公共资讯图书馆的人物传记记载，两人在乌拉尔地区工作期间相识，1935年结婚，1937年一家离开苏联。", "jiangJgLife"],
+    ["家庭照片", "国史馆档案整理了蒋经国留俄时期照片，以及蒋方良与亲友的合影。照片可补充家庭生活的记录。", "jiangFangPhoto"]
+  ],
+  xuJiangPartner: [
+    ["蒋碧薇自述", "《我与悲鸿》从蒋碧薇的角度叙述两人离家赴日、在欧洲的生活以及后来分开。", "jiangBiMemo"],
+    ["学校资料与传记回顾", "复旦刊物记两人1919年同赴法国；《文艺报》所载的传记取材回顾记下后来分手的争执，也指出婚姻手续曾成为争议。", "jiangBiSep"]
+  ],
+  jiangZhangPartner: [
+    ["蒋碧薇自述", "《我与道藩》追述两人的长期交往。书里的私下谈话与个人动机出自她的回忆。", "jiangBiMemo"],
+    ["往来留下的手迹", "公开图录有蒋碧薇在1938至1939年写赠张道藩的诗文和两人照片，提供了有日期的材料。", "jiangBiLetters"],
+    ["张道藩传记", "传记出版介绍也记有两人的交往及持续时间。", "zhangDaoBio"]
+  ]
+});
+
+Object.assign(sources, {
+  zhangChronology: ["共产党员网《张学良》", "https://www.12371.cn/2013/08/05/ARTI1375685361054241.shtml"],
+  zhouChronology: ["人民网《领袖大事年表·周恩来》", "https://cpc.people.com.cn/GB/143527/147173/10536441.html"],
+  songChronology: ["宋庆龄同志故居《故居简介》", "https://www.sql.org.cn/gjjj/"],
+  maoChronology: ["全国政协《中国人民政治协商会议》人物资料·毛泽东", "https://www.cppcc.gov.cn/2011/06/27/ARTI1309159125046101.shtml"],
+  jiangChronology: ["山东省情资料库·潍坊年鉴《江青》", "https://shandong-chorography.org/database/d70/section/3/article/843/"],
+  linMoscow: ["人民网党史频道《从井冈山到毛家湾》，林彪负伤及赴苏经过", "https://dangshi.people.com.cn/n/2013/1029/c85037-23364664-2.html"],
+  chiangChronology: ["台湾总统府历任总统资料·蒋中正", "https://www.president.gov.tw/Page/83"],
+  sunZsChronology: ["全国政协《纪念辛亥革命100周年·孙中山》", "https://www.cppcc.gov.cn/zxww/xinhai100/sunzhongshan/index.shtml"],
+  songMeiChronology: ["国立台湾历史博物馆《跨世纪第一夫人·宋美龄》", "https://women.nmth.gov.tw/?p=2048"],
+  linChronology: ["中国共产党新闻网人物资料·林彪", "https://cpc.people.com.cn/BIG5/64162/126778/126780/7490123.html"],
+  liuChronology: ["人民网《领袖大事年表·刘少奇》", "https://cpc.people.com.cn/GB/143527/147174/10536454.html"],
+  wangChronology: ["中国人口福利基金会《王光美同志生平》", "https://www.cpwf.org.cn/content/4780"],
+  qianChronology: ["教育部《钱学森同志生平》", "https://www.moe.gov.cn/jyb_xwfb/xw_zt/moe_357/s5129/s6118/s6123/200910/t20091031_127924.html"],
+  jiangYingChronology: ["上海交通大学钱学森图书馆·蒋英", "https://www.qianxslib.sjtu.edu.cn/mobile/people/people02.php"],
+  zhuChronology: ["温州市史志研究室·朱自清", "https://wzszw.wenzhou.gov.cn/art/2015/7/26/art_1258565_3595180.html"],
+  luChronology: ["故宫博物院·鲁迅", "https://www.dpm.org.cn/lemmas/241203.html"],
+  liangChronology: ["清华大学·梁思成", "https://www.tsinghua.edu.cn/info/2030/78707.htm"],
+  linHuiChronology: ["清华大学校史馆·林徽因", "https://xsg.tsinghua.edu.cn/info/1004/3893.htm"],
+  huChronology: ["中研院胡适纪念馆《传略及著述年表》", "https://hushih.mh.sinica.edu.tw/Hushih_Content?mid=116"],
+  laoChronology: ["中国政协文史馆·老舍故居", "https://www.cppcc.gov.cn/zxww/2018/10/30/ARTI1540877854496275.shtml"]
+});
+
+const lifeMilestones = {
+  sunzs: [
+    ["1866年", "生于广东香山", "家乡是今中山市翠亨村。", "sunZsChronology"],
+    ["1894年", "在檀香山创立兴中会", "在旅居海外期间组织反清活动。", "sunZsChronology"],
+    ["1905年", "在东京创立中国同盟会", "当选总理，随后在《民报》阐述三民主义。", "sunZsChronology"],
+    ["1912年1月", "任中华民国临时大总统", "在南京就职，成立临时政府。", "sunZsChronology"],
+    ["1915年10月", "与宋庆龄在东京结婚", "此前宋庆龄曾担任他的秘书。", "sunSongHistory"],
+    ["1924年1月", "召开国民党一大", "在广州改组国民党，推进第一次国共合作。", "sunZsChronology"],
+    ["1925年3月", "在北京逝世", "晚年北上商议时局，后在北京病逝。", "sunZsChronology"]
+  ],
+  jiangjs: [
+    ["1887年", "生于浙江奉化", "早年赴日本学习军事。", "chiangChronology"],
+    ["1924年", "任黄埔军校校长", "军校设于广州黄埔。", "chiangChronology"],
+    ["1926年7月", "就任国民革命军总司令", "率军北伐，1928年任国民政府主席。", "chiangChronology"],
+    ["1927年12月", "在上海与宋美龄结婚", "有关婚前往来和婚礼，现存日记与报道可供查考。", "chiangSongDiary"],
+    ["1936年12月", "在西安事变中被扣留", "经各方交涉后离开西安。", "xiAn"],
+    ["1943年11月", "出席开罗会议", "与美国总统罗斯福、英国首相丘吉尔举行会谈。", "chiangChronology"],
+    ["1949年", "迁居台湾", "1950年在台湾恢复行使总统职权，1975年去世。", "chiangChronology"]
+  ],
+  songml: [
+    ["1897年", "生于上海", "童年赴美国求学，后来就读于威斯理学院。", "songMeiChronology"],
+    ["1927年12月", "与蒋介石结婚", "婚礼在上海举行。", "chiangSongDiary"],
+    ["1943年2月", "在美国国会演说", "抗战期间访问美国，争取对中国的支持。", "songMeiChronology"],
+    ["2003年", "在美国去世", "晚年长期生活在纽约。", "songMeiChronology"]
+  ],
+  zhangxl: [
+    ["1901年", "出生", "是奉系将领张作霖的长子。", "zhangFatherArchive"],
+    ["1928年12月", "东北易帜", "张作霖遇炸身亡后接掌东北军政，年底宣布服从南京国民政府。", "zhangChronology"],
+    ["1936年12月", "发动西安事变", "与杨虎城扣留蒋介石，参与和谈。送蒋回南京后，长期受到拘禁。", "xiAn"],
+    ["2001年", "在美国去世", "晚年旅居美国，在夏威夷去世。", "zhangChronology"]
+  ],
+  zhou: [
+    ["1898年", "生于淮安", "童年在江苏生活，青年时期曾在天津求学。", "zhouChronology"],
+    ["1919年", "参加天津五四运动", "参与创办觉悟社，开展学生运动。", "zhouChronology"],
+    ["1924年", "任黄埔军校政治部主任", "从欧洲回国后，在广州参加国共合作时期的军事政治工作。", "zhouChronology"],
+    ["1936年12月", "赴西安交涉", "同张学良、杨虎城等人协商，推动西安事变和平解决。", "xiAn"],
+    ["1949年10月", "出任政务院总理", "中央人民政府成立后，任政务院总理，兼外交部部长。", "zhouChronology"],
+    ["1955年4月", "出席万隆会议", "率中国代表团参加亚非会议。", "zhouChronology"],
+    ["1976年1月", "在北京去世", "在任国务院总理期间去世。", "zhouChronology"]
+  ],
+  songql: [
+    ["1893年", "生于上海", "1907年赴美国求学，后来就读于威斯里安女子学院。", "songChronology"],
+    ["1915年10月", "在东京与孙中山结婚", "此后一同参与孙中山的政治活动。", "sunSongHistory"],
+    ["1938年", "发起保卫中国同盟", "在香港筹集海外援助，开展抗战宣传和救济。", "songChronology"],
+    ["1949年9月", "当选中央人民政府副主席", "应邀北上参加中国人民政治协商会议第一届全体会议。", "foundingCcp"],
+    ["1981年5月", "获授国家名誉主席称号", "同月在北京去世。", "songChronology"]
+  ],
+  mao: [
+    ["1893年", "生于韶山", "青年时期在长沙求学，后从事政治活动。", "maoChronology"],
+    ["1921年7月", "参加中共一大", "与何叔衡作为长沙方面的代表出席会议。", "firstCongressNames"],
+    ["1935年1月", "参加遵义会议", "长征中进入中共中央政治局常委会。", "maoChronology"],
+    ["1949年10月", "中央人民政府成立", "任中央人民政府主席，在天安门宣告中华人民共和国成立。", "foundingGovernment"],
+    ["1959年", "庐山会议", "会议从讨论经济政策转向批判彭德怀等人。", "pengLushan"],
+    ["1966年", "文化大革命发动", "中共中央发出《五一六通知》，随后成立中央文革小组。", "launch66"],
+    ["1976年9月", "在北京去世", "去世时仍任中共中央主席。", "maoChronology"]
+  ],
+  jiang: [
+    ["1930年代", "以蓝苹为艺名在上海演出", "演过话剧《娜拉》，也参与电影拍摄。", "jiang"],
+    ["1936年4月", "与唐纳举行婚礼", "与赵丹、顾而已两对新人同在杭州六和塔举行婚礼，《申报》刊有消息。", "shenbao"],
+    ["1938年", "在延安与毛泽东结婚", "此前已从上海辗转到延安，并参加当地文艺活动。", "jiangChronology"],
+    ["1966年", "进入中央文革小组", "任中央文革小组副组长。", "launch66"],
+    ["1981年1月", "特别法庭宣判", "被判处死刑，缓期两年执行。", "court"]
+  ],
+  sun: [
+    ["1938年", "在延安演话剧", "参加《血祭上海》的演出。", "play"],
+    ["1939年", "赴苏联学习戏剧", "在莫斯科学习，林利留下两人在苏联的生活回忆。", "linli"],
+    ["1946年", "从苏联回国", "回国后在东北工作，继续从事戏剧活动。", "linli"],
+    ["1949—1950年", "参与访苏翻译", "毛泽东访问苏联期间，参加翻译工作。", "jin"],
+    ["1950年", "与金山结婚", "妹妹孙新世后来讲过二人成家的经过。", "sunxin"],
+    ["1968年", "在关押期间遇害", "案件经过可参阅当事人回忆和特别法庭判决。", "court"]
+  ],
+  lin: [
+    ["1907年", "生于湖北黄冈", "青年时进入黄埔军校，后在红军任职。", "linChronology"],
+    ["1937年", "任八路军第一一五师师长", "率部参加平型关战斗。", "linChronology"],
+    ["1938年12月", "与张梅抵达莫斯科", "这一年在山西被友军哨兵误伤，年底赴苏治疗。", "linMoscow"],
+    ["1939年7月", "在莫斯科养伤", "俄方档案目录保存了当月林彪和马明方谈话的记录。", "linMaArchive"],
+    ["留苏期间", "借皮鞋与申请衣物", "报道提到他曾申请皮鞋和外衣，原文未见刊载。", "linShoes", false, 1940],
+    ["1942年", "返回中国", "关于滞留乌兰巴托和获准乘飞机的经过，杨至成传记留下了回忆性叙述。", "yangTrip"],
+    ["1955年9月", "获授元帅军衔", "在首次授衔中获元帅军衔。", "martialMarshal"],
+    ["1966年", "进入中央政治局常委会领导层", "八届十一中全会后，在常委会中的排名升至第二。", "launch66"],
+    ["1971年9月", "坠机身亡", "乘机离境后，飞机坠毁于蒙古。", "linChronology"]
+  ],
+  liusha: [
+    ["1898年", "生于湖南宁乡", "青年时期赴苏联学习，随后回国从事工人运动。", "liuChronology"],
+    ["1922年", "领导安源工人运动", "在安源路矿参与组织罢工。", "liuChronology"],
+    ["1923年", "与何宝珍结婚", "两人在从事革命工作期间成婚。", "hebao"],
+    ["1948年", "与王光美结婚", "王光美留下了两人相识和成家的口述。", "liusha"],
+    ["1959年", "当选国家主席", "由第二届全国人民代表大会选举产生。", "liuChronology"],
+    ["1969年", "在开封去世", "在文化大革命中遭迫害，被转移到开封后去世。", "liuChronology"],
+    ["1980年", "获得平反", "中共十一届五中全会撤销此前强加给他的处分和结论。", "liuChronology"]
+  ],
+  wanggm: [
+    ["1921年", "生于北京", "后来在辅仁大学读物理，1945年获理科硕士学位。", "wangChronology"],
+    ["1948年", "与刘少奇结婚", "王光美后来口述了两人的相识与婚姻生活。", "liusha"],
+    ["1963年", "随刘少奇访问亚洲四国", "访问印度尼西亚、缅甸、柬埔寨和越南。", "wangChronology"],
+    ["1967年", "在清华遭批斗", "珍珠项链等出访细节成了批斗时的攻击材料。", "wangReport"],
+    ["2006年", "在北京去世", "晚年参与创办扶助贫困母亲的幸福工程。", "wangChronology"]
+  ],
+  luxun: [
+    ["1881年", "生于浙江绍兴", "本名周树人。", "luChronology"],
+    ["1902年", "赴日本留学", "曾在仙台学医，后来转向文艺和翻译。", "luChronology"],
+    ["1918年", "发表《狂人日记》", "刊于《新青年》，署名鲁迅。", "newYouthPaper"],
+    ["1923年", "与周作人失和", "周作人写绝交信，鲁迅离开八道湾的住所。", "zhouBrothers"],
+    ["1927年", "与许广平移居上海", "两人在上海共同生活，后来育有一子周海婴。", "zhuAnXu"],
+    ["1936年", "在上海去世", "晚年在上海持续写作并参与出版活动。", "luChronology"]
+  ],
+  zhuZiq: [
+    ["1898年", "出生", "少年时代曾在扬州生活，后就读北京大学。", "zhuChronology"],
+    ["1923年", "写作《桨声灯影里的秦淮河》", "与俞平伯同游秦淮河之后，两人各写了一篇同题散文。", "zhuQinhuai"],
+    ["1925年", "到清华任教", "从事中国文学教学与研究，抗战期间在西南联大任教。", "zhuChronology"],
+    ["1948年", "在北平病逝", "其散文、诗歌及文学研究著作持续刊行。", "zhuChronology"]
+  ],
+  liangsch: [
+    ["1901年", "生于日本", "父亲是梁启超，后来在美国学习建筑。", "liangChronology"],
+    ["1928年", "与林徽因结婚", "两人回国后从事建筑教学和调查。", "liangDaughter"],
+    ["1937年", "调查五台山佛光寺", "与林徽因等人考察东大殿，确认它是唐代木构建筑。", "liangChronology"],
+    ["1946年", "在清华创建营建系", "后来发展为清华大学建筑系。", "liangChronology"],
+    ["1962年", "与林洙结婚", "林洙在回忆文章里记下了两人此后的生活。", "liangLinShu"],
+    ["1972年", "在北京去世", "留下古建筑测绘记录和中国建筑史研究。", "liangChronology"]
+  ],
+  linhy: [
+    ["1904年", "出生", "父亲是林长民。青年时期随父到过欧洲。", "linHuiChronology"],
+    ["1924年", "赴美国宾夕法尼亚大学求学", "就读美术系，同时选修建筑课程。", "linHuiChronology"],
+    ["1928年", "与梁思成结婚", "回国后一起从事建筑教学、测绘与研究。", "liangDaughter"],
+    ["1937年", "参与佛光寺调查", "与梁思成等人在五台山调查唐代木构东大殿。", "liangChronology"],
+    ["1950年", "参加国徽设计工作", "作为清华大学设计小组成员参与设计。", "linHuiChronology"],
+    ["1955年", "在北京去世", "她的建筑调查成果与文学作品均有存留。", "linHuiChronology"]
+  ],
+  hushi: [
+    ["1891年", "出生", "家乡在安徽绩溪，少年时代曾在上海求学。", "huChronology"],
+    ["1910年", "赴美国留学", "先后在康奈尔大学、哥伦比亚大学学习。", "huChronology"],
+    ["1917年", "提倡文学改良", "在《新青年》发表《文学改良刍议》，同年回国到北京大学任教。", "huChronology"],
+    ["1938年", "任驻美大使", "抗战期间在美国开展外交工作。", "huChronology"],
+    ["1958年", "任中央研究院院长", "晚年在台湾工作，1962年在台北去世。", "huChronology"]
+  ],
+  laoshe: [
+    ["1899年", "生于北京", "原名舒庆春，字舍予。", "laoChronology"],
+    ["1924年", "到伦敦教中文", "在当地任教期间开始创作长篇小说。", "laoChronology"],
+    ["1930年代", "创作《骆驼祥子》", "小说以北京人力车夫祥子的人生遭遇为主线。", "laoChronology"],
+    ["1949年", "从美国回国", "此后长期在北京生活和写作。", "laoChronology"],
+    ["1958年", "《茶馆》在北京人艺首演", "剧本以一家北京茶馆的变迁写三个时代。", "renyiHistory"],
+    ["1966年", "在北京去世", "文化大革命初期受到冲击。", "laoChronology"]
+  ],
+  qianxs: [
+    ["1911年", "出生", "早年就读交通大学，后来赴美国学习航空工程。", "qianChronology"],
+    ["1935年", "赴美国留学", "先后在麻省理工学院和加州理工学院学习与研究。", "qianChronology"],
+    ["1947年", "在上海与蒋英结婚", "两人婚后赴美国生活。", "qianJiang"],
+    ["1955年", "回到中国", "在中美交涉解除离境限制后，与蒋英及子女回国。", "qianReturn"],
+    ["1956年", "参与筹建导弹研究机构", "参与筹建国防部第五研究院。", "qianChronology"],
+    ["1999年", "获授「两弹一星」功勋奖章", "表彰他对国防科技和航天事业的贡献。", "qianChronology"],
+    ["2009年", "在北京去世", "享年98岁。", "qianChronology"]
+  ],
+  jiangying: [
+    ["1919年", "出生", "父亲是蒋百里。", "jiangYingChronology"],
+    ["1937年", "赴柏林学习声乐", "此后在欧洲学习并从事演出。", "jiangYingChronology"],
+    ["1947年", "在上海举办音乐会并结婚", "与钱学森结婚，后来赴美国生活。", "jiangYingChronology"],
+    ["1955年", "与钱学森一同回国", "同两名子女一道离开美国。", "qianReturn"],
+    ["1959年", "到中央音乐学院任教", "长期从事声乐教学。", "jiangYingChronology"],
+    ["2012年", "在北京去世", "中央音乐学院公布了告别仪式及现场照片。", "jiangYingFarewell"]
+  ]
+};
+
+Object.assign(sources, {
+  wenChronology: ["清华大学校史资料·闻一多", "https://www.jiandang100.tsinghua.edu.cn/info/1014/6603.htm"],
+  qianXuanLife: ["北京大学校史馆·钱玄同", "https://www.xsg.pku.edu.cn/heros/scholar/detail/789.html"],
+  zhaoChronology: ["清华大学校史馆《学术大师赵元任》", "https://xsg.tsinghua.edu.cn/info/1004/2198.htm"],
+  zhangHenLife: ["中国作家网·张恨水", "https://www.chinawriter.com.cn/xdzj/217.shtml"],
+  yaowArticle: ["中国共产党大事记·1965年", "https://cpc.people.com.cn/GB/64162/64164/4416067.html"]
+});
+Object.assign(lifeMilestones, {
+  caiyp: [
+    ["1917年", "出任北京大学校长", "延聘陈独秀、胡适等人，推动北大在教学和管理上的改革。", "caiPku"]
+  ],
+  smedley: [
+    ["1937年", "在延安采访", "美国记者史沫特莱在延安采访，吴莉莉协助翻译。", "wuYanan"]
+  ],
+  shenjr: [
+    ["1936年4月", "在六和塔证婚", "为唐纳、蓝苹等三对新人证婚，《申报》刊登了婚礼消息。", "shenbao"]
+  ],
+  yangzc: [
+    ["1941—1942年前后", "返国途中滞留蒙古", "据后来发表的传记，当时乌兰巴托至边境的秘密交通线受阻。", "yangTrip"]
+  ],
+  mamf: [
+    ["1939年7月", "在莫斯科与林彪谈话", "俄方档案馆保存有谈话记录。", "linMaArchive"]
+  ],
+  marin: [
+    ["1921年7月", "到上海参加中共一大", "荷兰人，以共产国际代表身份与会。", "firstCongress"]
+  ],
+  nikol: [
+    ["1921年7月", "到上海参加中共一大", "以共产国际方面来宾身份参加会议。", "firstCongress"]
+  ],
+  yaowy: [
+    ["1965年11月", "发表批评《海瑞罢官》的文章", "文章先在上海《文汇报》刊出，引发对该剧的公开批判。", "yaowArticle"],
+    ["1966年", "进入中央文革小组", "文化大革命发动后在该小组工作。", "launch66"],
+    ["1981年1月", "特别法庭宣判", "被判处有期徒刑二十年。", "court"]
+  ],
+  wanghwv: [
+    ["1973年", "当选中共中央副主席", "从上海工人造反组织进入中央任职。", "court"],
+    ["1981年1月", "特别法庭宣判", "被判处无期徒刑。", "court"]
+  ],
+  qibenyu: [
+    ["1966年", "任中央文革小组成员", "文化大革命发动后在该小组工作。", "launch66"]
+  ],
+  zhouxz: [
+    ["1959年", "在庐山会议上受批判", "当时任湖南省委第一书记。", "pengLushan"]
+  ],
+  yupb: [
+    ["1923年", "写作《桨声灯影里的秦淮河》", "与朱自清同游秦淮河之后，两人各写了一篇同题散文。", "zhuQinhuai"]
+  ],
+  wenyd: [
+    ["1899年", "生于湖北浠水", "少年时期考入清华学校，后赴美国学习。", "wenChronology"],
+    ["抗战时期", "任教西南联大", "在昆明讲授先秦文学等课程。", "wenChronology", false, 1938],
+    ["1946年7月", "在昆明遇害", "参加李公朴的悼念活动并演讲，同日遭枪杀。", "wenChronology"]
+  ],
+  qianxt: [
+    ["1887年", "出生", "浙江吴兴人，后来在北京大学等校任教。", "qianXuanLife"],
+    ["1918年", "任《新青年》编辑", "参与新文化运动，提倡文字改革。", "qianXuanLife"],
+    ["1939年", "去世", "留下文字学、音韵学及训诂方面的研究。", "qianXuanLife"]
+  ],
+  sanghu: [
+    ["1947年", "执导《太太万岁》", "影片由张爱玲编剧，上官云珠等出演。", "shangSangFilm"]
+  ],
+  fusinian: [
+    ["1919年", "主编《新潮》", "在北京大学读书时参与组织新潮社。", "fuPku"]
+  ],
+  wanggw: [
+    ["1877年", "生于浙江海宁", "早年研究哲学、美学，后来转向经史与古文字。", "wangGuoweiHistory"],
+    ["1925年", "受聘为清华国学研究院导师", "在校期间开展蒙古史及西北地理研究。", "wangGuoweiHistory"],
+    ["1927年6月", "在北京去世", "自沉于颐和园昆明湖。", "wangGuoweiHistory"]
+  ],
+  chenshut: [
+    ["1955年", "收到钱学森的求助信", "收到请求帮助归国的信函，原件入藏中国国家博物馆。", "qianLetter"]
+  ],
+  zhanghens: [
+    ["1895年", "出生", "原名张心远，后来在报界工作。", "zhangHenLife"],
+    ["1930年", "《啼笑因缘》结集出版", "小说以民国北京为背景，延续了他在报刊上写章回小说的创作。", "zhangHenLife"],
+    ["1967年", "去世", "代表作还有《春明外史》和《金粉世家》。", "zhangHenLife"]
+  ],
+  zhaoyr: [
+    ["1892年", "出生", "早年赴美国求学。", "zhaoChronology"],
+    ["1925年", "受聘为清华国学研究院导师", "在清华推动现代语音学和方言研究。", "zhaoChronology"],
+    ["1927年", "开展吴语调查", "调查成果后来成为《现代吴语的研究》。", "zhaoChronology"],
+    ["1982年", "在美国去世", "晚年曾在加州大学伯克利分校长期任教。", "zhaoChronology"]
+  ]
+});
+
+Object.assign(lifeMilestones, {
+  jin: [
+    ["1911年", "生于苏州", "原名赵默，祖籍湖南沅陵。", "jinStage"],
+    ["1932年", "在上海加入中共", "在上海参加左翼戏剧活动，曾组织东方剧社。", "jinStage"],
+    ["1937年", "主演电影《夜半歌声》", "在影片中饰演宋丹萍。", "jinFamilyMemo"],
+    ["1950年10月", "与孙维世结婚", "两人曾在排演话剧《保尔·柯察金》时合作。", "sunxin"],
+    ["1959年", "编导并出演《风暴》", "以京汉铁路工人大罢工为背景，在片中饰演律师施洋。", "jinFamilyMemo"],
+    ["1975年", "结束关押并恢复名誉", "文革期间曾被关押多年。", "jinLaterLife"],
+    ["1976年", "与孙新世再婚", "孙新世访谈讲到，金山获释后曾由她和李宗昌照料。", "sunxin"],
+    ["1978年", "出任中央戏剧学院院长", "此后继续从事话剧导演和戏剧教育。", "jinLaterLife"],
+    ["1982年", "去世", "作品横跨话剧和电影。", "jinStage"]
+  ],
+  xin: [
+    ["1926年冬", "生于广州", "孙炳文、任锐之女。父亲遇害后，由姨母一家抚养，幼名黄粤生。", "sunxin"],
+    ["1949年", "从西南北上寻亲", "先在东北找到哥哥孙泱，随后到北京见周恩来、邓颖超，并与姐姐孙维世重聚。", "sunxin"],
+    ["1950年8月", "在西花厅与姐姐合影", "周恩来、邓颖超结婚二十五周年时，孙新世、孙维世与夫妇二人合影。", "sunxin"],
+    ["1957年", "与李宗昌成家", "两人在留苏期间相识。孙新世回国后曾在北京大学任教。", "sunxin"],
+    ["1976年", "与金山再婚", "李宗昌去世后，她与获释后的金山成家。", "sunxin"],
+    ["2006年", "在电视访谈中回忆家人", "讲到幼年离家、后来寻找兄姐，以及在西花厅的往来。", "sunxin"]
+  ],
+  ye: [
+    ["1935年", "参加北平学生运动", "据人物传记，就读北师大附中时参加一二九运动，抗战开始后赴延安。", "yeGroupLife"],
+    ["1943年前后", "与林彪结婚", "林利记得林彪在1943年寄信给孙维世提到已经结婚。", "linli"],
+    ["1960年", "任林彪办公室主任", "此前曾在东北野战军和教育系统工作。", "yeGroupLife"],
+    ["1966年", "参与查抄上海文艺人士住所", "特别法庭判决记有她与江青指使人搜查郑君里、赵丹等人的家。", "court"],
+    ["1969年4月", "进入中共中央政治局", "中共九届一中全会选举她为政治局委员。", "yeNinth"],
+    ["1971年9月", "在蒙古坠机身亡", "同机有林彪、林立果等人。", "yeCrash"]
+  ],
+  tang: [
+    ["1914年", "出生", "本名马骥良，后来以唐纳和马季良等名字发表作品。", "tangParis"],
+    ["1930年代", "在上海从事影评和戏剧", "参加电影、舞台和报刊活动，曾以罗平为笔名。", "tangParis"],
+    ["1936年4月", "与蓝苹在六和塔举行婚礼", "当时《申报》刊出三对电影界新人赴杭州举行婚礼的消息。", "shenbao"],
+    ["1937年", "与蓝苹的婚变公开见报", "两人此后分开，研究者据同期报道梳理过经过。", "jiang"],
+    ["1952年", "已在巴黎生活", "留有这一年与妻子陈润琼在巴黎的合影。", "tangParis"],
+    ["1978年12月", "以旅法华侨身份访北京", "留有同叶剑英等人在北京会面的照片。", "tangParis"],
+    ["1988年", "在巴黎去世", "当地华文报纸记者后来回忆过探访他的经过。", "tangLateParis"]
+  ],
+  zhangzuol: [
+    ["1875年", "生于奉天海城", "早年进入当地武装，后来获清廷收编。", "zhangZuolinLife"],
+    ["1916年", "掌握奉天军政", "出任奉天督军，势力逐步扩及东北。", "zhangZuolinLife"],
+    ["1927年6月", "在北京就任陆海军大元帅", "以安国军政府为政治中心。", "zhangZuolin1927"],
+    ["1928年6月", "皇姑屯事件中遇害", "乘火车回东北途中，在沈阳附近遭日军预埋炸药。", "zhangHuanggu"]
+  ],
+  jiangjg: [
+    ["1910年", "生于浙江奉化", "父亲蒋介石，母亲毛福梅。", "jiangJgLife"],
+    ["1925年", "赴苏联求学", "后来曾在矿区和乌拉尔地区工厂工作。", "jiangJgLife"],
+    ["1935年", "在苏联与芬娜结婚", "芬娜后来取中文姓名蒋方良。", "jiangJgLife"],
+    ["1937年", "与家人回国", "结束旅苏生活，此后到江西等地任职。", "jiangJgLife"],
+    ["1978年", "在台湾就任总统", "1984年连任，1987年解除台湾戒严。", "jiangJgLife"],
+    ["1988年", "去世", "去世时仍在任。", "jiangJgLife"]
+  ],
+  jiangfangl: [
+    ["1916年", "出生", "本名芬娜，早年成长于苏联。", "jiangFangLife"],
+    ["1935年", "与蒋经国在苏联结婚", "两人在乌拉尔地区工作时相识。", "jiangJgLife"],
+    ["1937年", "与蒋经国和家人赴中国", "后来使用中文名蒋方良。旅苏时期照片现由国史馆保存。", "jiangFangPhoto"],
+    ["2004年", "在台北去世", "晚年生活于台湾。", "jiangFangDeath"]
+  ],
+  xubeih: [
+    ["1895年", "生于江苏宜兴", "自幼随父亲学画。", "xuBeiLife"],
+    ["1917年", "与蒋碧薇赴日本", "曾在日本学习和接触当地的绘画作品。", "jiangBiMemo"],
+    ["1919年", "与蒋碧薇赴法国", "在巴黎学习西画，后来曾赴德国继续学习。", "xuBeiChronology"],
+    ["1928年", "在国立中央大学任教", "回国后从事美术创作和教学。", "xuBeiChronology"],
+    ["1945年", "与蒋碧薇分开", "双方长期共同生活，在分手时就子女和财产等事协商。", "jiangBiSep"],
+    ["1946年", "就任北平艺专校长", "主持学校教学和师资工作。", "xuBeiChronology"],
+    ["1953年", "在北京去世", "晚年任中央美术学院院长。", "xuBeiLife"]
+  ],
+  jiangbiw: [
+    ["1917年", "与徐悲鸿赴日本", "离开家乡后开始与徐悲鸿共同生活。", "zhangDaoBio"],
+    ["1919年", "与徐悲鸿赴法国", "两人在欧洲生活多年。", "jiangBiFudan"],
+    ["1938—1939年", "写诗文赠张道藩", "部分手迹和照片后来收入公开图录。", "jiangBiLetters"],
+    ["1945年", "与徐悲鸿分开", "双方就子女及财产安排的交涉见回忆和传记材料。", "jiangBiSep"],
+    ["1949年前后", "赴台湾", "继续与张道藩往来。", "jiangBiFudan"],
+    ["1960年代", "出版回忆录", "《我与悲鸿》《我与道藩》以她自己的视角记述这两段经历。", "jiangBiMemo"]
+  ],
+  zhangdaof: [
+    ["1897年", "生于贵州盘县", "本名张振宗，字卫之。", "zhangDaoLife"],
+    ["1921年", "在伦敦大学学习美术", "之后赴巴黎继续学习。", "zhangDaoLife"],
+    ["1926年", "从欧洲回国", "后来先后担任教育和文宣职务。", "zhangDaoLife"],
+    ["1930年代末", "与蒋碧薇保持通信和往来", "蒋碧薇此时写赠他的诗文留有手迹。", "jiangBiLetters"],
+    ["1952年", "就任台湾立法院院长", "迁台后也主持过文艺团体和刊物。", "zhangDaoLife"],
+    ["1968年", "去世", "其著述和戏剧作品有传存。", "zhangDaoLife"]
+  ]
+});
+
+const appointmentMilestones = {
+  lijish: [["1949年9月", "当选中央人民政府副主席", "参加中国人民政治协商会议第一届全体会议。", "foundingCcp"]],
+  zhanglan: [["1949年9月", "当选中央人民政府副主席", "以民盟领导人身份参加新政协。", "foundingCcp"]],
+  hexiangn: [["1949年9月", "当选中央人民政府委员", "参加中国人民政治协商会议第一届全体会议。", "foundingCcp"]],
+  liisc: [
+    ["1921年7月", "寓所用作中共一大会场", "大会部分会议在李书城和李汉俊兄弟的上海住宅举行。", "firstCongress"],
+    ["1949年10月", "任中央人民政府农业部部长", "进入中央人民政府政务院工作。", "foundingCcp"]
+  ]
+};
+function addAppointment(id, event) {
+  (appointmentMilestones[id] ??= []).push(event);
+}
+for (const [id, , role, copy] of congressDelegates) {
+  addAppointment(id, ["1921年7月", "出席中共一大", role + "。" + copy, "firstCongressNames"]);
+}
+for (const [id, , role, copy] of eighthNewPeople) {
+  const source = "eighthPolitburo";
+  if (id === "chenbd") {
+    addAppointment(id, ["1956年", "当选政治局候补委员", copy, source]);
+    addAppointment(id, ["1966年", "成为政治局委员", "在文革初期任中央文革小组组长。", source]);
+  } else {
+    addAppointment(id, [role.slice(0, 5), role.slice(5), copy, source]);
+  }
+}
+for (const [id, , copy] of firstGenerals) {
+  addAppointment(id, ["1955年9月", "获授大将军衔", copy, "martialGeneral"]);
+}
+for (const id of ["chenyi", "liubc", "xuxq", "nierz"]) {
+  addAppointment(id, ["1955年9月", "获授元帅军衔", "在解放军第一次授衔中获授元帅军衔。", "martialMarshal"]);
+}
+
+Object.assign(people, {
+  yefenghua: ["冯华", "医务工作者", "1924年初与叶剑英结婚，育有叶选平、叶楚梅。", ["yeFamilyChinaNews"]],
+  yewubo: ["吴博", "叶向真的母亲", "抗战期间与叶剑英结婚，1941年生下叶向真。", ["yeFamilyChinaNews"]],
+  yelg: ["李刚", "曾就读于华北军政大学", "1948年末与叶剑英结婚，育有叶选廉、叶文珊。", ["yeFamilyChinaNews"]]
+});
+Object.assign(overview.positions, {
+  yefenghua: [1470, 398], yewubo: [1500, 460], yelg: [1480, 530]
+});
+Object.assign(relations, {
+  yeFeng: ["yezhy", "yefenghua", "union", "曾为夫妻", "1924年起", "中新网的人物报道记载，两人在广州结婚，后来育有叶选平和叶楚梅。", ["yeFamilyChinaNews"], 0],
+  yeWu: ["yezhy", "yewubo", "union", "曾为夫妻", "抗战期间", "中新网的人物报道记载，两人在抗战期间结婚，1941年女儿叶向真出生。", ["yeFamilyChinaNews"], 0],
+  yeLi: ["yezhy", "yelg", "union", "曾为夫妻", "1948年末起", "中新网的人物报道记载，李刚当时是华北军政大学学员。两人育有叶选廉和叶文珊。", ["yeFamilyChinaNews"], 0]
+});
+accounts.yezhy = [
+  ["「花帅」的叫法", "后来的通俗叙述把这个民间称呼与叶剑英的多段婚姻和私生活传闻联系起来。何时开始流传，还缺早期材料。", "yeNickname"],
+  ["罗宇回忆中的「小护士」", "罗宇写道，叶剑英在广州任市长时娶过一位护士。他还说，1956年在北戴河，这位被称为「小夫人」的女子因叶与其他护士有染而试图投海，被警卫救回。回忆录没有给出她的姓名，也没有交代他如何得知这件事，目前缺少独立材料印证。", "yeLuoYu"]
+];
+lifeMilestones.hushi.push(["1923年夏秋", "杭州烟霞洞", "在杭州养病时与曹诚英相恋。日记记下两人读书和赏桂，也记下离山之际的留恋。", "huDiaryCao"]);
+lifeMilestones.caocy = [
+  ["1917年", "在胡适婚礼上做伴娘", "她和胡适两家原有姻亲关系。", "huCaoKinship"],
+  ["1923年夏秋", "烟霞洞之恋", "在杭州读书期间与胡适相恋，离开烟霞洞后仍有书信往来。", "huDiaryCao"],
+  ["1934年", "赴康奈尔大学学习", "攻读农作物细胞遗传学，后来在复旦大学和沈阳农学院等校任教。", "caoAgronomy"]
+];
+
+const personAliases = {
+  hushi: ["胡適", "胡适之", "胡適之"],
+  caocy: ["曹誠英", "曹佩声", "曹珮聲", "曹佩聲", "曹珮声", "丽娟", "麗娟", "表妹", "烟霞洞", "煙霞洞"],
+  yezhy: ["葉劍英", "叶帅", "葉帥", "花帅", "花帥", "小护士", "小護士", "小夫人", "北戴河"],
+  sun: ["孫維世"]
+};
+
+function relationshipSearchEntries() {
+  return Object.keys(overview.positions).map(id => {
+    const [name, role] = people[id];
+    return [id, name, role, personAliases[id] || []];
+  });
+}
+
+// End of map data. The blog build reads the search entries above.
+const workspace = document.getElementById("workspace");
+const viewport = document.getElementById("viewport");
+const diagram = document.getElementById("diagram");
+const canvas = document.getElementById("lines");
+const ctx = canvas.getContext("2d");
+const markerLayer = document.getElementById("markers");
+const inspector = document.getElementById("inspector");
+const detail = document.getElementById("detail");
+const reset = document.getElementById("reset");
+const lifeTimeline = document.getElementById("life-timeline");
+const lifeHeading = document.getElementById("life-heading");
+const lifeEvents = document.getElementById("life-events");
+const searchForm = document.getElementById("map-search");
+const searchQuery = document.getElementById("person-query");
+const searchResults = document.getElementById("person-results");
+const searchStatus = document.getElementById("person-search-status");
+const searchEntries = relationshipSearchEntries();
+const name = id => people[id][0];
+
+// Target lengths are visual weights. They do not measure a person's private feelings.
+const relationshipSprings = {
+  union: [116, .19],
+  family: [145, .15],
+  pursuit: [181, .105],
+  conflict: [285, .043],
+  work: [320, .034],
+  disputed: [365, .019]
+};
+
+function calculateLayout(anchors, links) {
+  const points = Object.entries(anchors).map(([id, [x, y]]) => ({
+    id, x, y, anchorX: x, anchorY: y, pushX: 0, pushY: 0
+  }));
+  const byId = new Map(points.map(point => [point.id, point]));
+  const pairSprings = new Map();
+  for (const key of links) {
+    const [from, to, kind] = relations[key];
+    const pair = from < to ? from + "/" + to : to + "/" + from;
+    const [length, strength] = relationshipSprings[kind];
+    if ((pairSprings.get(pair)?.strength || 0) >= strength) continue;
+    pairSprings.set(pair, { from: byId.get(from), to: byId.get(to), length, strength });
+  }
+
+  const repulsionRadius = 175;
+  for (let iteration = 0; iteration < 180; iteration++) {
+    for (const point of points) {
+      point.pushX = (point.anchorX - point.x) * .011;
+      point.pushY = (point.anchorY - point.y) * .011;
+    }
+    for (const { from, to, length, strength } of pairSprings.values()) {
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const distance = Math.max(1, Math.hypot(dx, dy));
+      const force = clamp((distance - length) * strength, -13, 18) / distance;
+      from.pushX += dx * force;
+      from.pushY += dy * force;
+      to.pushX -= dx * force;
+      to.pushY -= dy * force;
+    }
+
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i];
+      for (let j = i + 1; j < points.length; j++) {
+        const b = points[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared >= repulsionRadius * repulsionRadius) continue;
+        const distance = Math.max(1, Math.sqrt(distanceSquared));
+        const force = (repulsionRadius - distance) * .068 / distance;
+        a.pushX -= dx * force;
+        a.pushY -= dy * force;
+        b.pushX += dx * force;
+        b.pushY += dy * force;
+      }
+    }
+
+    const step = .55 - .31 * iteration / 180;
+    for (const point of points) {
+      point.x += clamp(point.pushX, -24, 24) * step;
+      point.y += clamp(point.pushY, -24, 24) * step;
+    }
+    separateCards(points);
+  }
+
+  // Leave comfortable room around the outer cards after translating the result to canvas coordinates.
+  const left = Math.min(...points.map(point => point.x));
+  const top = Math.min(...points.map(point => point.y));
+  const positions = Object.fromEntries(points.map(({ id, x, y }) => [id, [x - left + 69, y - top + 41]]));
+  const width = Math.ceil(Math.max(...Object.values(positions).map(([x]) => x)) + 69);
+  const height = Math.ceil(Math.max(...Object.values(positions).map(([, y]) => y)) + 41);
+  return { positions, links, width, height };
+}
+
+function separateCards(points) {
+  const width = 104;
+  const height = 63;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i];
+    for (let j = i + 1; j < points.length; j++) {
+      const b = points[j];
+      const dx = b.x - a.x;
+      const ox = width - Math.abs(dx);
+      if (ox <= 0) continue;
+      const dy = b.y - a.y;
+      const oy = height - Math.abs(dy);
+      if (oy <= 0) continue;
+      if (ox < oy * 1.4) {
+        const shift = Math.sign(dx || 1) * ox / 2;
+        a.x -= shift;
+        b.x += shift;
+      } else {
+        const shift = Math.sign(dy || 1) * oy / 2;
+        a.y -= shift;
+        b.y += shift;
+      }
+    }
+  }
+}
+
+const anchors = Object.fromEntries(Object.entries(overview.positions).map(([id, [x, y]]) => [
+  id, [x / overview.width * 2690, y]
+]));
+// Explicitly reviewed direct ties. A shared event or title is not enough to draw a line.
+const directTies = new Set([
+  "jiangCui", "sunLinli", "gaoXue", "yangWang", "fangMaoSov",
+  "maoWangSwim", "yeWangClass", "shuiHeMeet", "pengXueIntroduced",
+  "zhuXuFunds", "linJinFriend", "linXuLiterary", "liangXuWitness",
+  "zhangYangXiAn", "zhouZhangXiAn",
+  "linLiangDads", "huWeiFriend", "jiangLiVoice"
+]);
+const excludedLines = new Set([
+  "chenMaoXinjiang", "maoZhouLushan", "linBingRoom", "yeXue", "jiangKang"
+]);
+relations.pengHuangLushan[3] = "支持彭德怀意见后受批判";
+const drawnRelations = new Set(Object.keys(relations).filter(key =>
+  relations[key][2] === "work" ? directTies.has(key) : !excludedLines.has(key)
+));
+const graph = calculateLayout(anchors, [...drawnRelations]);
+
+let state = { person: null, edge: null, savedCamera: null };
+let camera = { x: 0, y: 0, scale: 1 };
+const buttons = new Map();
+let geometry = [];
+let strokeScale = 1;
+
+const pointers = new Map();
+let suppressClick = false;
+let nativeScale = null;
+
+function node(tag, content, className) {
+  const element = document.createElement(tag);
+  if (content) element.textContent = content;
+  if (className) element.className = className;
+  if (tag === "button") element.type = "button";
+  return element;
+}
+
+function touchesPerson(key, person) {
+  const [from, to] = relations[key];
+  return person === from || person === to;
+}
+
+function otherEndpoint(key, person) {
+  const [from, to] = relations[key];
+  return person === from ? to : from;
+}
+
+function placeMarkers() {
+  diagram.style.width = graph.width + "px";
+  diagram.style.height = graph.height + "px";
+  const fragment = document.createDocumentFragment();
+  for (const [id, [x, y]] of Object.entries(graph.positions)) {
+    const button = makeMarker(id);
+    button.style.left = x + "px";
+    button.style.top = y + "px";
+    fragment.append(button);
+    buttons.set(id, button);
+  }
+  markerLayer.append(fragment);
+}
+
+function makeMarker(id) {
+  const button = node("button", "", "person");
+  button.dataset.id = id;
+  button.setAttribute("aria-label", name(id));
+  button.append(node("strong", name(id)), node("small", people[id][1]));
+  return button;
+}
+
+function updateSelection() {
+  const focused = !!state.person;
+  workspace.classList.toggle("is-focused", focused);
+  inspector.hidden = !focused;
+  const direct = focused ? graph.links.filter(key => touchesPerson(key, state.person)) : [];
+  const contextLabels = new Map();
+  for (const key of direct) {
+    const other = otherEndpoint(key, state.person);
+    if (!contextLabels.has(other)) contextLabels.set(other, new Set());
+    contextLabels.get(other).add(relations[key][3]);
+  }
+  for (const [id, button] of buttons) {
+    const selected = id === state.person;
+    const labels = contextLabels.get(id);
+    const related = !!labels;
+    const activePair = related && state.edge && touchesPerson(state.edge, id);
+    const first = labels?.values().next().value ?? people[id][1];
+    const caption = related && labels.size > 1 ? first + "等" : first;
+    button.querySelector("small").textContent = activePair ? relations[state.edge][3] : caption;
+    button.title = related ? name(id) + "和" + name(state.person) + " · " + [...labels].join("、") : "";
+    button.classList.toggle("selected", selected);
+    button.classList.toggle("related", related);
+    button.classList.toggle("muted", focused && !selected && !related);
+    button.classList.toggle("on-edge", !!state.edge && touchesPerson(state.edge, id));
+    button.setAttribute("aria-pressed", String(selected));
+  }
+  canvas.style.cursor = "";
+  if (focused) renderDetail(direct);
+  else detail.replaceChildren();
+  renderLifeTimeline(state.edge ? otherEndpoint(state.edge, state.person) : state.person);
+  draw(direct);
+}
+
+function openMarker(id) {
+  const pair = state.person && state.person !== id
+    ? graph.links.filter(key => touchesPerson(key, state.person) && touchesPerson(key, id))
+    : [];
+  if (pair.length) {
+    showEdge(pair.includes(state.edge) ? state.edge : pair[0], true);
+  } else {
+    showPerson(id, "graph");
+  }
+}
+
+function showPerson(id, origin, edge = null) {
+  if (!buttons.has(id)) return;
+  if (origin === "detail" && (!state.edge || !relations[state.edge].slice(0, 2).includes(id))) return;
+  if (id !== state.person) {
+    cancelInputs();
+    const savedCamera = state.savedCamera || camera;
+    state = { person: id, edge, savedCamera };
+  } else {
+    state = { ...state, edge };
+  }
+  updateSelection();
+  const marker = buttons.get(id);
+  if (origin === "navigation" || origin === "search") centerMarker(id);
+  else revealMarker(marker);
+  if (origin !== "graph") focusDetails();
+  else marker.focus({ preventScroll: true });
+  if (origin !== "navigation") setAddress();
+}
+
+function showEdge(id, focusCard = false) {
+  if (!state.person || !drawnRelations.has(id) || !touchesPerson(id, state.person)) return;
+  state = { ...state, edge: id };
+  updateSelection();
+  setAddress();
+  if (focusCard) focusDetails();
+}
+
+function closeFocus(updateAddress = true) {
+  if (!state.person) return;
+  cancelInputs();
+  const { savedCamera } = state;
+  state = { person: null, edge: null, savedCamera: null };
+  updateSelection();
+  setCamera(savedCamera);
+  if (updateAddress) setAddress();
+  viewport.focus({ preventScroll: true });
+}
+
+function setAddress() {
+  const url = new URL(location.href);
+  const fragment = new URLSearchParams();
+  if (state.edge) fragment.set("relation", state.edge);
+  if (state.person && (!state.edge || state.person !== relations[state.edge][0])) {
+    fragment.set("person", state.person);
+  }
+  url.hash = fragment.toString();
+  if (url.href !== location.href) history.pushState(null, "", url);
+}
+
+function openAddress() {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const edge = fragment.get("relation");
+  const person = fragment.get("person");
+  if (drawnRelations.has(edge)) {
+    showPerson(touchesPerson(edge, person) ? person : relations[edge][0], "navigation", edge);
+  } else if (buttons.has(person)) {
+    showPerson(person, "navigation");
+  } else {
+    closeFocus(false);
+  }
+}
+
+function focusDetails() {
+  detail.querySelector("h2")?.focus({ preventScroll: true });
+}
+
+function overviewCamera() {
+  const width = viewport.clientWidth;
+  const scale = Math.min(.94, Math.max(.66, width / graph.width));
+  const anchorX = graph.positions[overview.initial][0];
+  return { x: Math.min(20, width * .44 - anchorX * scale), y: 16, scale };
+}
+
+function fitCamera() {
+  const width = viewport.clientWidth;
+  const height = viewport.clientHeight;
+  const scale = Math.max(.08, Math.min(1, (width - 28) / graph.width, (height - 28) / graph.height));
+  return { x: (width - graph.width * scale) / 2, y: (height - graph.height * scale) / 2, scale };
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function setCamera({ x, y, scale }) {
+  const marginX = Math.min(96, viewport.clientWidth / 4, graph.width * scale / 2);
+  const marginY = Math.min(96, viewport.clientHeight / 4, graph.height * scale / 2);
+  camera = {
+    x: clamp(x, marginX - graph.width * scale, viewport.clientWidth - marginX),
+    y: clamp(y, marginY - graph.height * scale, viewport.clientHeight - marginY),
+    scale
+  };
+  diagram.style.transform = `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})`;
+}
+
+function moveCamera(from, to, multiplier = 1) {
+  const scale = clamp(camera.scale * multiplier, .08, 3.5);
+  const ratio = scale / camera.scale;
+  setCamera({ x: to.x - (from.x - camera.x) * ratio, y: to.y - (from.y - camera.y) * ratio, scale });
+}
+
+function panBy(dx, dy) {
+  setCamera({ ...camera, x: camera.x + dx, y: camera.y + dy });
+}
+
+function localPoint(event) {
+  const rect = viewport.getBoundingClientRect();
+  return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+}
+
+function distance(a, b) {
+  return Math.hypot(b.x - a.x, b.y - a.y);
+}
+
+function midpoint(a, b) {
+  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function beginPointer(event) {
+  if (event.button !== 0 || pointers.size === 2 || pointers.has(event.pointerId)) return;
+  if (pointers.size === 0 && nativeScale === null) suppressClick = false;
+  const start = localPoint(event);
+  pointers.set(event.pointerId, { start, last: start });
+  if (pointers.size === 2) {
+    nativeScale = null;
+    suppressClick = true;
+    viewport.classList.add("dragging");
+  }
+}
+
+function movePointer(event) {
+  const pointer = pointers.get(event.pointerId);
+  if (!pointer) return;
+  const now = localPoint(event);
+  if (pointers.size === 2) {
+    const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)[1].last;
+    moveCamera(midpoint(pointer.last, other), midpoint(now, other),
+      distance(now, other) / Math.max(1, distance(pointer.last, other)));
+  } else if (nativeScale === null && (suppressClick || distance(now, pointer.start) >= 5)) {
+    const previous = suppressClick ? pointer.last : pointer.start;
+    suppressClick = true;
+    viewport.classList.add("dragging");
+    panBy(now.x - previous.x, now.y - previous.y);
+  }
+  pointer.last = now;
+}
+
+function endPointer(event) {
+  if (!pointers.delete(event.pointerId)) return;
+  if (event.type === "pointercancel") suppressClick = true;
+  if (!pointers.size) viewport.classList.remove("dragging");
+}
+
+function cancelInputs() {
+  if (pointers.size || nativeScale !== null) suppressClick = true;
+  pointers.clear();
+  nativeScale = null;
+  viewport.classList.remove("dragging");
+}
+
+function renderSources(keys) {
+  const list = node("ul", "", "sources");
+  for (const key of keys) {
+    const [title, url] = sources[key];
+    const row = node("li");
+    const link = node("a", title);
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    row.append(link);
+    list.append(row);
+  }
+  detail.append(node("h3", "出处"), list);
+}
+
+function renderAccounts(id) {
+  const readings = accounts[id];
+  if (!readings) return;
+  const section = node("section", "", "accounts");
+  section.append(node("h3", readings.length > 1 ? "不同材料怎么说" : "材料摘记"));
+  for (const [speaker, text, source] of readings) {
+    const item = node("div", "", "account");
+    const link = node("a", "看这份材料 ↗");
+    link.href = sources[source][1];
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    item.append(node("h4", speaker), node("p", text), link);
+    section.append(item);
+  }
+  detail.append(section);
+}
+
+function milestoneOrder([date, , , , orderYear]) {
+  const year = Number(date.match(/(?:18|19|20)\d{2}/)?.[0] ?? orderYear ?? 9999);
+  const month = Number(date.match(/(\d{1,2})月/)?.[1] ?? 0);
+  return year * 100 + month;
+}
+
+function milestonesFor(id) {
+  const curated = lifeMilestones[id];
+  const appointments = appointmentMilestones[id] || [];
+  const recorded = curated || graph.links.filter(key => touchesPerson(key, id)).map(key => {
+    const [, , type, title, date, copy, keys] = relations[key];
+    return [date, title + " · " + name(otherEndpoint(key, id)), copy, keys[0], type === "disputed"];
+  });
+  return [...appointments, ...recorded].sort((a, b) => milestoneOrder(a) - milestoneOrder(b));
+}
+
+function renderLifeTimeline(id) {
+  lifeTimeline.hidden = !id;
+  if (!id || lifeTimeline.dataset.person === id) return;
+  lifeTimeline.dataset.person = id;
+  lifeHeading.textContent = name(id) + "的生平";
+  const items = document.createDocumentFragment();
+  for (const [date, title, copy, source, disputed] of milestonesFor(id)) {
+    const row = node("li");
+    const [sourceTitle, url] = sources[source];
+    const reference = node("a", "出处 ↗");
+    reference.href = url;
+    reference.title = sourceTitle;
+    reference.setAttribute("aria-label", "出处 · " + sourceTitle);
+    reference.target = "_blank";
+    reference.rel = "noopener noreferrer";
+    row.append(node("span", date + (disputed ? " · 有争议" : ""), "life-date"),
+      node("h3", title), node("p", copy), reference);
+    items.append(row);
+  }
+  if (!items.childElementCount) {
+    const row = node("li");
+    row.append(node("p", "暂未收录可放入时间轴的事件。"));
+    items.append(row);
+  }
+  lifeEvents.replaceChildren(items);
+  lifeEvents.scrollTo(0, 0);
+}
+
+function renderDetail(visible) {
+  const id = state.edge || state.person;
+  const heading = document.getElementById("inspect-label");
+  detail.replaceChildren();
+  detail.scrollTop = 0;
+  if (state.edge) {
+    const [, , type, label, date, text, keys] = relations[id];
+    const title = node("h2", label);
+    title.tabIndex = -1;
+    const tag = node("span", categories[type].label + " · " + date, "tag");
+    tag.style.setProperty("--tag", categories[type].color);
+    const other = otherEndpoint(id, state.person);
+    const peopleLinks = node("div", "", "places");
+    for (const person of [state.person, other]) {
+      const button = node("button", name(person));
+      button.title = "查看" + name(person) + "的人物关系";
+      button.setAttribute("aria-label", button.title);
+      button.addEventListener("click", () => showPerson(person, "detail"));
+      peopleLinks.append(button);
+    }
+    heading.textContent = name(state.person) + "与" + name(other);
+    detail.append(title, tag, node("p", text), peopleLinks);
+    const alternatives = visible.filter(key => key !== id && touchesPerson(key, other));
+    appendRelationList("两人还有这些联系", alternatives, key => [relations[key][3], relations[key][4]]);
+    renderAccounts(id);
+    renderSources(keys);
+    return;
+  }
+  const [person, role, text, keys] = people[id];
+  heading.textContent = "人物";
+  const title = node("h2", person);
+  title.tabIndex = -1;
+  detail.append(title, node("span", role, "tag"), node("p", text));
+  renderAccounts(id);
+  let links = visible;
+  if (id === "jiang") {
+    const first = ["jiangPei", "jiangYu", "jiangTang", "jiangMin", "maoJiang", "jiangKang"];
+    links = [...first.filter(key => links.includes(key)), ...links.filter(key => !first.includes(key))];
+  }
+  appendRelationList("图中关联", links, key => [
+    name(otherEndpoint(key, id)), relations[key][3] + " · " + relations[key][4]
+  ]);
+  if (!links.length) detail.append(node("p", "图中尚未录入此人的关联。"));
+  renderSources(keys);
+}
+
+function appendRelationList(title, links, caption) {
+  if (!links.length) return;
+  const list = node("ul");
+  for (const key of links) {
+    const [primary, secondary] = caption(key);
+    const row = node("li");
+    const button = node("button", "", "related-button");
+    button.dataset.edge = key;
+    button.style.setProperty("--tag", categories[relations[key][2]].color);
+    const heading = node("span");
+    heading.append(node("b", primary), node("span", secondary, "relation"));
+    const arrow = node("span", "›", "chevron");
+    arrow.setAttribute("aria-hidden", "true");
+    button.append(heading, arrow);
+    button.addEventListener("click", () => showEdge(key, true));
+    row.append(button);
+    list.append(row);
+  }
+  detail.append(node("h3", title), list);
+}
+
+function endpoint(center, control) {
+  const dx = control.x - center.x;
+  const dy = control.y - center.y;
+  const ratio = 1 / Math.max(Math.abs(dx) / center.halfWidth, Math.abs(dy) / 24);
+  return { x: center.x + dx * ratio, y: center.y + dy * ratio };
+}
+
+function draw(direct) {
+  const width = diagram.clientWidth;
+  const height = diagram.clientHeight;
+  if (!width || !height) return;
+  strokeScale = Math.min(window.devicePixelRatio || 1, 2, 4096 / width, 4096 / height);
+  const surfaceWidth = Math.round(width * strokeScale);
+  const surfaceHeight = Math.round(height * strokeScale);
+  if (canvas.width !== surfaceWidth) canvas.width = surfaceWidth;
+  if (canvas.height !== surfaceHeight) canvas.height = surfaceHeight;
+  ctx.setTransform(strokeScale, 0, 0, strokeScale, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  geometry = [];
+  const { positions } = graph;
+  const edge = state.edge;
+  const highlighted = new Set(direct);
+  const ordered = state.person
+    ? [...graph.links.filter(key => !highlighted.has(key)), ...direct.filter(key => key !== edge), ...(edge ? [edge] : [])]
+    : graph.links;
+  for (const key of ordered) {
+    const [from, to, type, , , , , bend] = relations[key];
+    const [ax, ay] = positions[from];
+    const [bx, by] = positions[to];
+    const a = { x: ax, y: ay, halfWidth: buttons.get(from).offsetWidth / 2 };
+    const b = { x: bx, y: by, halfWidth: buttons.get(to).offsetWidth / 2 };
+    const distance = Math.hypot(b.x - a.x, b.y - a.y);
+    const curvature = clamp(bend, -distance / 2, distance / 2);
+    const shiftX = curvature * (a.y - b.y) / distance;
+    const shiftY = curvature * (b.x - a.x) / distance;
+    const control = { x: (a.x + b.x) / 2 + shiftX, y: (a.y + b.y) / 2 + shiftY };
+    const start = endpoint(a, control);
+    const end = endpoint(b, control);
+    const path = new Path2D();
+    path.moveTo(start.x, start.y);
+    path.quadraticCurveTo(control.x, control.y, end.x, end.y);
+    const selected = key === edge;
+    const { color, dash } = categories[type];
+    const directEdge = highlighted.has(key);
+    ctx.globalAlpha = selected ? 1 : directEdge ? .94 : state.person ? .21 : .53;
+    ctx.strokeStyle = state.person && !directEdge ? "#837f76" : color;
+    ctx.lineWidth = selected ? 3.5 : directEdge ? 2.35 : 1.55;
+    ctx.lineCap = "round";
+    ctx.setLineDash(dash);
+    ctx.stroke(path);
+    geometry.push({ key, path, direct: directEdge });
+  }
+  ctx.globalAlpha = 1;
+  ctx.setLineDash([]);
+}
+
+function edgeAt(event) {
+  const point = localPoint(event);
+  const x = (point.x - camera.x) * strokeScale / camera.scale;
+  const y = (point.y - camera.y) * strokeScale / camera.scale;
+  let nearest;
+  let nearestWidth = Math.min(32, 12 / camera.scale);
+  for (let index = geometry.length - 1; index >= 0; index--) {
+    const { key, path, direct } = geometry[index];
+    if (!direct) continue;
+    ctx.lineWidth = nearestWidth;
+    if (!ctx.isPointInStroke(path, x, y)) continue;
+    let lower = 0;
+    let upper = nearestWidth;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const middle = (lower + upper) / 2;
+      ctx.lineWidth = middle;
+      if (ctx.isPointInStroke(path, x, y)) upper = middle;
+      else lower = middle;
+    }
+    nearest = key;
+    nearestWidth = upper;
+  }
+  return nearest;
+}
+
+viewport.addEventListener("click", event => {
+  if (event.detail && (suppressClick || pointers.size > 0 || nativeScale !== null)) return;
+  const marker = event.target.closest(".person");
+  if (marker) {
+    openMarker(marker.dataset.id);
+  } else if (state.person) {
+    const edge = edgeAt(event);
+    if (edge) showEdge(edge);
+    else closeFocus();
+  }
+});
+
+viewport.addEventListener("pointerdown", beginPointer);
+window.addEventListener("pointermove", movePointer);
+window.addEventListener("pointerup", endPointer);
+window.addEventListener("pointercancel", endPointer);
+window.addEventListener("blur", cancelInputs);
+
+canvas.addEventListener("pointermove", event => {
+  canvas.style.cursor = state.person && !pointers.size && edgeAt(event) ? "pointer" : "";
+});
+
+viewport.addEventListener("wheel", event => {
+  event.preventDefault();
+  if (nativeScale !== null) return;
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? viewport.clientHeight : 1;
+  if (event.ctrlKey || event.metaKey) {
+    const point = localPoint(event);
+    moveCamera(point, point, Math.exp(-event.deltaY * unit * .008));
+  } else {
+    panBy(-event.deltaX * unit, -event.deltaY * unit);
+  }
+}, { passive: false });
+
+viewport.addEventListener("gesturestart", event => {
+  event.preventDefault();
+  if (pointers.size < 2) {
+    nativeScale = event.scale || 1;
+    suppressClick = true;
+  }
+}, { passive: false });
+viewport.addEventListener("gesturechange", event => {
+  event.preventDefault();
+  if (nativeScale === null || !event.scale) return;
+  const point = Number.isFinite(event.clientX)
+    ? localPoint(event)
+    : { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 };
+  moveCamera(point, point, event.scale / nativeScale);
+  nativeScale = event.scale;
+}, { passive: false });
+window.addEventListener("gestureend", event => {
+  if (nativeScale === null) return;
+  event.preventDefault();
+  nativeScale = null;
+}, { passive: false });
+
+function revealMarker(marker) {
+  const target = marker.getBoundingClientRect();
+  const frame = viewport.getBoundingClientRect();
+  const dx = target.left < frame.left + 6 ? frame.left + 6 - target.left
+    : target.right > frame.right - 6 ? frame.right - 6 - target.right : 0;
+  const dy = target.top < frame.top + 6 ? frame.top + 6 - target.top
+    : target.bottom > frame.bottom - 6 ? frame.bottom - 6 - target.bottom : 0;
+  if (dx || dy) panBy(dx, dy);
+}
+
+function centerMarker(id) {
+  const [x, y] = graph.positions[id];
+  const scale = Math.max(camera.scale, 1);
+  setCamera({ x: viewport.clientWidth / 2 - x * scale, y: viewport.clientHeight / 2 - y * scale, scale });
+}
+
+viewport.addEventListener("focusin", event => {
+  const marker = event.target.closest(".person");
+  if (marker?.matches(":focus-visible")) revealMarker(marker);
+});
+
+function renderPersonResults() {
+  const query = searchQuery.value.trim().toLowerCase();
+  const matches = query ? searchEntries.filter(([id, name, , aliases]) =>
+    [name, ...aliases, id].some(term => term.toLowerCase().includes(query))) : [];
+  matches.sort((a, b) => Number(b[1] === query) - Number(a[1] === query));
+  searchResults.replaceChildren();
+  for (const [id, name, role] of matches) {
+    const row = node("li");
+    const button = node("button");
+    button.dataset.person = id;
+    button.append(node("strong", name), node("small", role));
+    row.append(button);
+    searchResults.append(row);
+  }
+  if (query && !matches.length) searchResults.append(node("li", "找不到匹配的人物", "no-results"));
+  searchResults.hidden = !query;
+  searchStatus.textContent = query ? `找到 ${matches.length} 位人物` : "";
+}
+
+function selectSearchResult(button) {
+  if (!button) return;
+  searchQuery.value = "";
+  renderPersonResults();
+  showPerson(button.dataset.person, "search");
+}
+
+searchQuery.addEventListener("input", event => { if (!event.isComposing) renderPersonResults(); });
+searchQuery.addEventListener("compositionend", renderPersonResults);
+searchForm.addEventListener("submit", event => {
+  event.preventDefault();
+  selectSearchResult(searchResults.querySelector("button"));
+});
+searchResults.addEventListener("click", event => selectSearchResult(event.target.closest("button")));
+reset.addEventListener("click", () => closeFocus());
+document.addEventListener("keydown", event => {
+  if (searchForm.contains(event.target)) {
+    if (event.key === "Escape" && !searchResults.hidden && !event.isComposing) {
+      searchQuery.value = "";
+      renderPersonResults();
+      searchQuery.focus();
+      event.preventDefault();
+    }
+    return;
+  }
+  if (event.key === "Escape" && state.person) {
+    closeFocus();
+    return;
+  }
+  if (event.metaKey || event.ctrlKey || event.altKey || inspector.contains(event.target)) return;
+  const pan = { ArrowLeft: [56, 0], ArrowRight: [-56, 0], ArrowUp: [0, 56], ArrowDown: [0, -56] }[event.key];
+  if (pan) {
+    event.preventDefault();
+    panBy(...pan);
+  } else if (["+", "=", "-", "0"].includes(event.key)) {
+    event.preventDefault();
+    if (event.key === "0") {
+      setCamera(fitCamera());
+    } else {
+      const center = { x: viewport.clientWidth / 2, y: viewport.clientHeight / 2 };
+      moveCamera(center, center, event.key === "-" ? 1 / 1.2 : 1.2);
+    }
+  }
+});
+
+new ResizeObserver(() => setCamera(camera)).observe(viewport);
+
+placeMarkers();
+setCamera(overviewCamera());
+updateSelection();
+searchForm.hidden = false;
+addEventListener("hashchange", openAddress);
+openAddress();
+</script>
+</body>
+</html>

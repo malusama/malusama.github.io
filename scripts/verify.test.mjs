@@ -47,14 +47,20 @@ test('internal links resolve with exact filename case; scripts are local and met
     assert.ok(!$.html().includes('malu.ome'),p);
     if($('meta[http-equiv=refresh]').length)continue;
     assert.equal($('main').length,1,p);
+    assert.ok($('meta[name=description]').attr('content'),p);
+    assert.ok($('link[rel=canonical]').attr('href').startsWith('https://malu.moe/'),p);
+    if(p==='tools/early-ccp-relationship-map/index.html'){
+      const digest=createHash('sha256').update($('script:not([src])').text()).digest('base64');
+      assert.equal($('script').length,1,p);
+      assert.ok($('meta[http-equiv="Content-Security-Policy"]').attr('content').includes(`script-src 'sha256-${digest}'`),p);
+      continue;
+    }
     assert.equal($('.skip-link').attr('href'),'#main',p);
     $('.toc a, .article-post a.anchor').each((_,a)=>{
       const href=$(a).attr('href');assert.ok(href.startsWith('#'),p+': '+href);
       assert.ok($('[id]').toArray().some(e=>$(e).attr('id')===decodeURIComponent(href.slice(1))),p+': '+href);
     });
     assert.equal($('link[data-blog]').length,1,p);
-    assert.ok($('meta[name=description]').attr('content'),p);
-    assert.ok($('link[rel=canonical]').attr('href').startsWith('https://malu.moe/'),p);
     assert.equal($('script[src^="/ts/"]').length,0,p);
     assert.equal($('script[src^="http"]').length,0,p);
     assert.equal($('script:not([src]):not([type="application/ld+json"])').length,0,p);
@@ -71,6 +77,12 @@ test('search index contains every article once, with usable dates and canonical 
   assert.equal(new Set(data.map(p=>p.permalink)).size,data.length);
   for(const p of data){assert.match(p.date,/^\d{4}-\d{2}-\d{2}$/);assert.ok(existing.has(decodeURI(p.permalink).slice(1)+'index.html'));assert.ok(p.minutes>=1);}
   const chongqing=data.find(p=>p.title.includes('重庆'));assert.ok(chongqing.minutes>1);
+  const map=data.find(p=>p.permalink==='/post/early-ccp-relationship-map/');
+  const people=new Map(map.people.map(([id,name,role,aliases])=>[id,{name,role,aliases}]));
+  assert.equal(people.size,map.people.length);
+  assert.ok(people.size>300);
+  assert.equal(people.get('hushi').name,'胡适');
+  assert.ok(people.get('yezhy').aliases.includes('小护士'));
 });
 test('repeat build is byte-for-byte stable',async()=>{
   const selected=paths.filter(p=>/\.(html|xml|json)$/.test(p));
