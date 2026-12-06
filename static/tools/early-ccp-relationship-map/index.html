@@ -27,8 +27,7 @@
   .workspace.is-focused {
     grid-template: "toolbar toolbar" auto "canvas details" minmax(0, 1fr) "timeline timeline" auto / minmax(0, 1fr) clamp(275px, 26vw, 370px);
   }
-  .map-toolbar { grid-area: toolbar; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(8px, env(safe-area-inset-top)) 14px 8px; background: var(--sheet); border-bottom: 1px solid var(--rule); z-index: 4; }
-  .map-toolbar > a { white-space: nowrap; }
+  .map-toolbar { grid-area: toolbar; display: flex; align-items: center; padding: max(8px, env(safe-area-inset-top)) 14px 8px; background: var(--sheet); border-bottom: 1px solid var(--rule); z-index: 4; }
   .map-search { position: relative; width: min(100%, 22rem); min-width: 0; }
   .map-search input { width: 100%; min-height: 40px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 5px; background: #fffdf7; color: var(--ink); font: 16px var(--sans); }
   .map-search input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -119,7 +118,6 @@
   <h1 class="visually-hidden" id="page-title">民国至新中国早期人物关系图</h1>
   <p class="visually-hidden" id="canvas-help">拖动或双指滑动平移。捏合或按加减号缩放，按零查看全图。选择人物会高亮直接相连的人物和连线。再点高亮的人物会打开两人之间的关系。按 Escape 清除选择。</p>
   <div class="map-toolbar">
-    <a href="https://malu.moe/post/early-ccp-relationship-map/">← 图谱文章</a>
     <form class="map-search" id="map-search" role="search" hidden>
       <label for="person-query" class="visually-hidden">搜索图中人物</label>
       <input id="person-query" type="search" maxlength="80" placeholder="搜索姓名或别称…" autocomplete="off" aria-controls="person-results">
@@ -1705,6 +1703,8 @@ for (const [, left, top, columns, ids] of expandedRegions) {
     overview.positions[id] = [left + (index % columns) * 102, top + 45 + Math.floor(index / columns) * 77];
   }
 }
+// Huang Zongying shares the Shanghai film cluster with Zhao Dan.
+overview.positions.huangzy = [147, 475];
 Object.assign(sources, {
   jiangYingCcom: ["中央音乐学院《缅怀蒋英先生》，含蒋英关于钱家的口述", "https://zhuanti.ccom.edu.cn/hnjyls/info/1004/1010.htm"],
   jiangYingFarewell: ["中央音乐学院：蒋英告别仪式的报道及李双江到场照片", "https://zhuanti.ccom.edu.cn/hnjyls/info/1003/1014.htm"],

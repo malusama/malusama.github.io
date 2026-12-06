@@ -6,7 +6,6 @@ import { load } from 'cheerio';
 
 const root = process.cwd();
 const mapPage = 'tools/early-ccp-relationship-map/index.html';
-const mapPost = '/post/early-ccp-relationship-map/';
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const correct = s => s.replaceAll('https://malu.ome', 'https://malu.moe').replaceAll('http://malu.ome', 'https://malu.moe');
 async function walk(dir) {
@@ -67,14 +66,12 @@ for (const [path, $] of pages) {
   posts.set(url, { title, date, permalink: encodeURI(url), tags, categories, contents: content, summary, minutes, image });
 }
 const map = pages.get(mapPage);
+let mapPeople = [];
 if (map) {
   const script = map('script').text();
   const split = script.indexOf('// End of map data.');
   if (split < 0) throw new Error('The relationship map is missing its data boundary');
-  const article = posts.get(mapPost);
-  if (article) {
-    article.people = runInNewContext(`${script.slice(0, split)}\nrelationshipSearchEntries()`, {}, { timeout: 1000 });
-  }
+  mapPeople = runInNewContext(`${script.slice(0, split)}\nrelationshipSearchEntries()`, {}, { timeout: 1000 });
   const scriptHash = createHash('sha256').update(script).digest('base64');
   map('head').prepend(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">`);
   await writeFile(mapPage, map.html().trim() + '\n');
@@ -197,7 +194,7 @@ for (const [path, $] of pages) {
       sorted.forEach(p => p.categories.forEach(c => categories.set(c,(categories.get(c)||0)+1)));
       $('#search-query').after(`<div class="filter-container" aria-label="按分类筛选">${[...categories].map(([c,n])=>`<button class="filter-item" type="button" data-value="${esc(c)}" data-type="categories" aria-pressed="false">${esc(c)}<span>${n}</span></button>`).join('')}<button class="clear-search" type="button" hidden>清除筛选</button></div><p id="search-status" role="status" aria-live="polite"></p>`);
       $('#search-status').slice(1).remove();
-      $('#search-results').attr('hidden', '').removeAttr('style');
+      $('#search-results').attr({ hidden: '', 'data-people': JSON.stringify(mapPeople) }).removeAttr('style');
     }
     if (path === '404.html') $('main').html('<p class="eyebrow">404 / 迷路了</p><h1>这一页不在这里。</h1><p>可以回到首页，或者在归档里找找。</p><p><a href="/">回到首页 →</a>　<a href="/articles/">文章归档 →</a></p>');
     $('h1').each((_, el) => { const t=$(el).text().trim(); if(['Tags','Categories','Posts'].includes(t)) $(el).text({Tags:'标签',Categories:'分类',Posts:'文章'}[t]); });

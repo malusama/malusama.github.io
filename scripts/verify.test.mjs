@@ -77,12 +77,18 @@ test('search index contains every article once, with usable dates and canonical 
   assert.equal(new Set(data.map(p=>p.permalink)).size,data.length);
   for(const p of data){assert.match(p.date,/^\d{4}-\d{2}-\d{2}$/);assert.ok(existing.has(decodeURI(p.permalink).slice(1)+'index.html'));assert.ok(p.minutes>=1);}
   const chongqing=data.find(p=>p.title.includes('重庆'));assert.ok(chongqing.minutes>1);
-  const map=data.find(p=>p.permalink==='/post/early-ccp-relationship-map/');
-  const people=new Map(map.people.map(([id,name,role,aliases])=>[id,{name,role,aliases}]));
-  assert.equal(people.size,map.people.length);
+});
+test('the standalone relationship map remains searchable without a published article',()=>{
+  const archive=html.get('articles/index.html');
+  const entries=JSON.parse(archive('#search-results').attr('data-people'));
+  const people=new Map(entries.map(([id,name,role,aliases])=>[id,{name,role,aliases}]));
+  assert.equal(people.size,entries.length);
   assert.ok(people.size>300);
   assert.equal(people.get('hushi').name,'胡适');
   assert.ok(people.get('yezhy').aliases.includes('小护士'));
+  const previousPost=html.get('post/early-ccp-relationship-map/index.html');
+  assert.equal(previousPost('.article-post').length,0);
+  assert.equal(previousPost('meta[http-equiv="refresh"]').attr('content'),'0; url=/tools/early-ccp-relationship-map/');
 });
 test('repeat build is byte-for-byte stable',async()=>{
   const selected=paths.filter(p=>/\.(html|xml|json)$/.test(p));
