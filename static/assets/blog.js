@@ -10,24 +10,26 @@ export function safePostPath(value) {
     return url.pathname;
   } catch { return null; }
 }
-function resultCard(post) {
-  const path = safePostPath(post.permalink);
-  if (!path) return null;
+const personPath = '/tools/early-ccp-relationship-map/#person=';
+
+function resultCard(path, title, summary, label, date) {
   const wrapper = document.createElement('div'); wrapper.className = 'post';
   const a = document.createElement('a'); a.className = 'post-link'; a.href = path;
   const copy = document.createElement('div'); copy.className = 'post-copy';
   const detail = document.createElement('div'); detail.className = 'post-detail';
-  const time = document.createElement('time'); time.dateTime = post.date; time.textContent = post.date.replaceAll('-', '.');
-  const title = document.createElement('h3'); title.textContent = post.title;
-  const summary = document.createElement('p'); summary.className = 'post-summary'; summary.textContent = post.summary;
-  detail.append(time); copy.append(detail, title, summary); a.append(copy); wrapper.append(a);
+  const meta = document.createElement(date ? 'time' : 'span');
+  if (date) meta.dateTime = date;
+  meta.textContent = label;
+  const heading = document.createElement('h3'); heading.textContent = title;
+  const description = document.createElement('p'); description.className = 'post-summary'; description.textContent = summary;
+  detail.append(meta); copy.append(detail, heading, description); a.append(copy); wrapper.append(a);
   return wrapper;
 }
-async function search() {
+function search() {
   const input = $('#search-query'); if (!input) return;
   const results = $('#search-results'), list = $('#articles-list'), status = $('#search-status');
   const filters = all('.filter-item'), clear = $('.clear-search');
-  const selected = new Set(); let fuse, entries, loading = false, timer;
+  const selected = new Set(); let fuse, entries, people, loading = false;
   function render() {
     const query = input.value.trim().slice(0, 200);
     const active = query.length > 0 || selected.size > 0;
@@ -36,9 +38,19 @@ async function search() {
     if (!fuse) { status.textContent = loading ? '正在加载搜索…' : '搜索暂时不可用，可以继续浏览下方归档。'; return; }
     const matches = (query ? fuse.search(query).map(r => r.item) : entries)
       .filter(p => !selected.size || [...selected].some(c => p.categories.includes(c)));
+    const needle = query.toLowerCase();
+    const nodes = needle && !selected.size ? people.filter(([id, name, , aliases]) =>
+      [name, ...aliases, id].some(term => term.toLowerCase().includes(needle))) : [];
+    nodes.sort((a, b) => Number(b[1] === needle) - Number(a[1] === needle));
     list.hidden = true; results.hidden = false; results.replaceChildren();
-    for (const p of matches) { const card = resultCard(p); if (card) results.append(card); }
-    status.textContent = matches.length ? `找到 ${matches.length} 篇文章` : '没有找到匹配的文章，试试其他关键词或清除筛选。';
+    for (const [id, name, role] of nodes) {
+      results.append(resultCard(personPath + encodeURIComponent(id), name, role, '人物关系图'));
+    }
+    for (const p of matches) {
+      results.append(resultCard(safePostPath(p.permalink), p.title, p.summary, p.date.replaceAll('-', '.'), p.date));
+    }
+    const counts = [matches.length && `${matches.length} 篇文章`, nodes.length && `${nodes.length} 位人物`].filter(Boolean);
+    status.textContent = counts.length ? `找到 ${counts.join('、')}` : '没有匹配的结果，试试其他关键词或清除筛选。';
   }
   async function init() {
     if (fuse || loading) return;
@@ -47,17 +59,23 @@ async function search() {
       const [module, response] = await Promise.all([import('./vendor/fuse.mjs'), fetch('/index.json')]);
       if (!response.ok) throw new Error(`Index HTTP ${response.status}`);
       entries = (await response.json()).filter(p => safePostPath(p.permalink));
+      people = entries.flatMap(p => p.people || []);
       fuse = new module.default(entries, {threshold:.3,ignoreLocation:true,keys:[{name:'title',weight:3},'contents','tags','categories']});
-    } catch { status.textContent = '搜索暂时不可用，可以继续浏览下方归档。'; }
+    } catch { fuse = undefined; }
     finally { loading = false; render(); }
   }
-  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { render(); init(); }, 100); });
+  function refresh() {
+    if (fuse || loading) render();
+    else init();
+  }
+  input.addEventListener('input', event => { if (!event.isComposing) refresh(); });
+  input.addEventListener('compositionend', refresh);
   input.addEventListener('focus', init);
   for (const button of filters) button.addEventListener('click', () => {
     const value = button.dataset.value;
     selected.has(value) ? selected.delete(value) : selected.add(value);
     button.setAttribute('aria-pressed', String(selected.has(value)));
-    render(); init();
+    refresh();
   });
   clear.addEventListener('click', () => { selected.clear(); input.value = ''; filters.forEach(b=>b.setAttribute('aria-pressed','false')); render(); input.focus(); });
 }
