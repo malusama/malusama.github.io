@@ -2256,9 +2256,9 @@ people.dengxp[3].push("dengChronology");
 
 Object.assign(overview.positions, {
   huaguofeng: [742, 1210], huyaobang: [184, 1348], zhaoziyang: [334, 1368], jiangzemin: [510, 1382],
-  hujintao: [707, 1440], xijinping: [887, 1423], lipeng: [430, 1290], zhurongji: [608, 1326],
+  hujintao: [707, 1440], xijinping: [949, 1429], lipeng: [430, 1290], zhurongji: [608, 1326],
   wenjiabao: [771, 1358], likeqiang: [1008, 1325], liqiang: [1005, 1375],
-  xizhongxun: [884, 1331], pengliyuan: [1036, 1462], wangyeping: [503, 1465], liangboqi: [241, 1445]
+  xizhongxun: [982, 1401], pengliyuan: [1036, 1462], wangyeping: [503, 1465], liangboqi: [241, 1445]
 });
 Object.assign(relations, {
   maoHuaChair: ["mao", "huaguofeng", "succession", "接任中共中央主席", "1976年10月", "毛泽东去世后，华国锋出任中共中央主席和中共中央军委主席。他此前已在当年4月出任国务院总理。", ["huaChronology"], 0],
@@ -2279,7 +2279,7 @@ Object.assign(relations, {
   liLiPremier: ["likeqiang", "liqiang", "succession", "国务院总理交接", "2023年3月", "李克强卸任总理，李强经全国人大决定出任总理。", ["liKeqiangChronology", "liQiangAppointment"], 0],
   xiLiKeqiang: ["xijinping", "likeqiang", "work", "提名国务院总理", "2013年3月", "习近平以国家主席身份在十二届全国人大一次会议提名李克强为国务院总理人选，大会投票决定任命。", ["liKeqiangAppointment"], 0],
   xiLiQiang: ["xijinping", "liqiang", "work", "提名国务院总理", "2023年3月", "习近平以国家主席身份提名李强为国务院总理人选，经全国人大会议决定后签署任命令。", ["liQiangAppointment"], 0],
-  xiFather: ["xizhongxun", "xijinping", "family", "父子", "1953年起", "习仲勋是习近平的父亲，两人关系见公开的家庭资料和照片。", ["xiFamily", "xiZhongxunChronology"], 0],
+  xiFather: ["xizhongxun", "xijinping", "family", "父子", "1953年起", "习仲勋是习近平的父亲。1978年习近平暑期在广东参加社会实践时随父亲下乡；2001年又在习仲勋寿辰时致信父亲。", ["xiFamily", "xiFamilyAlbum", "xiBirthdayLetter"], 0],
   xiPeng: ["xijinping", "pengliyuan", "union", "夫妻", "1980年代起", "央广网的公开家庭报道记载两人的夫妻关系。", ["xiFamily"], 0],
   jiangWangMarriage: ["jiangzemin", "wangyeping", "union", "夫妻", "至2022年", "王冶坪是江泽民的妻子，2022年出席遗体送别。", ["jiangFarewell"], 0],
   zhaoLiang: ["zhaoziyang", "liangboqi", "union", "夫妻", "至2005年", "2019年，赵紫阳与梁伯琪的骨灰在北京昌平合葬。", ["zhaoLiangBurial"], 0]
@@ -2318,6 +2318,177 @@ Object.assign(lifeMilestones, {
   ]
 });
 
+Object.assign(sources, {
+  xiFamilyAlbum: ["人民网：《习仲勋画传》出版报道及父子下乡照片", "https://dangshi.people.com.cn/n/2014/1208/c85037-26164974.html"],
+  xiBirthdayLetter: ["《习仲勋传》所载习近平致父亲的寿辰信摘录", "https://dangshi.people.com.cn/n/2014/1210/c85037-26180835.html"],
+  qiMemoir: ["齐心：《忆仲勋》，含习仲勋祖辈和父母", "https://culture.people.com.cn/n/2013/1018/c87423-23245187.html"],
+  xiZhongxunParents: ["《习仲勋在延安》画册介绍，载习宗德与柴菜花姓名", "https://news.12371.cn/2013/10/13/PHOA1381630012463774.shtml"],
+  qiMarriageChronology: ["《习仲勋画传》：习仲勋、齐心在绥德举行婚礼", "https://www.ccdi.gov.cn/shudann/hdjlsd/201412/t20141212_41305.html"],
+  qiXiChildren: ["人民网：《习仲勋是如何教育子女的》，记两段婚姻的子女", "https://dangshi.people.com.cn/n/2015/1026/c85037-27741566.html"],
+  qiXiParents: ["《习仲勋画传》摘录：习近平和他的父母", "https://politics.people.com.cn/n1/2018/0220/c1001-29826529.html"],
+  xiAnFamilyPhoto: ["人民政协网：《习仲勋画传》所载齐桥桥、习安安等家属照片", "https://www.rmzxw.com.cn/c/2014-12-09/415933_9.shtml"],
+  xiQianpingParents: ["中直育英同学会：习乾平及其父母的公开资料", "https://www.crt.com.cn/news2007/news/YYTXHDEJ/1310312346596IF2A3E881C0IK48K38H.html"],
+  xiHaoMarriageSource: ["北方网：陕北往事中的习仲勋与郝明珠婚礼", "https://news.enorth.com.cn/system/2010/08/07/004914990.shtml"],
+  xiYuanpingMemoir: ["习远平：《父亲往事》", "https://dangshi.people.com.cn/n/2013/1011/c85037-23159004.html"],
+  xiBrookings: ["布鲁金斯学会：习近平资料，含婚姻及家人", "https://www.brookings.edu/wp-content/uploads/2018/03/china_20180318_xi_jinping_profile.pdf#page=2"],
+  keHuaBiography: ["国务院港澳办：柯华生平", "https://www.hmo.gov.cn/xwzx/zwyw/201901/t20190108_36071.html"],
+  xiZhongxunRehab: ["1980年中共中央关于为所谓「习仲勋反党集团」平反的通知", "https://speechfree.github.io/cultural-revolution-database/post/898/"],
+  xiGuangdongReform: ["共产党员网：广东申请特殊政策和试办经济特区的经过", "https://news.12371.cn/2016/01/21/ARTI1453365843623412.shtml"],
+  jiangFamilyHist: ["中共中央党史和文献研究院：江泽民早年及原生家庭", "https://www.dswxyjy.org.cn/n1/2026/0817/c462483-40780991.html"],
+  jiangShangqingAdoption: ["常州史志：江上青遇难后江泽民过继及称王者兰为母", "https://fzg.changzhou.gov.cn/html/fzg/2010/OHLDODAJ_0716/25252.html"],
+  jiangZehuiMemoir: ["《城市晚报》：江泽慧撰文纪念父亲江上青，回忆其家世", "https://news.sina.com.cn/o/2009-09-25/075316356389s.shtml"],
+  jiangChildren: ["《联合早报》：江绵恒、江绵康参加江泽民诞辰百年纪念大会", "https://www.zaobao.com.sg/news/china/story20260817-9530042"],
+  jiangMianhengUniversity: ["上海市政府：江绵恒卸任上海科技大学校长", "https://www.shanghai.gov.cn/gwk/search/content/ed16db4c5de747d79e73e4e38ff4ff3c"],
+  jiangZehuiScience: ["国际竹藤中心：江泽慧的木材科学与林学履历", "https://www.icbr.ac.cn/yjsjy/dsdw/mckxyjs/content_985"],
+  jiangGrandson: ["美国之音转述路透社专访报道：江泽民之孙江志成", "https://www.voachinese.com/a/china-jiangzemin-grandson-20140410/1890592.html"],
+  zhaoChildrenBiography: ["卢跃刚：《赵紫阳传》序章，参校的家属名单", "https://ipkmedia.com/279648/"],
+  zhaoDaughterInterview: ["王雁南：在赵紫阳、梁伯琪安葬现场谈父母", "https://www.voachinese.com/a/Zhao-Ziyang-Daughter-Interviewed-By-VOA-20191018/5129580.html"],
+  zhaoErjunInterview: ["赵二军访谈：父亲赵紫阳与家属安葬安排", "https://ipkmedia.com/295567/"],
+  zhaoWujunInterview: ["赵五军就父亲赵紫阳去世接受采访", "https://www.rfa.org/mandarin/yataibaodao/zhaowujun-20050127.html"],
+  zhaoFatherRecollection: ["高伐林：《赵紫阳子女的祭文展示了不一样的赵紫阳》，转述赵紫阳谈父亲", "https://blog.creaders.net/u/3843/202208/442979.html"]
+});
+
+Object.assign(people, {
+  qixin: ["齐心", "习仲勋的妻子、习近平的母亲", "抗战时期参加革命，1944年与习仲勋结婚。著有《忆仲勋》，回顾两人的共同经历、家庭生活和习仲勋蒙冤期间的情形。", ["qiMemoir", "qiXiParents"]],
+  haomingzhu: ["郝明珠", "习仲勋的前妻", "1930年代参加革命。习乾平的公开履历列习仲勋为父亲、郝明珠为母亲。", ["xiQianpingParents", "xiHaoMarriageSource"]],
+  xizongde: ["习宗德", "习仲勋的父亲", "习永盛之子，曾在陕西富平务农。齐心在回忆中记载他与妻子柴氏的家庭。", ["qiMemoir", "xiZhongxunParents"]],
+  chaicaihua: ["柴菜花", "习仲勋的母亲", "《习仲勋在延安》画册记载其姓名称谓，齐心的回忆也提到她与习宗德的家庭。", ["xiZhongxunParents", "qiMemoir"]],
+  xiyongsheng: ["习永盛", "习仲勋的祖父", "齐心回忆，习永盛一支由河南迁至陕西富平，后有子习宗德、习宗仁。", ["qiMemoir"]],
+  qiqiaoqiao: ["齐桥桥", "习近平的姐姐", "习仲勋与齐心的女儿。她曾在公开报道中回忆兄弟姐妹的童年。", ["qiXiChildren", "xiAnFamilyPhoto"]],
+  xianan: ["习安安", "习近平的姐姐", "习仲勋与齐心的女儿。家庭照片和齐心的忆述中均有相关记载。", ["qiXiChildren", "xiAnFamilyPhoto"]],
+  xiyuanping: ["习远平", "习近平的弟弟", "习仲勋与齐心之子，曾发表《父亲往事》，回忆习仲勋早年在陕甘边和后来推动广东改革的经历。", ["xiYuanpingMemoir", "qiXiParents"]],
+  xiheping: ["习和平", "习仲勋与郝明珠的女儿", "据人民网收录的家庭材料，习和平与习乾平、习富平是同父同母的姐弟。", ["qiXiChildren", "xiQianpingParents"]],
+  xiqianping: ["习乾平", "习仲勋与郝明珠的女儿", "中直育英同学会公开履历载有其家庭与求学经历。", ["xiQianpingParents", "qiXiChildren"]],
+  xizhengning: ["习正宁", "又名习富平", "习仲勋与郝明珠之子，和习近平是同父异母兄弟。", ["qiXiChildren", "xiQianpingParents"]],
+  ximingze: ["习明泽", "习近平与彭丽媛的女儿", "布鲁金斯学会公开资料记载了父母关系。", ["xiBrookings"]],
+  kelingling: ["柯玲玲", "习近平的前妻", "布鲁金斯学会的人物资料将柯玲玲列为习近平的前妻，并记她是外交官柯华的女儿。", ["xiBrookings"]],
+  kehua: ["柯华", "曾任中国驻英国大使", "曾任中国驻加纳、菲律宾和英国的大使。布鲁金斯学会的资料记载他是柯玲玲的父亲。", ["keHuaBiography", "xiBrookings"]],
+  liuzhidan: ["刘志丹", "陕甘边根据地领导人", "与谢子长、习仲勋等参与西北革命根据地的创建。1962年以刘志丹为题材的小说被指为反党，习仲勋因此受审查；中共中央后来为事件平反。", ["xiZhongxunChronology", "xiZhongxunRehab"]],
+  xiezichang: ["谢子长", "西北红军和根据地领导人", "与刘志丹、习仲勋等参与西北革命根据地的创建。", ["xiZhongxunChronology", "xiYuanpingMemoir"]],
+  jiangshaoyue: ["江绍岳", "又名江石溪，江泽民的祖父", "扬州文化界人士，江世俊、江上青的父亲。", ["jiangFamilyHist"]],
+  jiangshijun: ["江世俊", "江泽民的生父", "又名冠千，曾任电机工程师。其弟江上青遇难后，江世俊将江泽民过继给江上青一房。", ["jiangFamilyHist", "jiangShangqingAdoption"]],
+  wuyueqing: ["吴月卿", "江泽民的生母", "中共中央党史和文献研究院的资料记载，她与江世俊育有三子二女。", ["jiangFamilyHist"]],
+  jiangshangqing: ["江上青", "江泽民的叔父、嗣父", "谱名江世侯，曾任中共皖东北特委委员，1939年遇伏身亡。去世后，江泽民过继为其嗣子。", ["jiangFamilyHist", "jiangShangqingAdoption"]],
+  wangzhelan: ["王者兰", "江上青的妻子、江泽民的嗣母", "江上青牺牲后，江泽民过继到这一房，并改称王者兰为母亲。", ["jiangShangqingAdoption", "jiangZehuiMemoir"]],
+  jiangzeling: ["江泽玲", "江上青与王者兰的长女", "江泽慧回忆父亲的文章记下父母和姐姐江泽玲。", ["jiangZehuiMemoir"]],
+  jiangzehui: ["江泽慧", "木材科学与林学研究者", "江上青与王者兰的女儿。与江泽民原为堂兄妹，江泽民过继后也以兄妹相称。曾任中国林业科学研究院院长。", ["jiangZehuiMemoir", "jiangZehuiScience", "jiangChildren"]],
+  jiangmianheng: ["江绵恒", "江泽民的长子", "曾任上海科技大学校长。2026年出席江泽民诞辰百年纪念大会。", ["jiangMianhengUniversity", "jiangChildren"]],
+  jiangmiankang: ["江绵康", "江泽民的次子", "2026年与江绵恒等亲属一起出席江泽民诞辰百年纪念大会。", ["jiangChildren"]],
+  jiangzhicheng: ["江志成", "江泽民的孙子", "路透社曾报道他的家族关系和在投资行业的经历。", ["jiangGrandson"]],
+  jiangzejun: ["江泽君", "江泽民的哥哥", "党史和文献研究院发表的文章将他列为江世俊、吴月卿的长子。", ["jiangFamilyHist"]],
+  jiangzefen: ["江泽芬", "江泽民的姐姐", "党史和文献研究院发表的文章将她列入江世俊与吴月卿的子女。", ["jiangFamilyHist"]],
+  jiangzekuan: ["江泽宽", "江泽民的弟弟", "党史和文献研究院发表的文章将他列入江世俊与吴月卿的子女。", ["jiangFamilyHist"]],
+  jiangzelan: ["江泽兰", "江泽民的妹妹", "党史和文献研究院发表的文章将她列入江世俊与吴月卿的子女。", ["jiangFamilyHist"]],
+  zhaotingbin: ["赵廷宾", "赵紫阳的父亲", "高伐林在介绍赵家祭文和赵紫阳的口述往事时记载了这一亲属关系。", ["zhaoFatherRecollection"]],
+  zhaodajun: ["赵大军", "赵紫阳的儿子", "在赵紫阳子女对传记的参校名单和2019年家属报道中均有记载。", ["zhaoChildrenBiography", "zhaoLiangBurial"]],
+  zhaoerjun: ["赵二军", "赵紫阳的儿子", "曾公开受访，回忆父亲及家人安排赵紫阳与梁伯琪合葬的经过。", ["zhaoChildrenBiography", "zhaoErjunInterview"]],
+  zhaosijun: ["赵四军", "赵紫阳的儿子", "卢跃刚《赵紫阳传》序章在参校名单中列出赵四军为赵紫阳子女之一。", ["zhaoChildrenBiography"]],
+  zhaowujun: ["赵五军", "赵紫阳的儿子", "2005年父亲去世后曾代表家属接受采访。", ["zhaoChildrenBiography", "zhaoWujunInterview"]],
+  wangyannan: ["王雁南", "赵紫阳与梁伯琪的女儿", "2019年父母合葬时，她在墓前致纪念词并接受采访。", ["zhaoChildrenBiography", "zhaoDaughterInterview"]]
+});
+people.xizhongxun[2] = "1913年生于陕西富平，早年参与创建陕甘边革命根据地。曾任国务院副总理，1962年因《刘志丹》小说案受迫害，之后恢复工作并推动广东试办经济特区。习近平的父亲。";
+people.xizhongxun[3].push("qiMemoir", "xiZhongxunRehab", "xiGuangdongReform");
+
+Object.assign(overview.positions, {
+  xizongde: [1157, 1093], chaicaihua: [1263, 1093], xiyongsheng: [1157, 1017],
+  qixin: [1044, 1199], haomingzhu: [1156, 1194], qiqiaoqiao: [1114, 1280], xianan: [1242, 1290],
+  xiyuanping: [1107, 1353], xiheping: [1276, 1205], xiqianping: [1387, 1243], xizhengning: [1358, 1321],
+  ximingze: [1140, 1490], kelingling: [1247, 1485], kehua: [1360, 1485],
+  liuzhidan: [745, 1144], xiezichang: [847, 1082],
+  jiangshaoyue: [527, 1586], jiangshijun: [395, 1475], wuyueqing: [347, 1547], jiangshangqing: [540, 1515],
+  wangzhelan: [645, 1521], jiangzeling: [633, 1592], jiangzehui: [705, 1485],
+  jiangmianheng: [448, 1542], jiangmiankang: [495, 1616], jiangzhicheng: [413, 1657],
+  jiangzejun: [292, 1595], jiangzefen: [325, 1663], jiangzekuan: [506, 1692], jiangzelan: [599, 1675],
+  zhaotingbin: [92, 1366], zhaodajun: [60, 1290], zhaoerjun: [-40, 1370], zhaosijun: [-126, 1450],
+  zhaowujun: [-32, 1533], wangyannan: [105, 1513]
+});
+
+Object.assign(relations, {
+  xiZongdeFather: ["xizongde", "xizhongxun", "family", "父子", "1913年起", "习宗德是习仲勋的父亲，也是习近平的祖父。", ["xiZhongxunParents", "qiMemoir"], 0],
+  xiChaiMother: ["chaicaihua", "xizhongxun", "family", "母子", "1913年起", "柴菜花是习仲勋的母亲，也是习近平的祖母。", ["xiZhongxunParents", "qiMemoir"], 0],
+  xiYongshengZongde: ["xiyongsheng", "xizongde", "family", "父子", "清末", "齐心的家庭回忆记载习永盛为习宗德的父亲。", ["qiMemoir"], 0],
+  xiZhongxunQiMarriage: ["xizhongxun", "qixin", "union", "夫妻", "1944—2002年", "1944年4月，两人在陕北绥德举行婚礼。齐桥桥、习安安、习近平、习远平是两人的子女。", ["qiMarriageChronology", "qiMemoir", "qiXiChildren"], 0],
+  xiZhongxunHaoMarriage: ["xizhongxun", "haomingzhu", "union", "早年夫妻", "1930—1940年代", "郝明珠是习仲勋的前妻。两人的子女包括习和平、习乾平与习富平（习正宁）。", ["xiHaoMarriageSource", "xiQianpingParents", "qiXiChildren"], 0],
+  xiQiMother: ["qixin", "xijinping", "family", "母子", "1953年起", "齐心是习近平的母亲，她和习仲勋的家庭生活见当事人回忆及公开照片。", ["qiXiParents", "qiMemoir"], 0],
+  xiKeMarriage: ["xijinping", "kelingling", "union", "早年夫妻", "早年", "布鲁金斯学会的公开人物档案记载习近平曾与柯玲玲结婚，后离婚。", ["xiBrookings"], 0],
+  keHuaDaughter: ["kehua", "kelingling", "family", "父女", "家庭资料", "柯玲玲是前中国驻英国大使柯华的女儿。", ["xiBrookings", "keHuaBiography"], 0],
+  xiMingzeFather: ["xijinping", "ximingze", "family", "父女", "家庭资料", "公开人物资料记载习近平与彭丽媛育有一女习明泽。", ["xiBrookings"], 0],
+  pengMingzeMother: ["pengliyuan", "ximingze", "family", "母女", "家庭资料", "习明泽是彭丽媛和习近平的女儿。", ["xiBrookings"], 0],
+  xiLiuBase: ["xizhongxun", "liuzhidan", "work", "共同创建陕甘边根据地", "1930年代", "习仲勋与刘志丹等人一起参与陕甘边革命根据地的创建。多年后，围绕小说《刘志丹》的政治指控导致习仲勋被审查。", ["xiZhongxunChronology", "xiZhongxunRehab"], 0],
+  xiXieBase: ["xizhongxun", "xiezichang", "work", "西北革命根据地的早年共事", "1930年代", "习仲勋、谢子长、刘志丹参与了西北早期革命根据地的创建。", ["xiZhongxunChronology", "xiYuanpingMemoir"], 0],
+  xiDengGuangdong: ["xizhongxun", "dengxp", "work", "广东改革与经济特区", "1979年前后", "习仲勋主持广东工作时，代表广东向中央提出实行特殊政策和灵活措施，获得邓小平支持。中央随后批准广东试办经济特区。", ["xiGuangdongReform", "xiYuanpingMemoir"], 0],
+  xiYeGuangdong: ["xizhongxun", "yezhy", "work", "广东试办特区的早期支持", "1979年前后", "叶剑英听取广东方面的意见后，支持先行探索，并建议将方案向邓小平汇报。", ["xiGuangdongReform", "xiYuanpingMemoir"], 0],
+  xiKangNovel: ["kangsheng", "xizhongxun", "conflict", "《刘志丹》小说案", "1962—1980年", "康生在1962年以小说《刘志丹》为由指控习仲勋从事反党活动。习仲勋随后长期遭审查和迫害。1980年中共中央发通知为所谓「习仲勋反党集团」平反。", ["xiZhongxunChronology", "xiZhongxunRehab"], 55],
+  jiangShaoShijun: ["jiangshaoyue", "jiangshijun", "family", "父子", "家族资料", "江世俊是江绍岳的长子。", ["jiangFamilyHist"], 0],
+  jiangShaoShangqing: ["jiangshaoyue", "jiangshangqing", "family", "父子", "家族资料", "江上青是江绍岳的第六子，谱名江世侯。", ["jiangFamilyHist"], 0],
+  jiangShijunWu: ["jiangshijun", "wuyueqing", "union", "夫妻", "家族资料", "江世俊与吴月卿育有三子二女，江泽民是两人的儿子。", ["jiangFamilyHist"], 0],
+  jiangBirthFather: ["jiangshijun", "jiangzemin", "family", "生父与儿子", "1926年起", "江世俊是江泽民的生父。弟弟江上青遇难后，江世俊将江泽民过继给江上青。", ["jiangFamilyHist", "jiangShangqingAdoption"], 0],
+  jiangBirthMother: ["wuyueqing", "jiangzemin", "family", "生母与儿子", "1926年起", "吴月卿是江泽民的生母，与江世俊共同育有子女。", ["jiangFamilyHist"], 0],
+  jiangShangqingMarriage: ["jiangshangqing", "wangzhelan", "union", "夫妻", "至1939年", "江上青与王者兰是夫妻，育有江泽玲、江泽慧两女。", ["jiangZehuiMemoir", "jiangShangqingAdoption"], 0],
+  jiangAdoptiveFather: ["jiangshangqing", "jiangzemin", "family", "叔父、嗣父", "1939年过继", "江上青原为江泽民的六叔。1939年江上青遇难后，江世俊将江泽民过继给弟弟一房。", ["jiangFamilyHist", "jiangShangqingAdoption", "jiangZehuiMemoir"], 0],
+  jiangAdoptiveMother: ["wangzhelan", "jiangzemin", "family", "叔母、嗣母", "1939年过继", "王者兰是江上青的妻子。过继后，江泽民改称她为母亲。", ["jiangShangqingAdoption", "jiangZehuiMemoir"], 0],
+  jiangZehuiCousin: ["jiangzemin", "jiangzehui", "family", "堂兄妹，过继后为兄妹", "1939年过继", "江泽慧的父亲是江上青。江泽民原是江泽慧的堂兄，过继到江上青一房后也以兄妹相称。", ["jiangZehuiMemoir", "jiangChildren"], 0],
+  jiangZhichengGrandfather: ["jiangzemin", "jiangzhicheng", "family", "祖孙", "公开报道", "路透社的公开人物报道将江志成称为江泽民的孙子。", ["jiangGrandson"], 0],
+  zhaoBirthFather: ["zhaotingbin", "zhaoziyang", "family", "父子", "1919年起", "赵廷宾是赵紫阳的父亲。高伐林转述的口述记录中，赵紫阳曾谈到父亲。", ["zhaoFatherRecollection"], 0]
+});
+
+// The parent-child records also keep the family lines available from each child's own card.
+for (const [id, child, relationType, source] of [
+  ["qiQiaoqiao", "qiqiaoqiao", "母女", "qiXiChildren"],
+  ["qiAnan", "xianan", "母女", "xiAnFamilyPhoto"],
+  ["qiYuanping", "xiyuanping", "母子", "qiXiParents"]
+]) {
+  relations[id] = ["qixin", child, "family", relationType, "家庭资料", `齐心与习仲勋的子女包括${people[child][0]}。`, [source, "qiXiChildren"], 0];
+}
+for (const [suffix, child, relationType] of [
+  ["Qiaoqiao", "qiqiaoqiao", "父女"], ["Anan", "xianan", "父女"], ["Yuanping", "xiyuanping", "父子"],
+  ["Heping", "xiheping", "父女"], ["Qianping", "xiqianping", "父女"], ["Zhengning", "xizhengning", "父子"]
+]) {
+  const sharedMother = ["qiqiaoqiao", "xianan", "xiyuanping"].includes(child);
+  const keys = ["qiXiChildren", sharedMother ? "xiAnFamilyPhoto" : "xiQianpingParents"];
+  relations["xiFather" + suffix] = ["xizhongxun", child, "family", relationType, "家庭资料", `${people[child][0]}是习仲勋的子女。`, keys, 0];
+  const label = sharedMother ? (relationType === "父子" ? "兄弟" : "姐弟") : (relationType === "父子" ? "同父异母兄弟" : "同父异母姐弟");
+  relations["xiSibling" + suffix] = ["xijinping", child, "family", label, "家庭资料", `习近平与${people[child][0]}同为习仲勋的子女。${sharedMother ? "两人的母亲是齐心。" : "两人的母亲分别是齐心、郝明珠。"}`, keys, 0];
+}
+for (const [suffix, child, relationType] of [["Heping", "xiheping", "母女"], ["Qianping", "xiqianping", "母女"], ["Zhengning", "xizhengning", "母子"]]) {
+  relations["hao" + suffix] = ["haomingzhu", child, "family", relationType, "家庭资料", `${people[child][0]}是郝明珠与习仲勋的子女。`, ["qiXiChildren", "xiQianpingParents"], 0];
+}
+for (const [suffix, child] of [["Zeling", "jiangzeling"], ["Zehui", "jiangzehui"]]) {
+  const copy = `${people[child][0]}是江上青与王者兰的女儿。`;
+  relations["jiangShangqing" + suffix] = ["jiangshangqing", child, "family", "父女", "家庭资料", copy, ["jiangZehuiMemoir"], 0];
+  relations["wangZhelan" + suffix] = ["wangzhelan", child, "family", "母女", "家庭资料", copy, ["jiangZehuiMemoir"], 0];
+}
+for (const [suffix, child] of [["Mianheng", "jiangmianheng"], ["Miankang", "jiangmiankang"]]) {
+  const copy = `${people[child][0]}是江泽民和王冶坪的儿子。`;
+  relations["jiangSon" + suffix] = ["jiangzemin", child, "family", "父子", "家属资料", copy, ["jiangChildren", "jiangFarewell"], 0];
+  relations["wangYeping" + suffix] = ["wangyeping", child, "family", "母子", "家属资料", copy, ["jiangChildren", "jiangFarewell"], 0];
+}
+for (const [suffix, sibling, label] of [["Zejun", "jiangzejun", "兄弟"], ["Zefen", "jiangzefen", "姐弟"], ["Zekuan", "jiangzekuan", "兄弟"], ["Zelan", "jiangzelan", "兄妹"]]) {
+  relations["jiangSibling" + suffix] = ["jiangzemin", sibling, "family", label, "家族资料", `江泽民与${people[sibling][0]}同为江世俊、吴月卿的子女。`, ["jiangFamilyHist"], 0];
+}
+for (const [suffix, child, source] of [
+  ["Dajun", "zhaodajun", "zhaoLiangBurial"], ["Erjun", "zhaoerjun", "zhaoErjunInterview"],
+  ["Sijun", "zhaosijun", "zhaoChildrenBiography"], ["Wujun", "zhaowujun", "zhaoWujunInterview"],
+  ["Yannan", "wangyannan", "zhaoDaughterInterview"]
+]) {
+  const daughter = child === "wangyannan";
+  const copy = `${people[child][0]}是赵紫阳的${daughter ? "女儿" : "儿子"}。`;
+  relations["zhaoChild" + suffix] = ["zhaoziyang", child, "family", daughter ? "父女" : "父子", "家属资料", copy, [...new Set([source, "zhaoChildrenBiography"])], 0];
+}
+relations.liangWangYannan = ["liangboqi", "wangyannan", "family", "母女", "家属资料", "王雁南是梁伯琪与赵紫阳的女儿。她在父母合葬时致纪念词并受访。", ["zhaoDaughterInterview", "zhaoLiangBurial"], 0];
+
+lifeMilestones.xizhongxun = [
+  ["1913年10月", "生于陕西富平", "父亲习宗德、母亲柴菜花。", "xiZhongxunParents"],
+  ["1930年代", "参与创建陕甘边革命根据地", "与刘志丹、谢子长等人在西北开展革命活动。", "xiZhongxunChronology"],
+  ["1944年4月", "与齐心结婚", "两人在陕北绥德举行婚礼。", "qiMarriageChronology"],
+  ["1959年", "任国务院副总理", "兼任国务院秘书长。", "xiZhongxunChronology"],
+  ["1962年", "因《刘志丹》小说案受审查", "康生在八届十中全会上提出指控，习仲勋此后长期受审查和迫害。", "xiZhongxunRehab"],
+  ["1978—1979年", "到广东工作，推动试办经济特区", "广东向中央提出实行特殊政策和灵活措施，得到邓小平、叶剑英支持。", "xiGuangdongReform"],
+  ["1980年2月", "中央发出平反通知", "中共中央为所谓「习仲勋反党集团」平反。", "xiZhongxunRehab"],
+  ["1982年", "当选中央政治局委员", "同时任中央书记处书记，负责书记处日常工作。", "xiZhongxunChronology"],
+  ["2002年5月", "在北京去世", "新华社发布生平资料。", "xiZhongxunChronology"]
+];
+
 const personAliases = {
   hushi: ["胡適", "胡适之", "胡適之"],
   caocy: ["曹誠英", "曹佩声", "曹珮聲", "曹佩聲", "曹珮声", "丽娟", "麗娟", "表妹", "烟霞洞", "煙霞洞"],
@@ -2328,11 +2499,20 @@ const personAliases = {
   jiangzemin: ["江澤民"],
   hujintao: ["胡錦濤"],
   xijinping: ["習近平"],
-  xizhongxun: ["習仲勳"],
+  xizhongxun: ["習仲勳", "习近平父亲", "习近平的父亲", "习近平他爸", "習近平父親"],
   zhurongji: ["朱鎔基"],
   pengliyuan: ["彭麗媛"],
   likeqiang: ["李克強"],
-  liqiang: ["李強"]
+  liqiang: ["李強"],
+  qixin: ["齊心", "习近平母亲", "習近平母親"],
+  qiqiaoqiao: ["齊橋橋"],
+  xianan: ["習安安", "齐安安", "齊安安"],
+  xiyuanping: ["習遠平"],
+  ximingze: ["習明澤"],
+  xizhengning: ["習正寧", "习富平", "習富平"],
+  wuyueqing: ["吳月卿", "吴月清", "吳月清"],
+  jiangshangqing: ["江世侯"],
+  jiangshaoyue: ["江石溪"]
 };
 
 function relationshipSearchEntries() {
@@ -2474,7 +2654,7 @@ const directTies = new Set([
   "zhuXuFunds", "linJinFriend", "linXuLiterary", "liangXuWitness",
   "zhangYangXiAn", "zhouZhangXiAn",
   "linLiangDads", "huWeiFriend", "jiangLiVoice", "dengZhaoCmc", "jiangZhuShanghai",
-  "jiangXiMemorial", "xiLiKeqiang", "xiLiQiang"
+  "jiangXiMemorial", "xiLiKeqiang", "xiLiQiang", "xiLiuBase", "xiXieBase", "xiDengGuangdong", "xiYeGuangdong"
 ]);
 const excludedLines = new Set([
   "chenMaoXinjiang", "maoZhouLushan", "linBingRoom", "yeXue", "jiangKang"
@@ -2815,6 +2995,8 @@ function renderLifeTimeline(id) {
   lifeEvents.scrollTo(0, 0);
 }
 
+const familyFirst = new Set(["xijinping", "xizhongxun", "jiangzemin", "zhaoziyang"]);
+
 function renderDetail(visible) {
   const id = state.edge || state.person;
   const heading = document.getElementById("inspect-label");
@@ -2854,10 +3036,17 @@ function renderDetail(visible) {
     const first = ["jiangPei", "jiangYu", "jiangTang", "jiangMin", "maoJiang", "jiangKang"];
     links = [...first.filter(key => links.includes(key)), ...links.filter(key => !first.includes(key))];
   }
-  appendRelationList("图中关联", links, key => [
+  const caption = key => [
     name(otherEndpoint(key, id)), relations[key][3] + " · " + relations[key][4]
-  ]);
-  if (!links.length) detail.append(node("p", "图中尚未录入此人的关联。"));
+  ];
+  if (familyFirst.has(id)) {
+    const family = links.filter(key => ["family", "union"].includes(relations[key][2]));
+    appendRelationList("家人和亲属", family, caption);
+    appendRelationList("图中其他关联", links.filter(key => !family.includes(key)), caption);
+  } else {
+    appendRelationList("图中关联", links, caption);
+    if (!links.length) detail.append(node("p", "图中尚未录入此人的关联。"));
+  }
   renderSources(keys);
 }
 
