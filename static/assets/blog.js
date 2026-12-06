@@ -29,7 +29,8 @@ function search() {
   const input = $('#search-query'); if (!input) return;
   const results = $('#search-results'), list = $('#articles-list'), status = $('#search-status');
   const filters = all('.filter-item'), clear = $('.clear-search');
-  const selected = new Set(); let fuse, entries, people, loading = false;
+  const people = JSON.parse(results.dataset.people || '[]');
+  const selected = new Set(); let fuse, entries, loading = false;
   function render() {
     const query = input.value.trim().slice(0, 200);
     const active = query.length > 0 || selected.size > 0;
@@ -59,7 +60,6 @@ function search() {
       const [module, response] = await Promise.all([import('./vendor/fuse.mjs'), fetch('/index.json')]);
       if (!response.ok) throw new Error(`Index HTTP ${response.status}`);
       entries = (await response.json()).filter(p => safePostPath(p.permalink));
-      people = entries.flatMap(p => p.people || []);
       fuse = new module.default(entries, {threshold:.3,ignoreLocation:true,keys:[{name:'title',weight:3},'contents','tags','categories']});
     } catch { fuse = undefined; }
     finally { loading = false; render(); }

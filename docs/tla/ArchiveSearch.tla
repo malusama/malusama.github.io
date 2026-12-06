@@ -1,6 +1,6 @@
 -------------------------- MODULE ArchiveSearch --------------------------
 
-(* One fetch attempt is active at a time. The request reads a shared index;
+(* The archive contains the person index. One article-index fetch can be active;
    its completion renders the current controls, including any intervening
    edits, clears or filter changes. Loading failures can be retried. Query
    classes represent matching both, either, or neither kind of result. *)
