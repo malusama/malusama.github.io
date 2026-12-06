@@ -86,6 +86,9 @@ test('the standalone relationship map remains searchable without a published art
   assert.ok(people.size>300);
   assert.equal(people.get('hushi').name,'胡适');
   assert.ok(people.get('yezhy').aliases.includes('小护士'));
+  assert.equal(entries.filter(([_id,_name,_role,aliases])=>aliases.includes('太子党')).length,293);
+  assert.equal(people.get('boxilai').name,'薄熙来');
+  assert.equal(people.get('wangqishan').name,'王岐山');
   const previousPost=html.get('post/early-ccp-relationship-map/index.html');
   assert.equal(previousPost('.article-post').length,0);
   assert.equal(previousPost('meta[http-equiv="refresh"]').attr('content'),'0; url=/tools/early-ccp-relationship-map/');
