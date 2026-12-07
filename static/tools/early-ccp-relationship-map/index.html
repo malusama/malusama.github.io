@@ -67,6 +67,7 @@
   .person.muted:not(:hover):not(:focus-visible) { color: #625f57; border-color: #bdb9af; background: #f4f1e9; box-shadow: none; opacity: .38; }
   .inspector { grid-area: details; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--sheet); border-left: 1px solid var(--rule); }
   .inspect-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 16px 8px; border-bottom: 1px solid var(--rule); color: var(--muted); font-weight: 650; font-size: 12px; }
+  .inspect-actions { display: flex; gap: 10px; }
   .reset { border: 0; background: none; padding: 5px 2px; color: var(--accent); white-space: nowrap; }
   .reset:hover { text-decoration: underline; }
   .inspect-content { overflow-y: auto; min-height: 0; padding: 17px 16px 16px; scrollbar-width: thin; }
@@ -134,7 +135,10 @@
   <aside class="inspector" id="inspector" aria-label="人物和关系资料" hidden>
     <header class="inspect-head">
       <span id="inspect-label">人物</span>
-      <button type="button" class="reset" id="reset">返回全图</button>
+      <div class="inspect-actions">
+        <button type="button" class="reset" id="detail-back" hidden>返回上一级</button>
+        <button type="button" class="reset" id="reset">返回全图</button>
+      </div>
     </header>
     <div class="inspect-content" id="detail"></div>
   </aside>
@@ -2516,7 +2520,6 @@ const personAliases = {
 };
 
 const princelingData = /* Embed the research data here */ null;
-const historicalRelationKeys = new Set(Object.keys(relations));
 const princelingIds = new Set();
 const princelingFamilies = new Map();
 const princelingTerms = ["太子党", "太子黨", "红二代", "紅二代", "princelings"];
@@ -2659,6 +2662,7 @@ const ctx = canvas.getContext("2d");
 const markerLayer = document.getElementById("markers");
 const inspector = document.getElementById("inspector");
 const detail = document.getElementById("detail");
+const detailBack = document.getElementById("detail-back");
 const reset = document.getElementById("reset");
 const lifeTimeline = document.getElementById("life-timeline");
 const lifeHeading = document.getElementById("life-heading");
@@ -2781,7 +2785,7 @@ function separateCards(points) {
 }
 
 const anchors = Object.fromEntries(Object.entries(overview.positions).map(([id, [x, y]]) => [
-  id, [x / overview.width * 2690, y]
+  id, [x / overview.width * 2959, y * 1.1]
 ]));
 // Explicitly reviewed direct ties. A shared event or title is not enough to draw a line.
 const directTies = new Set([
@@ -2800,10 +2804,9 @@ const drawnRelations = new Set(Object.keys(relations).filter(key =>
   relations[key][2] === "work" ? directTies.has(key) : !excludedLines.has(key)
 ));
 const mapLinks = [...drawnRelations];
-const historicalLinks = mapLinks.filter(key => historicalRelationKeys.has(key));
-const graph = extendLayout(calculateLayout(anchors, historicalLinks), mapLinks);
+const graph = layoutMap(anchors, mapLinks);
 
-function extendLayout({ positions, width, height }, links) {
+function layoutMap(anchors, links) {
   const neighbors = new Map(searchEntries.map(([id]) => [id, []]));
   for (const key of links) {
     const [from, to] = relations[key];
@@ -2811,24 +2814,21 @@ function extendLayout({ positions, width, height }, links) {
     neighbors.get(to).push([from, key]);
   }
 
-  // Grow the historical layout along documented ties first.
-  const queue = Object.keys(positions);
-  const occupied = Object.values(positions).map(cardBounds);
-  const offsets = [[108, 0], [-108, 0], [0, 65], [0, -65], [108, 65], [-108, 65], [108, -65], [-108, -65]];
+  // Seed new relatives near documented connections before applying the springs together.
+  const coreAnchors = { ...anchors };
+  const queue = Object.keys(coreAnchors);
+  const placed = Object.values(coreAnchors);
   for (const id of queue) {
-    const [x, y] = positions[id];
     for (const [neighbor] of neighbors.get(id)) {
-      if (positions[neighbor]) continue;
-      let point;
-      for (let radius = 1; !point; radius++) {
-        point = offsets.map(([dx, dy]) => [x + dx * radius, y + dy * radius])
-          .find(candidate => hasRoom(cardBounds(candidate), occupied));
-      }
-      positions[neighbor] = point;
-      occupied.push(cardBounds(point));
+      if (coreAnchors[neighbor]) continue;
+      const point = nearestOpenPoint(coreAnchors[id], placed);
+      coreAnchors[neighbor] = point;
+      placed.push(point);
       queue.push(neighbor);
     }
   }
+  const coreLinks = links.filter(key => relations[key].slice(0, 2).every(id => coreAnchors[id]));
+  const { positions, width, height } = calculateLayout(coreAnchors, coreLinks);
 
   // Keep each remaining connected component together and pack it around the same map.
   const remaining = new Set([...neighbors.keys()].filter(id => !positions[id]));
@@ -2862,6 +2862,7 @@ function extendLayout({ positions, width, height }, links) {
   }
   slots.sort((a, b) => a[2] - b[2]);
   families.sort((a, b) => b.width * b.height - a.width * a.height);
+  const occupied = Object.values(positions).map(cardBounds);
   for (const family of families) {
     const w = family.width - 18;
     const h = family.height - 14;
@@ -2876,6 +2877,37 @@ function extendLayout({ positions, width, height }, links) {
   return measureLayout(positions, links);
 }
 
+function nearestOpenPoint([x, y], placed) {
+  const horizontalGap = 99;
+  const verticalGap = 55;
+  // The nearest allowed point lies on the current row or along a card boundary.
+  const rows = [...new Set([y, ...placed.flatMap(([, py]) => [py - verticalGap, py + verticalGap])])];
+  rows.sort((a, b) => Math.abs(a - y) - Math.abs(b - y));
+  const columns = [...placed].sort((a, b) => a[0] - b[0]);
+  let best;
+  let distance = Infinity;
+  for (const row of rows) {
+    if (Math.abs(row - y) >= distance) break;
+    const blockers = columns.filter(([, py]) => row > py - verticalGap && row < py + verticalGap);
+    let left = x;
+    let right = x;
+    for (const [px] of blockers) {
+      if (right > px - horizontalGap && right < px + horizontalGap) right = px + horizontalGap;
+    }
+    for (let i = blockers.length - 1; i >= 0; i--) {
+      const [px] = blockers[i];
+      if (left > px - horizontalGap && left < px + horizontalGap) left = px - horizontalGap;
+    }
+    const column = x - left < right - x ? left : right;
+    const length = Math.hypot(column - x, row - y);
+    if (length < distance) {
+      best = [column, row];
+      distance = length;
+    }
+  }
+  return best;
+}
+
 function cardBounds([x, y]) {
   return [x - 49, y - 27, x + 49, y + 27];
 }
@@ -2884,7 +2916,7 @@ function hasRoom([left, top, right, bottom], occupied) {
   return occupied.every(([x1, y1, x2, y2]) => right <= x1 || left >= x2 || bottom <= y1 || top >= y2);
 }
 
-let state = { person: null, edge: null, savedCamera: null };
+let state = { person: null, edge: null };
 let camera = { x: 0, y: 0, scale: 1 };
 const buttons = new Map();
 let geometry = [];
@@ -2938,6 +2970,7 @@ function updateSelection() {
   const focused = !!state.person;
   workspace.classList.toggle("is-focused", focused);
   inspector.hidden = !focused;
+  detailBack.hidden = !state.edge;
   const direct = focused ? graph.links.filter(key => touchesPerson(key, state.person)) : [];
   const contextLabels = new Map();
   for (const key of direct) {
@@ -2981,17 +3014,13 @@ function openMarker(id) {
 function showPerson(id, origin, edge = null) {
   if (!buttons.has(id)) return;
   if (origin === "detail" && (!state.edge || !relations[state.edge].slice(0, 2).includes(id))) return;
-  if (id !== state.person) {
-    cancelInputs();
-    const savedCamera = state.savedCamera || camera;
-    state = { person: id, edge, savedCamera };
-  } else {
-    state = { ...state, edge };
-  }
+  const changedPerson = id !== state.person;
+  if (changedPerson) cancelInputs();
+  state = { person: id, edge };
   updateSelection();
   const marker = buttons.get(id);
-  if (origin === "navigation" || origin === "search") centerMarker(id);
-  else revealMarker(marker);
+  if (origin === "search" || (origin === "navigation" && changedPerson)) centerMarker(id);
+  else if (origin !== "navigation") revealMarker(marker);
   if (origin !== "graph") focusDetails();
   else marker.focus({ preventScroll: true });
   if (origin !== "navigation") setAddress();
@@ -3005,13 +3034,19 @@ function showEdge(id, focusCard = false) {
   if (focusCard) focusDetails();
 }
 
+function closeRelation() {
+  if (!state.edge) return;
+  state = { ...state, edge: null };
+  updateSelection();
+  setAddress();
+  focusDetails();
+}
+
 function closeFocus(updateAddress = true) {
   if (!state.person) return;
   cancelInputs();
-  const { savedCamera } = state;
-  state = { person: null, edge: null, savedCamera: null };
+  state = { person: null, edge: null };
   updateSelection();
-  setCamera(savedCamera);
   if (updateAddress) setAddress();
   viewport.focus({ preventScroll: true });
 }
@@ -3490,6 +3525,7 @@ searchForm.addEventListener("submit", event => {
   selectSearchResult(searchResults.querySelector("button"));
 });
 searchResults.addEventListener("click", event => selectSearchResult(event.target.closest("button")));
+detailBack.addEventListener("click", closeRelation);
 reset.addEventListener("click", () => closeFocus());
 document.addEventListener("keydown", event => {
   if (searchForm.contains(event.target)) {
@@ -3521,7 +3557,7 @@ document.addEventListener("keydown", event => {
   }
 });
 
-new ResizeObserver(() => setCamera(camera)).observe(viewport);
+window.addEventListener("resize", () => setCamera(camera));
 
 placeMarkers();
 setCamera(overviewCamera());

@@ -49,7 +49,7 @@ Routes == {Overview} \cup {<<p, None>> : p \in ShownPeople}
 BrowserAddresses == Routes \cup {<<None, "invalid">>}
 Target == IF address \in Routes THEN address ELSE Overview
 
-Init == /\ state = [person |-> None, edge |-> None, camera |-> "home", saved |-> None,
+Init == /\ state = [person |-> None, edge |-> None, camera |-> "home",
                      held |-> {}, blocked |-> FALSE, native |-> FALSE]
         /\ address = Overview
 
@@ -57,20 +57,19 @@ CancelInputs(s) ==
     [s EXCEPT !.held = {}, !.native = FALSE,
               !.blocked = @ \/ s.held # {} \/ s.native]
 
-Open(p, e, center) ==
+Open(p, e, positioning) ==
     /\ p \in ShownPeople
     /\ e = None \/ (e \in ShownEdges /\ p \in Endpoints(e))
-    /\ LET saved == IF state.person = None THEN state.camera ELSE state.saved
-           adjusted == IF center THEN {"zoomed"}
-                       ELSE IF p = state.person THEN {state.camera}
-                       ELSE {state.camera, "panned"}
+    /\ LET adjusted == CASE positioning = "center" -> {"zoomed"}
+                          [] positioning = "reveal" -> {state.camera, "panned"}
+                          [] OTHER -> {state.camera}
        IN \E camera \in adjusted :
            LET next == [state EXCEPT !.person = p, !.edge = e,
-                                      !.camera = camera, !.saved = saved]
+                                      !.camera = camera]
            IN state' = IF p = state.person THEN next ELSE CancelInputs(next)
 
-SelectPerson(p) == Open(p, None, FALSE)
-SearchPick(p) == Open(p, None, TRUE)
+SelectPerson(p) == Open(p, None, "reveal")
+SearchPick(p) == Open(p, None, "center")
 
 SelectEdge(e) ==
     /\ state.person # None
@@ -90,10 +89,13 @@ DetailPerson(p) ==
     /\ p \in Endpoints(state.edge)
     /\ SelectPerson(p)
 
+CloseRelation ==
+    /\ state.edge # None
+    /\ state' = [state EXCEPT !.edge = None]
+
 CloseFocus ==
     /\ state.person # None
-    /\ state' = CancelInputs([state EXCEPT !.person = None, !.edge = None,
-                                !.camera = state.saved, !.saved = None])
+    /\ state' = CancelInputs([state EXCEPT !.person = None, !.edge = None])
 
 PointerDown(p) ==
     /\ p \notin state.held
@@ -137,6 +139,7 @@ LocalSelection ==
     \/ \E p \in People : DetailPerson(p)
     \/ \E p \in People : SearchPick(p)
     \/ \E e \in Edges : SelectEdge(e)
+    \/ CloseRelation
     \/ CloseFocus
 
 LocalNavigation == /\ LocalSelection /\ address' = Route(state')
@@ -147,7 +150,8 @@ BrowserNavigate ==
 
 FollowHash ==
     /\ UNCHANGED address
-    /\ IF Target # Overview THEN Open(Target[1], Target[2], TRUE)
+    /\ IF Target # Overview THEN
+           Open(Target[1], Target[2], IF Target[1] = state.person THEN "keep" ELSE "center")
        ELSE IF state.person # None THEN CloseFocus ELSE UNCHANGED state
 
 GestureOrCamera ==
@@ -162,7 +166,7 @@ Next == LocalNavigation \/ BrowserNavigate \/ FollowHash \/ (GestureOrCamera /\ 
 Spec == Init /\ [][Next]_vars /\ WF_vars(FollowHash)
 
 Typed == state \in [person : People \cup {None}, edge : Edges \cup {None},
-                    camera : Cameras, saved : Cameras \cup {None},
+                    camera : Cameras,
                     held : SUBSET PointerIds, blocked : BOOLEAN, native : BOOLEAN]
 AddressTyped == address \in BrowserAddresses /\ Route(state) \in Routes
 CanFollowAddress == Target # Route(state) => ENABLED FollowHash
@@ -200,15 +204,22 @@ TimelineMatchesCard ==
           /\ TimelinePerson \in HighlightedPeople \ {state.person}
           /\ Endpoints(state.edge) = {state.person, TimelinePerson}
 
-SavedCameraLifetime == (state.saved # None) <=> (state.person # None)
 GestureExclusion == /\ state.native => /\ Cardinality(state.held) < 2
                                         /\ state.blocked
                     /\ Cardinality(state.held) = 2 => state.blocked
 CanLeaveFocus == state.person # None => ENABLED CloseFocus
+CanGoUpOneLevel == state.edge # None => ENABLED CloseRelation
 
-RestoredOverview ==
+ClosingFocusKeepsCamera ==
     [][(state.person # None /\ state'.person = None)
-         => state'.camera = state.saved]_state
+         => state'.camera = state.camera]_state
+GoingUpKeepsPersonAndCamera ==
+    [][CloseRelation => /\ state'.person = state.person
+                        /\ state'.edge = None
+                        /\ state'.camera = state.camera]_state
+SamePersonHistoryKeepsCamera ==
+    [][(FollowHash /\ state.person # None /\ Target[1] = state.person)
+         => state'.camera = state.camera]_vars
 ContextualPickKeepsFocus ==
     [][\A p \in People :
          (MayClick /\ PairEdges(p) # {} /\ MarkerPick(p)) =>
