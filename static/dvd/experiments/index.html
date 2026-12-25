@@ -1,9 +1,13 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>压制组在做什么 · 把前面的图再跑一遍</title>
-<meta name="description" content="压制组在做什么（续） · 动画片源处理图例和脚本"><style>
-*{box-sizing:border-box}body{margin:auto;width:min(94%,1090px);background:#faf9f5;color:#192d33;font:17px/1.84 system-ui,sans-serif;padding:36px 0 70px}p,ul{max-width:810px}a{color:#06675f;text-underline-offset:4px}nav{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:15px;border-top:1px solid #659389;padding:12px 0}h1,h2{font-family:Songti SC,serif;line-height:1.35}h1{font-size:clamp(28px,5vw,46px)}h2{margin-top:60px;border-top:2px solid #215f55;padding-top:20px}h3{margin:36px 0 8px;color:#155953}h3 a{font-size:14px;font-weight:400;margin-left:12px}figure{margin:0}figcaption{font-size:14px;color:#b1efd9;padding-bottom:5px}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#17272b;padding:12px;gap:12px;margin:14px 0}img{width:100%;display:block;image-rendering:pixelated}pre{overflow:auto;background:#16272b;color:#c8ebdf;padding:14px;font:13px/1.55 monospace;max-height:600px}summary{cursor:pointer;color:#236258}table{border-collapse:collapse;min-width:520px;font-size:15px}th,td{padding:7px 12px;text-align:right;border-bottom:1px solid #d1dad5;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}.wide{overflow:auto}strong{color:#8a4028}small{color:#556761}details{margin:12px 0}header{font:14px monospace;color:#116357} @media(max-width:710px){section{grid-template-columns:1fr;padding:10px}figure{width:100%;max-width:460px;margin:auto}body{font-size:16px}h2{font-size:23px}}
-img{height:auto}body.blog{background:#f8f7f1;color:#192d33}body.blog main a{color:#006962}body.blog main{margin:0 auto}body.blog main pre{white-space:pre-wrap;overflow-wrap:anywhere}body.blog main img{height:auto}body.blog .skip-link:focus{color:#006962}</style><body><main><header><a href="/post/dvd-filter-notes/">← 压制组在做什么（续）</a>　 / 　实验记录</header><h1>把前面的图再跑一遍</h1>
-<nav><a href="/dvd/trio/">回三图对照 ↗</a><a href="#noise">BM3D</a><a href="#field">场和帧</a><a href="#color">颜色</a><a href="#line">线条和色带</a><a href="#time">多帧</a><a href="#patch">补图</a><a href="#extra">附表实验</a><a href="#code">脚本</a></nav><p>有些图一眼就看出糊了,有些要拿原图减一下才知道.这次把两种都留了下来.标「模拟」的是自己动过手脚的,其余片名只指手头的截图和样片.没有拿 NMM 表里那几百张碟挨个跑.</p>
-<p>这页的 CNN 用《福星小子》另外 12 帧的亮度块训练,十种损伤共用前面的卷积层,最后挑出对应的一路.只有粉色斜边沿用正文的两个小网络.脚本都预先跑过,下面的图没有放大差分.手机上同一组从上往下看.</p><h2 id="noise">先看「原画」两个字</h2>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>实验记录及处理脚本 | Malu Blog</title>
+<meta name="description" content="星际牛仔片尾那两个「原画」,把 BM3D 的 σ 从 8 加到 28,字都快糊了,怎么底下还是红红绿绿的?"><meta name="theme-color" content="#faf9f6">
+<link rel="stylesheet" href="/assets/dvd-notes.css">
+<body><nav class="navbar"></nav>
+<main class="container dvd">
+<div class="dvd-links"><a href="/post/dvd-filter-notes/">← 压制组在做什么（续）</a><a href="/dvd/trio/">对比图集 →</a></div>
+<h1>实验记录及处理脚本</h1>
+<p class="lead">星际牛仔片尾那两个「原画」,把 BM3D 的 σ 从 8 加到 28,字都快糊了,怎么底下还是红红绿绿的?</p>
+<nav aria-label="本页目录"><a href="#noise">BM3D</a><a href="#field">场和帧</a><a href="#color">颜色</a><a href="#line">线条和色带</a><a href="#time">多帧</a><a href="#patch">补图</a><a href="#extra">附表实验</a><a href="#code">脚本</a></nav>
+<h2 id="noise">先看「原画」两个字</h2>
 <h3>星际牛仔 · 第 7 话 22:57<a href="/post/dvd-filter-notes/#casebm">看正文 ↗</a></h3><section><figure><figcaption>原 JPEG</figcaption><img alt="星际牛仔 · 第 7 话 22:57 · 原 JPEG" src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy"></figure><figure><figcaption>BoxBlur + mask</figcaption><img alt="星际牛仔 · 第 7 话 22:57 · BoxBlur + mask" src="/img/dvd-filter-notes/2e8eac06f6ff53804aa0.png" width="198" height="125" loading="lazy"></figure><figure><figcaption>彩色 BM3D · σ16</figcaption><img alt="星际牛仔 · 第 7 话 22:57 · 彩色 BM3D · σ16" src="/img/dvd-filter-notes/e2a09bf565a2d348a407.png" width="198" height="125" loading="lazy"></figure></section><p>先看「画」里面的小格子,再看字左边那片红红绿绿的底.把底色抹平倒不难,小格子一起没了就麻烦了.</p><details><summary>看处理函数</summary><pre># colorbm.py
 def color():
     a=np.asarray(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;RGB&#x27;))/255.
@@ -486,7 +490,8 @@ def splitrange():
 def detect_edit():
     a=read(&#x27;rrmraw&#x27;);b=read(&#x27;rrmdonor&#x27;)
     diff=nd.gaussian_filter(abs(Y(a)-Y(b)),3)
-    return np.where((diff&gt;18)[...,None],a,b)</pre></details><h2 id="code">这页的脚本</h2><p>从本地实验目录根目录运行.每组图的裁切、通道、选帧和调用参数在下面.没把几个程序串起来当整集的 preset.单独打开本页不用装 Python.</p><details><summary>labmath.py</summary><pre>import numpy as np
+    return np.where((diff&gt;18)[...,None],a,b)</pre></details><h2 id="code">这页的脚本</h2>
+<p>标「模拟」的图是另外加过损伤的.片名指手头的样片和截图,不一定是 NMM 记的那个版本.这页的 CNN 用《福星小子》另外 12 帧的亮度块训练,十种损伤共用前面的卷积层,最后挑出对应的一路.粉色斜边沿用正文的两个小网络.</p><p>从本地实验目录根目录运行.每组图的裁切、通道、选帧和调用参数在下面.没把几个程序串起来当整集的 preset.单独打开本页不用装 Python.</p><details><summary>labmath.py</summary><pre>import numpy as np
 from scipy import ndimage as nd
 from PIL import Image
 from labnet import load,infer
@@ -1018,4 +1023,4 @@ for n in [362,543,849]:
     data[&#x27;f&#x27;+str(n)]=np.stack([np.asarray(rgb(src,i))[z:z+h,x:x+w] for i in range(n-1,n+2)])
 data[&#x27;seq&#x27;]=np.stack([y(out,i)[30:222,198:454].astype(&#x27;u1&#x27;) for i in range(540,545)])
 np.savez_compressed(&#x27;lab/fields.npz&#x27;,**data)
-</pre></details><p><a href="#noise">回到 BM3D</a>　·　<a href="/post/dvd-filter-notes/">回正文</a></p></main></body></html>
+</pre></details><footer><a href="#noise">回到 BM3D ↑</a><a href="/post/dvd-filter-notes/">回正文</a></footer></main><footer class="footer"></footer></body></html>
