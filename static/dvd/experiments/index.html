@@ -1,0 +1,1021 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>压制组在做什么 · 把前面的图再跑一遍</title>
+<meta name="description" content="压制组在做什么（续） · 动画片源处理图例和脚本"><style>
+*{box-sizing:border-box}body{margin:auto;width:min(94%,1090px);background:#faf9f5;color:#192d33;font:17px/1.84 system-ui,sans-serif;padding:36px 0 70px}p,ul{max-width:810px}a{color:#06675f;text-underline-offset:4px}nav{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:15px;border-top:1px solid #659389;padding:12px 0}h1,h2{font-family:Songti SC,serif;line-height:1.35}h1{font-size:clamp(28px,5vw,46px)}h2{margin-top:60px;border-top:2px solid #215f55;padding-top:20px}h3{margin:36px 0 8px;color:#155953}h3 a{font-size:14px;font-weight:400;margin-left:12px}figure{margin:0}figcaption{font-size:14px;color:#b1efd9;padding-bottom:5px}section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#17272b;padding:12px;gap:12px;margin:14px 0}img{width:100%;display:block;image-rendering:pixelated}pre{overflow:auto;background:#16272b;color:#c8ebdf;padding:14px;font:13px/1.55 monospace;max-height:600px}summary{cursor:pointer;color:#236258}table{border-collapse:collapse;min-width:520px;font-size:15px}th,td{padding:7px 12px;text-align:right;border-bottom:1px solid #d1dad5;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}.wide{overflow:auto}strong{color:#8a4028}small{color:#556761}details{margin:12px 0}header{font:14px monospace;color:#116357} @media(max-width:710px){section{grid-template-columns:1fr;padding:10px}figure{width:100%;max-width:460px;margin:auto}body{font-size:16px}h2{font-size:23px}}
+img{height:auto}body.blog{background:#f8f7f1;color:#192d33}body.blog main a{color:#006962}body.blog main{margin:0 auto}body.blog main pre{white-space:pre-wrap;overflow-wrap:anywhere}body.blog main img{height:auto}body.blog .skip-link:focus{color:#006962}</style><body><main><header><a href="/post/dvd-filter-notes/">← 压制组在做什么（续）</a>　 / 　实验记录</header><h1>把前面的图再跑一遍</h1>
+<nav><a href="/dvd/trio/">回三图对照 ↗</a><a href="#noise">BM3D</a><a href="#field">场和帧</a><a href="#color">颜色</a><a href="#line">线条和色带</a><a href="#time">多帧</a><a href="#patch">补图</a><a href="#extra">附表实验</a><a href="#code">脚本</a></nav><p>有些图一眼就看出糊了,有些要拿原图减一下才知道.这次把两种都留了下来.标「模拟」的是自己动过手脚的,其余片名只指手头的截图和样片.没有拿 NMM 表里那几百张碟挨个跑.</p>
+<p>这页的 CNN 用《福星小子》另外 12 帧的亮度块训练,十种损伤共用前面的卷积层,最后挑出对应的一路.只有粉色斜边沿用正文的两个小网络.脚本都预先跑过,下面的图没有放大差分.手机上同一组从上往下看.</p><h2 id="noise">先看「原画」两个字</h2>
+<h3>星际牛仔 · 第 7 话 22:57<a href="/post/dvd-filter-notes/#casebm">看正文 ↗</a></h3><section><figure><figcaption>原 JPEG</figcaption><img alt="星际牛仔 · 第 7 话 22:57 · 原 JPEG" src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy"></figure><figure><figcaption>BoxBlur + mask</figcaption><img alt="星际牛仔 · 第 7 话 22:57 · BoxBlur + mask" src="/img/dvd-filter-notes/2e8eac06f6ff53804aa0.png" width="198" height="125" loading="lazy"></figure><figure><figcaption>彩色 BM3D · σ16</figcaption><img alt="星际牛仔 · 第 7 话 22:57 · 彩色 BM3D · σ16" src="/img/dvd-filter-notes/e2a09bf565a2d348a407.png" width="198" height="125" loading="lazy"></figure></section><p>先看「画」里面的小格子,再看字左边那片红红绿绿的底.把底色抹平倒不难,小格子一起没了就麻烦了.</p><details><summary>看处理函数</summary><pre># colorbm.py
+def color():
+    a=np.asarray(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;RGB&#x27;))/255.
+    p=bm3d.BM3DProfile()
+    p.num_threads=2
+    c=bm3d.bm3d_rgb(a,sigma_psd=16/255,profile=p)
+    return Image.fromarray(np.clip(np.rint(c*255),0,255).astype(&#x27;uint8&#x27;)).crop((49,100,247,225))</pre></details>
+<h3>同一张图,只动亮度<a href="/post/dvd-filter-notes/#casebm">看正文 ↗</a></h3><section><figure><figcaption>BM3D · σ8</figcaption><img alt="同一张图,只动亮度 · BM3D · σ8" src="/img/dvd-filter-notes/492de8687d6067bf1893.png" width="198" height="125" loading="lazy"></figure><figure><figcaption>BM3D · σ16</figcaption><img alt="同一张图,只动亮度 · BM3D · σ16" src="/img/dvd-filter-notes/f397ec0c6a30b9ab0e13.png" width="198" height="125" loading="lazy"></figure><figure><figcaption>BM3D · σ28</figcaption><img alt="同一张图,只动亮度 · BM3D · σ28" src="/img/dvd-filter-notes/8eb81a9e1a543c0f1a01.png" width="198" height="125" loading="lazy"></figure></section><p>前后都取整张图跑,最后裁同一个位置.参数是按 0～255 写的,传给 Python 包之前除以 255.</p><details><summary>看处理函数</summary><pre># labnoise.py
+def cowboy(method):
+    pic=np.array(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;YCbCr&#x27;))
+    y=pic[:,:,0].astype(float)
+    fixed=infer(load(),&#x27;noise&#x27;,y) if method==&#x27;cnn&#x27; else bm(y,float(method))
+    pic[:,:,0]=quant(fixed)
+    return Image.frombytes(&#x27;YCbCr&#x27;,(720,480),pic.tobytes()).convert(&#x27;RGB&#x27;).crop((49,100,247,225))
+
+# labnoise.py
+def bm(y,sigma):
+    p=bm3d.BM3DProfile()
+    p.num_threads=1
+    return bm3d.bm3d(y.astype(float)/255,sigma_psd=sigma/255,profile=p)*255</pre></details>
+<h3>同样只动亮度<a href="/post/dvd-filter-notes/#casenoise">看正文 ↗</a></h3><section><figure><figcaption>输入</figcaption><img alt="同样只动亮度 · 输入" src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy"></figure><figure><figcaption>BM3D · σ16</figcaption><img alt="同样只动亮度 · BM3D · σ16" src="/img/dvd-filter-notes/f397ec0c6a30b9ab0e13.png" width="198" height="125" loading="lazy"></figure><figure><figcaption>CNN · noise</figcaption><img alt="同样只动亮度 · CNN · noise" src="/img/dvd-filter-notes/5562c1dbda33f300ba37.png" width="198" height="125" loading="lazy"></figure></section><p>在左图局部坐标 (4,28) 起取 72×52,用 0.299R + 0.587G + 0.114B 算亮度.标准差从 9.47 变成 4.78 和 3.91.这不能当降噪排名,整块涂成一样的颜色,标准差还是 0 呢.换个办法,算 R−G 的标准差,只动亮度的三张都是 5.57,彩色 BM3D 降到了 1.79.</p><details><summary>看处理函数</summary><pre># labmath.py
+def cnn(a,mode):
+    return lum(a,infer(net,mode,Y(a)))</pre></details>
+<h3>福星小子 · 第 542 帧 · 模拟加噪<a href="/post/dvd-filter-notes/#case543">看正文 ↗</a></h3><section><figure><figcaption>加噪前</figcaption><img alt="福星小子 · 第 542 帧 · 模拟加噪 · 加噪前" src="/img/dvd-filter-notes/ae490a8839e7a9cf8ca7.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>σ12 白噪声</figcaption><img alt="福星小子 · 第 542 帧 · 模拟加噪 · σ12 白噪声" src="/img/dvd-filter-notes/bb8668c3e2bb15dc3b38.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>7×7 均值 + mask</figcaption><img alt="福星小子 · 第 542 帧 · 模拟加噪 · 7×7 均值 + mask" src="/img/dvd-filter-notes/a6f8356d37b96582b87c.png" width="256" height="192" loading="lazy"></figure></section><p>第 540 到 544 帧配场后各撒一次独立噪声,看正中间这张.下面这些图是第一轮的结果.</p><details><summary>看处理函数</summary><pre># labnoise.py
+def benchmark():
+    ref=np.load(&#x27;lab/fields.npz&#x27;)[&#x27;seq&#x27;].astype(float)
+    rng=np.random.default_rng(411)
+    scores={}
+    for n in range(3):
+        stack=quant(ref+rng.normal(0,12,ref.shape)).astype(float)
+        for k,img in denoise(stack).items():
+            q=quant(img)
+            if n==0:Image.fromarray(q).save(&#x27;lab/noise_&#x27;+k+&#x27;.png&#x27;)
+            scores.setdefault(k,[]).append(((q-ref[2])[12:-12,12:-12]**2).mean())
+    Image.fromarray(quant(ref[2])).save(&#x27;lab/noise_ref.png&#x27;)
+    print(&#x27;PSNR&#x27;, {k:round(float(10*np.log10(255**2/np.mean(v))),2) for k,v in scores.items()})</pre></details>
+<h3>同一块脸,有没有必要找前后帧?<a href="/post/dvd-filter-notes/#casebm">看正文 ↗</a></h3><section><figure><figcaption>单帧 BM3D · σ12</figcaption><img alt="同一块脸,有没有必要找前后帧? · 单帧 BM3D · σ12" src="/img/dvd-filter-notes/75580a517a4066243442.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>找相似块后加权平均</figcaption><img alt="同一块脸,有没有必要找前后帧? · 找相似块后加权平均" src="/img/dvd-filter-notes/5376743dfb7ccfaffe8d.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>加权平均后 BM3D · σ6</figcaption><img alt="同一块脸,有没有必要找前后帧? · 加权平均后 BM3D · σ6" src="/img/dvd-filter-notes/da26f69691d8968e24a8.png" width="256" height="192" loading="lazy"></figure></section><p>拿一个 12×12 的小块,在前后四张里各往周围找四格.对不上就少算一点.这张图脸上很干净,单看这里,多等四帧值不值呢? 这是对齐后再跑二维图像的 BM3D,没调用 V-BM4D.</p><details><summary>看处理函数</summary><pre># labnoise.py
+def align(ref,other):
+    # Find the closest 12x12 neighborhood in a +/-4 pixel search window.
+    err=np.full_like(ref,1e8)
+    pick=np.zeros_like(ref)
+    for dy in range(-4,5):
+        for dx in range(-4,5):
+            cand=np.roll(other,(dy,dx),(0,1))
+            d=uniform_filter((ref-cand)**2,12)
+            pick=np.where(d&lt;err,cand,pick)
+            err=np.minimum(err,d)
+    return pick,np.exp(-np.maximum(err-2*12**2,0)/120)
+
+# labnoise.py
+def denoise(stack):
+    y=stack[2]
+    total=y.copy()
+    count=np.ones_like(y)
+    for i in [0,1,3,4]:
+        match,w=align(y,stack[i])
+        total+=match*w
+        count+=w
+    mean=total/count
+    blur=uniform_filter(y,7)
+    fixed=blur+(y-blur)*np.clip((abs(y-blur)-12)*10/255,0,1)
+    return dict(raw=y,box=fixed,bm=bm(y,12),cnn=infer(load(),&#x27;noise&#x27;,y),mean=mean,
+        fused=bm(mean,6),multi=infer(load(),&#x27;temporal&#x27;,y,mean))</pre></details>
+<h3>把相同的五帧给 CNN<a href="/post/dvd-filter-notes/#casebm">看正文 ↗</a></h3><section><figure><figcaption>只给中间一张</figcaption><img alt="把相同的五帧给 CNN · 只给中间一张" src="/img/dvd-filter-notes/97e53b34c54393ef2bf8.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>再给一张对齐后的平均图</figcaption><img alt="把相同的五帧给 CNN · 再给一张对齐后的平均图" src="/img/dvd-filter-notes/ff2d899c2274a30e5c67.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>参考</figcaption><img alt="把相同的五帧给 CNN · 参考" src="/img/dvd-filter-notes/ae490a8839e7a9cf8ca7.png" width="256" height="192" loading="lazy"></figure></section><p>多帧网络只额外收到平均图.训练时用独立噪声和小幅错位来模拟第二路,没有在整集上训练光流.</p><div class="wide"><table>
+<thead>
+<tr>
+<th>中心帧亮度 PSNR</th>
+<th style="text-align: right;">dB</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入</td>
+<td style="text-align: right;">26.55</td>
+</tr>
+<tr>
+<td>均值 + mask</td>
+<td style="text-align: right;">30.17</td>
+</tr>
+<tr>
+<td>对齐后加权平均</td>
+<td style="text-align: right;">31.54</td>
+</tr>
+<tr>
+<td>单帧 CNN</td>
+<td style="text-align: right;">36.16</td>
+</tr>
+<tr>
+<td>双输入 CNN</td>
+<td style="text-align: right;">36.76</td>
+</tr>
+<tr>
+<td>单帧 BM3D</td>
+<td style="text-align: right;">37.45</td>
+</tr>
+<tr>
+<td>对齐平均再 BM3D</td>
+<td style="text-align: right;"><strong>37.61</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>同一段五帧重复三次,每次换噪声.四边去掉 12 个点,汇总平方误差再换算成 dB.这里的参考是原样片,它自己也有压缩痕迹.三次换噪声可没换三个镜头.差 0.16 dB 只说明这段的情况.</p><h2 id="field">先保住手里有的那半帧</h2>
+<h3>福星小子 · #543<a href="/post/dvd-filter-notes/#case543">看正文 ↗</a></h3><section><figure><figcaption>原帧</figcaption><img alt="福星小子 · #543 · 原帧" src="/img/dvd-filter-notes/ef87a85d1c21aa2c7e8b.png" width="200" height="128" loading="lazy"></figure><figure><figcaption>正文脚本</figcaption><img alt="福星小子 · #543 · 正文脚本" src="/img/dvd-filter-notes/db6da986dc0ea4b2b834.png" width="200" height="128" loading="lazy"></figure><figure><figcaption>三帧选场 + CNN 候选</figcaption><img alt="福星小子 · #543 · 三帧选场 + CNN 候选" src="/img/dvd-filter-notes/eb735048b5dbcbb08814.png" width="200" height="128" loading="lazy"></figure></section><p>脸颊上的梳子用上一帧的场就能解决.这时能直接拷的行,没必要叫网络重画. 三张候选分别配前、当前、后面的场,第四张让网络补缺行,比局部上下差.</p><details><summary>看处理函数</summary><pre># labmath.py
+def match(n):
+    # Search adjacent fields with a local penalty for vertical high frequencies.
+    raw=np.load(&#x27;lab/fields.npz&#x27;)[&#x27;f&#x27;+str(n)].astype(float)
+    top=1 if n!=362 else 0
+    a=raw[1]
+    candidates=[]
+    for f in raw:
+        c=a.copy()
+        c[top::2]=f[top::2]
+        candidates.append(c)
+    candidates.append(fill(a,top))
+    energy=[]
+    for i,c in enumerate(candidates):
+        y=Y(c)
+        d=np.abs(y-nd.uniform_filter1d(y,3,axis=0))
+        energy.append(nd.gaussian_filter(np.minimum(d,32),3)+(1.5 if i==3 else 0))
+    i=np.argmin(energy,axis=0)
+    r=np.take_along_axis(np.stack(candidates),i[None,:,:,None],axis=0)[0]
+    return a,r
+
+# labmath.py
+def fill(a,odd=1):
+    # Keep one parity exactly. Predict only the absent rows.
+    y=Y(a)
+    seed=a.copy()
+    rows=np.arange(odd,len(a),2)
+    idx=rows+(1-2*odd)
+    seed[rows]=a[np.where(idx&lt;len(a),idx,len(a)-2)]
+    mask=np.indices(y.shape)[0]%2==odd
+    rgb=seed.copy()
+    rgb[mask]=nd.uniform_filter1d(seed,2,axis=0,origin=-1 if odd else 0)[mask]
+    return lum(rgb,np.where(mask,infer(net,&#x27;lines&#x27;,Y(seed),mask=mask),y))</pre></details>
+<h3>福星小子 · #362<a href="/post/dvd-filter-notes/#case362">看正文 ↗</a></h3><section><figure><figcaption>原帧</figcaption><img alt="福星小子 · #362 · 原帧" src="/img/dvd-filter-notes/93112f42e501fc36756b.png" width="200" height="128" loading="lazy"></figure><figure><figcaption>正文脚本</figcaption><img alt="福星小子 · #362 · 正文脚本" src="/img/dvd-filter-notes/c3e1fec2edf74a57e635.png" width="200" height="128" loading="lazy"></figure><figure><figcaption>三帧选场 + CNN 候选</figcaption><img alt="福星小子 · #362 · 三帧选场 + CNN 候选" src="/img/dvd-filter-notes/22c32202eccbdeff79a4.png" width="200" height="128" loading="lazy"></figure></section><p>转场里连底色都在变.右图发梢上还留着横线,这种时候我会留中间那张. 三张候选分别配前、当前、后面的场,第四张让网络补缺行,比局部上下差.</p><details><summary>看处理函数</summary><pre># labmath.py
+def match(n):
+    # Search adjacent fields with a local penalty for vertical high frequencies.
+    raw=np.load(&#x27;lab/fields.npz&#x27;)[&#x27;f&#x27;+str(n)].astype(float)
+    top=1 if n!=362 else 0
+    a=raw[1]
+    candidates=[]
+    for f in raw:
+        c=a.copy()
+        c[top::2]=f[top::2]
+        candidates.append(c)
+    candidates.append(fill(a,top))
+    energy=[]
+    for i,c in enumerate(candidates):
+        y=Y(c)
+        d=np.abs(y-nd.uniform_filter1d(y,3,axis=0))
+        energy.append(nd.gaussian_filter(np.minimum(d,32),3)+(1.5 if i==3 else 0))
+    i=np.argmin(energy,axis=0)
+    r=np.take_along_axis(np.stack(candidates),i[None,:,:,None],axis=0)[0]
+    return a,r
+
+# labmath.py
+def fill(a,odd=1):
+    # Keep one parity exactly. Predict only the absent rows.
+    y=Y(a)
+    seed=a.copy()
+    rows=np.arange(odd,len(a),2)
+    idx=rows+(1-2*odd)
+    seed[rows]=a[np.where(idx&lt;len(a),idx,len(a)-2)]
+    mask=np.indices(y.shape)[0]%2==odd
+    rgb=seed.copy()
+    rgb[mask]=nd.uniform_filter1d(seed,2,axis=0,origin=-1 if odd else 0)[mask]
+    return lum(rgb,np.where(mask,infer(net,&#x27;lines&#x27;,Y(seed),mask=mask),y))</pre></details>
+<h3>福星小子 · #849<a href="/post/dvd-filter-notes/#casemix">看正文 ↗</a></h3><section><figure><figcaption>原帧</figcaption><img alt="福星小子 · #849 · 原帧" src="/img/dvd-filter-notes/cf6ba5322f7e415dd986.png" width="314" height="166" loading="lazy"></figure><figure><figcaption>正文脚本</figcaption><img alt="福星小子 · #849 · 正文脚本" src="/img/dvd-filter-notes/46d0993f0cdfe777bbf6.png" width="314" height="166" loading="lazy"></figure><figure><figcaption>三帧选场 + CNN 候选</figcaption><img alt="福星小子 · #849 · 三帧选场 + CNN 候选" src="/img/dvd-filter-notes/f63a27b24a9dc06ed3bf.png" width="314" height="166" loading="lazy"></figure></section><p>眼睛和心形未必该用同一场.这次每块自己挑.边界没做时间上的约束,播放时还得查它会不会跳. 三张候选分别配前、当前、后面的场,第四张让网络补缺行,比局部上下差.</p><details><summary>看处理函数</summary><pre># labmath.py
+def match(n):
+    # Search adjacent fields with a local penalty for vertical high frequencies.
+    raw=np.load(&#x27;lab/fields.npz&#x27;)[&#x27;f&#x27;+str(n)].astype(float)
+    top=1 if n!=362 else 0
+    a=raw[1]
+    candidates=[]
+    for f in raw:
+        c=a.copy()
+        c[top::2]=f[top::2]
+        candidates.append(c)
+    candidates.append(fill(a,top))
+    energy=[]
+    for i,c in enumerate(candidates):
+        y=Y(c)
+        d=np.abs(y-nd.uniform_filter1d(y,3,axis=0))
+        energy.append(nd.gaussian_filter(np.minimum(d,32),3)+(1.5 if i==3 else 0))
+    i=np.argmin(energy,axis=0)
+    r=np.take_along_axis(np.stack(candidates),i[None,:,:,None],axis=0)[0]
+    return a,r
+
+# labmath.py
+def fill(a,odd=1):
+    # Keep one parity exactly. Predict only the absent rows.
+    y=Y(a)
+    seed=a.copy()
+    rows=np.arange(odd,len(a),2)
+    idx=rows+(1-2*odd)
+    seed[rows]=a[np.where(idx&lt;len(a),idx,len(a)-2)]
+    mask=np.indices(y.shape)[0]%2==odd
+    rgb=seed.copy()
+    rgb[mask]=nd.uniform_filter1d(seed,2,axis=0,origin=-1 if odd else 0)[mask]
+    return lum(rgb,np.where(mask,infer(net,&#x27;lines&#x27;,Y(seed),mask=mask),y))</pre></details>
+<h3>重复场 · 演唱会的灯<a href="/post/dvd-filter-notes/#casedouble">看正文 ↗</a></h3><section><figure><figcaption>截图</figcaption><img alt="重复场 · 演唱会的灯 · 截图" src="/img/dvd-filter-notes/8ff5a783057d8fa512f8.png" width="63" height="58" loading="lazy"></figure><figure><figcaption>Bilinear</figcaption><img alt="重复场 · 演唱会的灯 · Bilinear" src="/img/dvd-filter-notes/e09492043529e14cfddc.png" width="63" height="58" loading="lazy"></figure><figure><figcaption>留偶数行 + CNN</figcaption><img alt="重复场 · 演唱会的灯 · 留偶数行 + CNN" src="/img/dvd-filter-notes/2839586ca91aa75fdb06.png" width="63" height="58" loading="lazy"></figure></section><p>留下来的偶数行原封不动.裁片起点是第 143 行,所以这里的偶数行对应整图奇数行,原图里差不多每行都重复了一次.</p><details><summary>看处理函数</summary><pre># labmath.py
+def fill(a,odd=1):
+    # Keep one parity exactly. Predict only the absent rows.
+    y=Y(a)
+    seed=a.copy()
+    rows=np.arange(odd,len(a),2)
+    idx=rows+(1-2*odd)
+    seed[rows]=a[np.where(idx&lt;len(a),idx,len(a)-2)]
+    mask=np.indices(y.shape)[0]%2==odd
+    rgb=seed.copy()
+    rgb[mask]=nd.uniform_filter1d(seed,2,axis=0,origin=-1 if odd else 0)[mask]
+    return lum(rgb,np.where(mask,infer(net,&#x27;lines&#x27;,Y(seed),mask=mask),y))</pre></details>
+<h3>滚动的「ふ」<a href="/post/dvd-filter-notes/#casefu">看正文 ↗</a></h3><section><figure><figcaption>两场合在一起</figcaption><img alt="滚动的「ふ」 · 两场合在一起" src="/img/dvd-filter-notes/3491694cfbc26b9744b0.png" width="132" height="106" loading="lazy"></figure><figure><figcaption>顶场倍线</figcaption><img alt="滚动的「ふ」 · 顶场倍线" src="/img/dvd-filter-notes/57626fab11ddf2987752.png" width="132" height="106" loading="lazy"></figure><figure><figcaption>顶场 + CNN</figcaption><img alt="滚动的「ふ」 · 顶场 + CNN" src="/img/dvd-filter-notes/3b642745c433f6c6ba94.png" width="132" height="106" loading="lazy"></figure></section><p>六个场的字顶依次在 298、295、292、289、286、283 行.右图只补第一场的空间细节,要保留运动,下一场也得单独出一张.</p><details><summary>看处理函数</summary><pre># labmath.py
+def fill(a,odd=1):
+    # Keep one parity exactly. Predict only the absent rows.
+    y=Y(a)
+    seed=a.copy()
+    rows=np.arange(odd,len(a),2)
+    idx=rows+(1-2*odd)
+    seed[rows]=a[np.where(idx&lt;len(a),idx,len(a)-2)]
+    mask=np.indices(y.shape)[0]%2==odd
+    rgb=seed.copy()
+    rgb[mask]=nd.uniform_filter1d(seed,2,axis=0,origin=-1 if odd else 0)[mask]
+    return lum(rgb,np.where(mask,infer(net,&#x27;lines&#x27;,Y(seed),mask=mask),y))</pre></details>
+<h3>门板里的下巴<a href="/post/dvd-filter-notes/#casedoor">看正文 ↗</a></h3><section><figure><figcaption>输入</figcaption><img alt="门板里的下巴 · 输入" src="/img/dvd-filter-notes/41f098ff2661765469b9.png" width="252" height="289" loading="lazy"></figure><figure><figcaption>底场</figcaption><img alt="门板里的下巴 · 底场" src="/img/dvd-filter-notes/2977aa1cc5e99379943c.png" width="252" height="289" loading="lazy"></figure><figure><figcaption>假定另一场掺进三成</figcaption><img alt="门板里的下巴 · 假定另一场掺进三成" src="/img/dvd-filter-notes/95c7f948fac53e29759c.png" width="252" height="289" loading="lazy"></figure></section><p>把顶场当另一张图喂给网络.门板上那半张脸还在,左侧衣领也多出些横线.没有证据说原来就是七三开.</p><details><summary>看处理函数</summary><pre># labmath.py
+def deblend(a):
+    # Hypothesis only: bottom field = 70% clean + 30% other.
+    b=fill(a,0)
+    top=fill(a,1)
+    return lum(b,infer(net,&#x27;blend&#x27;,Y(b),Y(top)))</pre></details>
+<h3>粉色斜边 · 原图和两种方向滤波<a href="/post/dvd-filter-notes/#casestripe">看正文 ↗</a></h3><section><figure><figcaption>原图</figcaption><img alt="粉色斜边 · 原图和两种方向滤波 · 原图" src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy"></figure><figure><figcaption>手量斜率</figcaption><img alt="粉色斜边 · 原图和两种方向滤波 · 手量斜率" src="/img/dvd-filter-notes/05eb1d447a174f8bfba3.png" width="120" height="108" loading="lazy"></figure><figure><figcaption>局部自动找方向</figcaption><img alt="粉色斜边 · 原图和两种方向滤波 · 局部自动找方向" src="/img/dvd-filter-notes/9b6f801ba1b5de4f7177.png" width="120" height="108" loading="lazy"></figure></section><p>斜线中间的亮点淡了,两端的拐弯处就不能照抄一个斜率了.</p><details><summary>看处理函数</summary><pre># stripe_lab.py
+def flow(rgb):
+    # Local tangent from the dominant gradient of a structure tensor.
+    y,x=np.indices(rgb.shape[:2],dtype=np.float32)
+    v,u=np.gradient(blur(rgb.astype(np.float32).mean(2),1.4))
+    theta=.5*np.arctan2(blur(2*u*v,7),blur(u*u-v*v,7))
+    dy,dx=np.cos(theta),-np.sin(theta)
+    samples=[[map_coordinates(ch,[y+i*dy,x+i*dx],order=1,mode=&#x27;reflect&#x27;)
+              for ch in rgb.transpose(2,0,1).astype(&#x27;f&#x27;)] for i in range(-8,9)]
+    return np.mean(samples,axis=0).transpose(1,2,0).round().astype(&#x27;uint8&#x27;)</pre></details>
+<h3>同一张截图 · 另一对网络<a href="/post/dvd-filter-notes/#caseaigau">看正文 ↗</a></h3><section><figure><figcaption>原图</figcaption><img alt="同一张截图 · 另一对网络 · 原图" src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy"></figure><figure><figcaption>只练错行</figcaption><img alt="同一张截图 · 另一对网络 · 只练错行" src="/img/dvd-filter-notes/c4ce9e763f7dfa511c0b.png" width="120" height="108" loading="lazy"></figure><figure><figcaption>再加混合退化</figcaption><img alt="同一张截图 · 另一对网络 · 再加混合退化" src="/img/dvd-filter-notes/461793e5f609381a3ba7.png" width="120" height="108" loading="lazy"></figure></section><p>A 把细线也抹了,B 还剩碎纹.这一组沿用正文两套权重.</p><details><summary>看处理函数</summary><pre># stripe_ai.py
+def predict(rgb,mixed=False):
+    net=model().eval()
+    with torch.no_grad(),np.load(&#x27;mixed_weights.npz&#x27; if mixed else &#x27;stripe_weights.npz&#x27;) as weights:
+        for i,p in enumerate(net.parameters()):
+            p.copy_(torch.from_numpy(weights[f&#x27;arr_{i}&#x27;]))
+        inp=torch.tensor(rgb.copy(),dtype=torch.float32).permute(2,0,1)[:,None]/255
+        out=inp+net(inp-.5)
+        return (out[:,0].permute(1,2,0)*255).round().clamp(0,255).byte().numpy()</pre></details><h2 id="color">亮度和颜色分开看</h2>
+<h3>凉宫 ED · 704×480<a href="/post/dvd-filter-notes/#casesar">看正文 ↗</a></h3><section><figure><figcaption>方形像素</figcaption><img alt="凉宫 ED · 704×480 · 方形像素" src="/img/dvd-filter-notes/b4e74cccb6bd6b4ba228.png" width="522" height="430" loading="lazy"></figure><figure><figcaption>Spline36</figcaption><img alt="凉宫 ED · 704×480 · Spline36" src="/img/dvd-filter-notes/99a7eb47d76e44b0a78c.png" width="522" height="430" loading="lazy"></figure><figure><figcaption>Lanczos</figcaption><img alt="凉宫 ED · 704×480 · Lanczos" src="/img/dvd-filter-notes/b5488c5331351c56aeee.png" width="522" height="430" loading="lazy"></figure></section><p>SAR 写的是 853:704,宽度有答案.这两种插值的区别远没有一开始把人拉瘦那么大.</p><details><summary>看处理函数</summary><pre># labmath.py
+def aspect():
+    from real import source,core,vs
+    a=source(&#x27;dance&#x27;)[200]
+    rgb=core.resize.Lanczos(a,853,480,format=vs.RGB24,matrix_in_s=&#x27;170m&#x27;,range_in_s=&#x27;limited&#x27;)
+    return np.stack([np.array(p) for p in rgb.get_frame(0)],axis=2)[26:456,166:688]</pre></details>
+<h3>福星小子 · 人为右移色度<a href="/post/dvd-filter-notes/#caseuv">看正文 ↗</a></h3><section><figure><figcaption>右移 8 个亮度点</figcaption><img alt="福星小子 · 人为右移色度 · 右移 8 个亮度点" src="/img/dvd-filter-notes/ca71e04a75cdb3ef69bb.png" width="147" height="113" loading="lazy"></figure><figure><figcaption>按已知位移还原</figcaption><img alt="福星小子 · 人为右移色度 · 按已知位移还原" src="/img/dvd-filter-notes/3caf671955ef2a9b7d9f.png" width="147" height="113" loading="lazy"></figure><figure><figcaption>整帧自动估计</figcaption><img alt="福星小子 · 人为右移色度 · 整帧自动估计" src="/img/dvd-filter-notes/ea6767a0b789394d6189.png" width="147" height="113" loading="lazy"></figure></section><p>把亮度边和颜色边横着错开,逐个比较重叠多少.真值是 8,最像的偏偏是 9.估计用的是截图 RGB,中间一张能直接在原来 4:2:0 上移.</p><details><summary>看处理函数</summary><pre># labmath.py
+def shift():
+    a=np.array(Image.open(&#x27;lab/shift.png&#x27;).convert(&#x27;RGB&#x27;),float)
+    y=Y(a)
+    uv=a-y[:,:,None]
+    def edge(x):return abs(nd.gaussian_filter(x,(1,1),order=(0,1)))
+    c=edge(uv[:,:,0])+edge(uv[:,:,2])
+    score=[(edge(y)*np.roll(c,-d,axis=1))[:,16:-16].mean() for d in range(-14,15)]
+    dx=int(np.argmax(score))-14
+    print(&#x27;estimated chroma offset&#x27;,dx)
+    return (y[:,:,None]+np.roll(uv,-dx,axis=1))[46:159,447:594]</pre></details>
+<h3>天地无用 · 发丝上的彩虹<a href="/post/dvd-filter-notes/#caserain">看正文 ↗</a></h3><section><figure><figcaption>原截图</figcaption><img alt="天地无用 · 发丝上的彩虹 · 原截图" src="/img/dvd-filter-notes/b0620bd07f3694ed207a.png" width="111" height="96" loading="lazy"></figure><figure><figcaption>色度均值</figcaption><img alt="天地无用 · 发丝上的彩虹 · 色度均值" src="/img/dvd-filter-notes/b1e4a89ee8ee28ada0d1.png" width="111" height="96" loading="lazy"></figure><figure><figcaption>按亮度挑邻居</figcaption><img alt="天地无用 · 发丝上的彩虹 · 按亮度挑邻居" src="/img/dvd-filter-notes/691901ca9e3fe073edd7.png" width="111" height="96" loading="lazy"></figure></section><p>亮度差很大的地方少算些.细线旁边的颜色也可能来自作画,仅凭单帧没有把握全去掉.</p><details><summary>看处理函数</summary><pre># labmath.py
+def rainbow(a):
+    # Smooth chroma only, using Y to reject pixels across an edge.
+    y=Y(a)
+    uv=a-y[...,None]
+    w=np.zeros_like(y);v=np.zeros_like(a)
+    for j in range(-6,7):
+        for i in range(-6,7):
+            p=np.roll(y,(j,i),(0,1))
+            t=np.exp(-((p-y)/24)**2-(i*i+j*j)/46)
+            w+=t;v+=np.roll(uv,(j,i),(0,1))*t[...,None]
+    r=y[...,None]+v/w[...,None]
+    r[:6]=a[:6];r[-6:]=a[-6:];r[:,:6]=a[:,:6];r[:,-6:]=a[:,-6:]
+    return r</pre></details>
+<h3>X · OP 红字<a href="/post/dvd-filter-notes/#casexdots">看正文 ↗</a></h3><section><figure><figcaption>原图</figcaption><img alt="X · OP 红字 · 原图" src="/img/dvd-filter-notes/a138d04c582e4cc2e61e.png" width="170" height="56" loading="lazy"></figure><figure><figcaption>红字 mask</figcaption><img alt="X · OP 红字 · 红字 mask" src="/img/dvd-filter-notes/b71218015be93f07865e.png" width="170" height="56" loading="lazy"></figure><figure><figcaption>红字 mask + 棋盘格 CNN</figcaption><img alt="X · OP 红字 · 红字 mask + 棋盘格 CNN" src="/img/dvd-filter-notes/59d40fda2dda1ba6b4c3.png" width="170" height="56" loading="lazy"></figure></section><p>模拟里黑白棋盘格的相位固定.这里红字上的点大小都不一样,右边加了平滑也还有亮点.只有截图,没法看它爬不爬.</p><details><summary>看处理函数</summary><pre># labmath.py
+def dots(a):
+    y=Y(a)
+    mask=nd.maximum_filter(np.clip((a[:,:,0]-y-5)/38,0,1),3)
+    t=infer(net,&#x27;dots&#x27;,y)
+    low=nd.gaussian_filter(y,.94)
+    return lum(a,y+mask*(.4*t+.6*low-y))</pre></details>
+<h3>八音盒 · 暗部<a href="/post/dvd-filter-notes/#caselevels70">看正文 ↗</a></h3><section><figure><figcaption>JPEG</figcaption><img alt="八音盒 · 暗部 · JPEG" src="/img/dvd-filter-notes/76b7e696e8314efd80f7.png" width="336" height="376" loading="lazy"></figure><figure><figcaption>曲线</figcaption><img alt="八音盒 · 暗部 · 曲线" src="/img/dvd-filter-notes/8634c70a1d26c45ad3e4.png" width="336" height="376" loading="lazy"></figure><figure><figcaption>曲线 + 邻域外推</figcaption><img alt="八音盒 · 暗部 · 曲线 + 邻域外推" src="/img/dvd-filter-notes/72e4e6dfcd1f8cc52f1b.png" width="336" height="376" loading="lazy"></figure></section><p>只在三个分量全为 0 的点上试填.头发的斜线大部分在 JPEG 里就有,右图没有证据说明新填的颜色是对的.</p><details><summary>看处理函数</summary><pre># labmath.py
+def cliplevel(a,white):
+    # Only extrapolate where all channels hit the same endpoint.
+    mask=np.all(a==(255 if white else 0),axis=2)
+    lo=255-a if white else a
+    z=255*(lo/255)**.6
+    t=nd.gaussian_filter(z,(7,7,0))/np.maximum(.001,nd.gaussian_filter((~mask).astype(float),7))[...,None]
+    z[mask]=t[mask]
+    return 255-z if white else z</pre></details>
+<h3>八音盒 · 高光<a href="/post/dvd-filter-notes/#caselevels80">看正文 ↗</a></h3><section><figure><figcaption>JPEG</figcaption><img alt="八音盒 · 高光 · JPEG" src="/img/dvd-filter-notes/a5508d790f288a2aa04e.png" width="736" height="432" loading="lazy"></figure><figure><figcaption>曲线</figcaption><img alt="八音盒 · 高光 · 曲线" src="/img/dvd-filter-notes/8de90d34f1a38be33ce2.png" width="736" height="432" loading="lazy"></figure><figure><figcaption>曲线 + 邻域外推</figcaption><img alt="八音盒 · 高光 · 曲线 + 邻域外推" src="/img/dvd-filter-notes/5354b6c9cd64737b08b0.png" width="736" height="432" loading="lazy"></figure></section><p>白墙附近拿邻居的颜色往里填.看天和墙交界的地方,压暗以后反而把原来纯白的区域勾出来了.</p><details><summary>看处理函数</summary><pre># labmath.py
+def cliplevel(a,white):
+    # Only extrapolate where all channels hit the same endpoint.
+    mask=np.all(a==(255 if white else 0),axis=2)
+    lo=255-a if white else a
+    z=255*(lo/255)**.6
+    t=nd.gaussian_filter(z,(7,7,0))/np.maximum(.001,nd.gaussian_filter((~mask).astype(float),7))[...,None]
+    z[mask]=t[mask]
+    return 255-z if white else z</pre></details><h2 id="line">线条旁边,是多了一条还是少了一条?</h2>
+<h3>凉宫 · 挑头发<a href="/post/dvd-filter-notes/#caseink">看正文 ↗</a></h3><section><figure><figcaption>原图</figcaption><img alt="凉宫 · 挑头发 · 原图" src="/img/dvd-filter-notes/a5c32c7c0edfad54a18e.png" width="104" height="86" loading="lazy"></figure><figure><figcaption>Sobel 加亮度</figcaption><img alt="凉宫 · 挑头发 · Sobel 加亮度" src="/img/dvd-filter-notes/2c73dba78e8b43b54924.png" width="104" height="86" loading="lazy"></figure><figure><figcaption>降噪后再判边</figcaption><img alt="凉宫 · 挑头发 · 降噪后再判边" src="/img/dvd-filter-notes/aadde41ce84cfa670c3c.png" width="104" height="86" loading="lazy"></figure></section><p>白的地方会被选中.右边把大半块头发都选进去了,想只处理发丝的话,这个 mask 太宽.</p><details><summary>看处理函数</summary><pre># labmath.py
+def ink(a):
+    y=Y(a)
+    soft=infer(net,&#x27;noise&#x27;,y)
+    mag=nd.gaussian_gradient_magnitude(soft,1)
+    return nd.maximum_filter(((mag&gt;15)|(soft&lt;78)).astype(float),2)*255</pre></details>
+<h3>福星小子 · 还没重压<a href="/post/dvd-filter-notes/#casering">看正文 ↗</a></h3><section><figure><figcaption>配场后</figcaption><img alt="福星小子 · 还没重压 · 配场后" src="/img/dvd-filter-notes/b7d9e51eba5a4c0746cd.png" width="43" height="38" loading="lazy"></figure><figure><figcaption>正文局部去暗边</figcaption><img alt="福星小子 · 还没重压 · 正文局部去暗边" src="/img/dvd-filter-notes/7801e7854c7fafbd4aa9.png" width="43" height="38" loading="lazy"></figure><figure><figcaption>CNN 去锐化</figcaption><img alt="福星小子 · 还没重压 · CNN 去锐化" src="/img/dvd-filter-notes/10d6cb5ba07e83d3d335.png" width="43" height="38" loading="lazy"></figure></section><p>看粉色拐角外面.如果那条暗边就是画上去的,去得越干净反而错得越多.</p><details><summary>看处理函数</summary><pre># labmath.py
+def cnn(a,mode):
+    return lum(a,infer(net,mode,Y(a)))</pre></details>
+<h3>同一帧 · 再用 MPEG-2 压一次<a href="/post/dvd-filter-notes/#casering">看正文 ↗</a></h3><section><figure><figcaption>q31 · 28.12 dB</figcaption><img alt="同一帧 · 再用 MPEG-2 压一次 · q31 · 28.12 dB" src="/img/dvd-filter-notes/085fa9c2db70ed98a45c.png" width="43" height="38" loading="lazy"></figure><figure><figcaption>局部 · 27.59 dB</figcaption><img alt="同一帧 · 再用 MPEG-2 压一次 · 局部 · 27.59 dB" src="/img/dvd-filter-notes/841805a20dd556f4c6aa.png" width="43" height="38" loading="lazy"></figure><figure><figcaption>CNN · 26.90 dB</figcaption><img alt="同一帧 · 再用 MPEG-2 压一次 · CNN · 26.90 dB" src="/img/dvd-filter-notes/f8e9e37a992239a13ce9.png" width="43" height="38" loading="lazy"></figure></section><p>参考是上一排左图.这块只有 43×38,右边比输入还差.网络练的是锐化产生的边,这里量化连线本身都改了.本页有参考图的三个旧实验均从存下来的 RGB 裁片按 0.299R + 0.587G + 0.114B 算灰度,候选先取整到 8 bit.</p><details><summary>看处理函数</summary><pre># labmath.py
+def cnn(a,mode):
+    return lum(a,infer(net,mode,Y(a)))</pre></details>
+<h3>福星小子 · 人为取整<a href="/post/dvd-filter-notes/#caseband">看正文 ↗</a></h3><section><figure><figcaption>输入 · 37.39 dB</figcaption><img alt="福星小子 · 人为取整 · 输入 · 37.39 dB" src="/img/dvd-filter-notes/81ef3fba76c466ee1ea6.png" width="264" height="182" loading="lazy"></figure><figure><figcaption>neo_f3kdb · 39.53 dB</figcaption><img alt="福星小子 · 人为取整 · neo_f3kdb · 39.53 dB" src="/img/dvd-filter-notes/a3e2990e4884feda2518.png" width="264" height="182" loading="lazy"></figure><figure><figcaption>CNN · 40.23 dB</figcaption><img alt="福星小子 · 人为取整 · CNN · 40.23 dB" src="/img/dvd-filter-notes/f1520dff8e108c7736cf.png" width="264" height="182" loading="lazy"></figure></section><p>参考是取整前的裁片.右图只动亮度,分数没算 U,V.天空还留着色阶,这 0.70 dB 不能当成整张彩色图都更好.</p><details><summary>看处理函数</summary><pre># labmath.py
+def cnn(a,mode):
+    return lum(a,infer(net,mode,Y(a)))</pre></details>
+<h3>龙珠 Z · RM 天空<a href="/post/dvd-filter-notes/#casedbsky">看正文 ↗</a></h3><section><figure><figcaption>原帧</figcaption><img alt="龙珠 Z · RM 天空 · 原帧" src="/img/dvd-filter-notes/59429aaef4a5a8c98bb1.png" width="96" height="63" loading="lazy"></figure><figure><figcaption>neo_f3kdb</figcaption><img alt="龙珠 Z · RM 天空 · neo_f3kdb" src="/img/dvd-filter-notes/83665e5a0cfb11642885.png" width="96" height="63" loading="lazy"></figure><figure><figcaption>CNN + 限幅平滑</figcaption><img alt="龙珠 Z · RM 天空 · CNN + 限幅平滑" src="/img/dvd-filter-notes/e6e01c5d3ecc4add502a.png" width="96" height="63" loading="lazy"></figure></section><p>右图每个 RGB 分量最多离开输入 5 级.能压一部分色块,上面那道蓝的还看得见.五级是给这张图试的,不知道当初实际用了什么量化步长.</p><details><summary>看处理函数</summary><pre># labmath.py
+def band(a):
+    y=Y(a)
+    p=infer(net,&#x27;band&#x27;,y)
+    t=lum(a,p)
+    for _ in range(8):
+        t=np.clip(nd.gaussian_filter(t,(2,2,0)),a-5,a+5)
+    return t</pre></details>
+<h3>Vandread · 方块<a href="/post/dvd-filter-notes/#casewmv">看正文 ↗</a></h3><section><figure><figcaption>WMV8</figcaption><img alt="Vandread · 方块 · WMV8" src="/img/dvd-filter-notes/7c2a3e121de5030f7ff2.png" width="144" height="100" loading="lazy"></figure><figure><figcaption>双边滤波</figcaption><img alt="Vandread · 方块 · 双边滤波" src="/img/dvd-filter-notes/6f34bc74954e9e89c436.png" width="144" height="100" loading="lazy"></figure><figure><figcaption>块偏移 CNN</figcaption><img alt="Vandread · 方块 · 块偏移 CNN" src="/img/dvd-filter-notes/ce32bcc184a93442f2e3.png" width="144" height="100" loading="lazy"></figure></section><p>蓝底和白字都带细纹.训练时一块只加一个常数,真 WMV 里边缘周围还有别的东西.</p><details><summary>看处理函数</summary><pre># labmath.py
+def cnn(a,mode):
+    return lum(a,infer(net,mode,Y(a)))</pre></details><h2 id="time">能从隔壁一帧拿到什么?</h2>
+<h3>Vandread · 同一行 GONZO<a href="/post/dvd-filter-notes/#caseoptext">看正文 ↗</a></h3><section><figure><figcaption>第 235 帧</figcaption><img alt="Vandread · 同一行 GONZO · 第 235 帧" src="/img/dvd-filter-notes/609c5e8dd1883b21ff74.png" width="164" height="102" loading="lazy"></figure><figure><figcaption>七张取中值 + mask</figcaption><img alt="Vandread · 同一行 GONZO · 七张取中值 + mask" src="/img/dvd-filter-notes/92e063976aca2c5b03d3.png" width="164" height="102" loading="lazy"></figure><figure><figcaption>七张中值作第二路输入</figcaption><img alt="Vandread · 同一行 GONZO · 七张中值作第二路输入" src="/img/dvd-filter-notes/9cc778883493d6638cfe.png" width="164" height="102" loading="lazy"></figure></section><p>七帧散在 178～242 之间,不是七张连续帧.网络只接收当前亮度和中值,最后也只换字附近的亮度.</p><details><summary>看处理函数</summary><pre># labmath.py
+def medtext():
+    import real
+    frames=real.source(&#x27;op&#x27;)
+    stack=np.stack([np.asarray(real.core.resize.Bicubic(c,format=real.vs.YUV444P8).get_frame(0)[0])[118:220,386:550] for c in frames.values()]).astype(float)
+    # Compare the temporal median with the current brightness only on lettering.
+    a=read(&#x27;rtextraw&#x27;)
+    med=np.median(stack,0)
+    mask=nd.maximum_filter((med&lt;61).astype(float),5)
+    d=infer(net,&#x27;temporal&#x27;,stack[5],med)
+    return lum(a,Y(a)+mask*(d-stack[5])*255/219)</pre></details>
+<h3>龙珠 Z · 星星<a href="/post/dvd-filter-notes/#casestar">看正文 ↗</a></h3><section><figure><figcaption>第 159 帧</figcaption><img alt="龙珠 Z · 星星 · 第 159 帧" src="/img/dvd-filter-notes/c576f28e24535691b2f5.png" width="32" height="24" loading="lazy"></figure><figure><figcaption>对齐取中值</figcaption><img alt="龙珠 Z · 星星 · 对齐取中值" src="/img/dvd-filter-notes/0cc132c52cac518189bc.png" width="32" height="24" loading="lazy"></figure><figure><figcaption>对齐 + 亮度差判断 + CNN</figcaption><img alt="龙珠 Z · 星星 · 对齐 + 亮度差判断 + CNN" src="/img/dvd-filter-notes/3256ad201746b4697cfc.png" width="32" height="24" loading="lazy"></figure></section><p>前后各找一张,错开五格以内,只在 32×24 这块找.留意小星星还剩几个点.只要错开一格,这几个点就很容易被当成噪声.</p><details><summary>看处理函数</summary><pre># labmath.py
+def stars():
+    f=np.load(&#x27;stars.npz&#x27;)[&#x27;y&#x27;].astype(float)
+    mid=f[1,179:203,8:40]
+    def best(frame):
+        tiles=[frame[y:y+24,x:x+32] for y in range(174,185) for x in range(3,14)]
+        return min(tiles,key=lambda t:np.minimum(abs(t-mid),50).mean())
+    pair=(best(f[0])+best(f[2]))/2
+    r=infer(net,&#x27;temporal&#x27;,mid,pair)
+    return np.where(abs(pair-mid)&lt;16,.5*(pair+mid),r)</pre></details>
+<h3>放大以后叠的字 · 模拟<a href="/post/dvd-filter-notes/#casecredit">看正文 ↗</a></h3><section><figure><figcaption>叠字后</figcaption><img alt="放大以后叠的字 · 模拟 · 叠字后" src="/img/dvd-filter-notes/90dc0c6b0bed53267bab.png" width="298" height="80" loading="lazy"></figure><figure><figcaption>原脚本保留字</figcaption><img alt="放大以后叠的字 · 模拟 · 原脚本保留字" src="/img/dvd-filter-notes/554d62992de6a9062f02.png" width="298" height="80" loading="lazy"></figure><figure><figcaption>缩放残差 + CNN</figcaption><img alt="放大以后叠的字 · 模拟 · 缩放残差 + CNN" src="/img/dvd-filter-notes/aa00f7370669f8959533.png" width="298" height="80" loading="lazy"></figure></section><p>右边只用这块裁片估 mask,字旁边能看到浅浅的一圈.原脚本用整帧和已知 kernel,这里没必要为了上网络换掉它.</p><details><summary>看处理函数</summary><pre># labmath.py
+def titles(a):
+    y=Y(a)
+    # Solve a constrained residual only outside the detected caption.
+    shrunk=nd.zoom(y,.5,order=1)
+    back=nd.zoom(shrunk,2,order=1)
+    mask=nd.maximum_filter((abs(y-back)&gt;12).astype(float),5)
+    return y+(1-mask)*(infer(net,&#x27;block&#x27;,back)-y)</pre></details>
+<h3>Bilinear · 模拟放大两倍<a href="/post/dvd-filter-notes/#casecredit">看正文 ↗</a></h3><section><figure><figcaption>小图</figcaption><img alt="Bilinear · 模拟放大两倍 · 小图" src="/img/dvd-filter-notes/76887a6e6cdf6180c3ee.png" width="150" height="66" loading="lazy"></figure><figure><figcaption>两倍输入,等宽显示</figcaption><img alt="Bilinear · 模拟放大两倍 · 两倍输入,等宽显示" src="/img/dvd-filter-notes/f715bff090327d84955c.png" width="300" height="132" loading="lazy"></figure><figure><figcaption>伪逆求解</figcaption><img alt="Bilinear · 模拟放大两倍 · 伪逆求解" src="/img/dvd-filter-notes/44f62ea471b97eb01bae.png" width="150" height="66" loading="lazy"></figure></section><p>单独取一块 150×66 的图重做,误差平均每点 0.078 级.这里从裁片开始放大,边界跟整帧跑完再切有区别.</p><details><summary>看处理函数</summary><pre># labmath.py
+def descale():
+    # 2x bilinear observation, with an eight pixel native margin.
+    a=np.asarray(Image.open(&#x27;lesson/scaleoriginal.png&#x27;),float)
+    def matrix(n):
+        x=np.clip((np.arange(2*n)+.5)/2-.5,0,n-1)
+        return np.maximum(0,1-np.abs(x[:,None]-np.arange(n)))
+    u,v=[matrix(n) for n in a.shape]
+    high=np.rint(u@a@v.T)
+    low=np.linalg.pinv(u)@high@np.linalg.pinv(v).T
+    return high,low</pre></details><h2 id="patch">真有第二份片源的时候</h2>
+<h3>WEB · 本地制成的两路 x264<a href="/post/dvd-filter-notes/#caseweb">看正文 ↗</a></h3><section><figure><figcaption>A · 29.38 dB</figcaption><img alt="WEB · 本地制成的两路 x264 · A · 29.38 dB" src="/img/dvd-filter-notes/3ca956926ee3c84ef032.png" width="163" height="143" loading="lazy"></figure><figure><figcaption>B 对齐 · 42.51 dB</figcaption><img alt="WEB · 本地制成的两路 x264 · B 对齐 · 42.51 dB" src="/img/dvd-filter-notes/fa3e84b2f75daaeac23a.png" width="163" height="143" loading="lazy"></figure><figure><figcaption>只让 CNN 看 A · 29.32 dB</figcaption><img alt="WEB · 本地制成的两路 x264 · 只让 CNN 看 A · 29.32 dB" src="/img/dvd-filter-notes/41a4de0b4e383ec8c221.png" width="163" height="143" loading="lazy"></figure></section><p>这组有压制前的参考.第二份对齐以后,多出 13.13 dB.右边从 A 单独猜,连输入都没赢.</p><details><summary>看处理函数</summary><pre># labmath.py
+def cnn(a,mode):
+    return lum(a,infer(net,mode,Y(a)))</pre></details>
+<h3>龙珠 Z · 英文字幕<a href="/post/dvd-filter-notes/#casedonor">看正文 ↗</a></h3><section><figure><figcaption>第 500 帧</figcaption><img alt="龙珠 Z · 英文字幕 · 第 500 帧" src="/img/dvd-filter-notes/f5b7f09720f0aa21035b.png" width="320" height="170" loading="lazy"></figure><figure><figcaption>整块取第 463 帧</figcaption><img alt="龙珠 Z · 英文字幕 · 整块取第 463 帧" src="/img/dvd-filter-notes/71201d74b6e34b3dcf55.png" width="320" height="170" loading="lazy"></figure><figure><figcaption>只换差异明显的地方</figcaption><img alt="龙珠 Z · 英文字幕 · 只换差异明显的地方" src="/img/dvd-filter-notes/f44485f8f12ccdee6a71.png" width="320" height="170" loading="lazy"></figure></section><p>只动字幕那一条.差得少的点留在原地,容易漏掉字的半透明边.</p><details><summary>看处理函数</summary><pre># labmath.py
+def donor(a):
+    b=read(&#x27;rrmdonor&#x27;)
+    region=np.zeros(a.shape[:2],bool)
+    region[126:156,48:272]=True
+    mask=nd.gaussian_filter(nd.maximum_filter((region&amp;(abs(Y(a)-Y(b))&gt;31)).astype(float),5),.8)
+    return a+(b-a)*mask[:,:,None]</pre></details>
+<h3>高达 · #322<a href="/post/dvd-filter-notes/#casesky322">看正文 ↗</a></h3><section><figure><figcaption>原帧</figcaption><img alt="高达 · #322 · 原帧" src="/img/dvd-filter-notes/96ef304d4b4c5c0022c4.png" width="348" height="160" loading="lazy"></figure><figure><figcaption>横向插值</figcaption><img alt="高达 · #322 · 横向插值" src="/img/dvd-filter-notes/2f0205b66c7f6fd48abf.png" width="348" height="160" loading="lazy"></figure><figure><figcaption>拟合背景 + 扩散 + CNN</figcaption><img alt="高达 · #322 · 拟合背景 + 扩散 + CNN" src="/img/dvd-filter-notes/beb9a59141fcc01b8deb.png" width="348" height="160" loading="lazy"></figure></section><p>按亮度找出字和描边,二次曲面先打底,再从周围往里填.背景简单时可以试,没被拍到的星星补不回来.</p><details><summary>看处理函数</summary><pre># labmath.py
+def sky(a,n):
+    y,x=np.indices(a.shape[:2])
+    brightness=Y(a)
+    if n==322:
+        bad=(brightness&lt;26)|(brightness&gt;63)
+    else:
+        bad=(y&gt;=82)&amp;(y&lt;148)&amp;(x&lt;218)&amp;(y&gt;82+(x-150)*.35)&amp;((brightness&lt;10)|(brightness&gt;90))
+    mask=nd.maximum_filter(bad,5)
+    r=a.copy()
+    if n==322:
+        terms=np.stack([np.ones_like(x),x,y,x*y,x*x,y*y],axis=2)
+        fit=np.linalg.lstsq(terms[~mask],a[~mask],rcond=None)[0]
+        r[mask]=terms[mask]@fit
+    for _ in range(250):
+        r[mask]=nd.uniform_filter(r,(5,5,1))[mask]
+    yy=Y(r)
+    return lum(r,np.where(mask,infer(net,&#x27;hole&#x27;,yy,mask=mask),yy))</pre></details>
+<h3>高达 · #388<a href="/post/dvd-filter-notes/#casesky388">看正文 ↗</a></h3><section><figure><figcaption>原帧</figcaption><img alt="高达 · #388 · 原帧" src="/img/dvd-filter-notes/4c953e897c47ca1e7c1f.png" width="310" height="160" loading="lazy"></figure><figure><figcaption>沿光带补</figcaption><img alt="高达 · #388 · 沿光带补" src="/img/dvd-filter-notes/0e21d0fad9afc95e7a5d.png" width="310" height="160" loading="lazy"></figure><figure><figcaption>限定区域 + 扩散 + CNN</figcaption><img alt="高达 · #388 · 限定区域 + 扩散 + CNN" src="/img/dvd-filter-notes/fcd7c6824cc2ad77e106.png" width="310" height="160" loading="lazy"></figure></section><p>前面那条光的延长线稍微算错一点,描边就容易被拐进来.这两个 CNN 补图都是先拿周围扩散,网络只调遮挡区的亮度.</p><details><summary>看处理函数</summary><pre># labmath.py
+def sky(a,n):
+    y,x=np.indices(a.shape[:2])
+    brightness=Y(a)
+    if n==322:
+        bad=(brightness&lt;26)|(brightness&gt;63)
+    else:
+        bad=(y&gt;=82)&amp;(y&lt;148)&amp;(x&lt;218)&amp;(y&gt;82+(x-150)*.35)&amp;((brightness&lt;10)|(brightness&gt;90))
+    mask=nd.maximum_filter(bad,5)
+    r=a.copy()
+    if n==322:
+        terms=np.stack([np.ones_like(x),x,y,x*y,x*x,y*y],axis=2)
+        fit=np.linalg.lstsq(terms[~mask],a[~mask],rcond=None)[0]
+        r[mask]=terms[mask]@fit
+    for _ in range(250):
+        r[mask]=nd.uniform_filter(r,(5,5,1))[mask]
+    yy=Y(r)
+    return lum(r,np.where(mask,infer(net,&#x27;hole&#x27;,yy,mask=mask),yy))</pre></details><h2 id="extra">附表里剩下的几种,借手头的图试试</h2><p>以下都没有声称拿到了表里的发行版.只借一种现象,看看脚本会怎么反应.</p>
+<h3>锯齿 · 演唱会的灯<a href="/post/dvd-filter-notes/#casedouble">看正文 ↗</a></h3><section><figure><figcaption>重复场截图</figcaption><img alt="锯齿 · 演唱会的灯 · 重复场截图" src="/img/dvd-filter-notes/8ff5a783057d8fa512f8.png" width="63" height="58" loading="lazy"></figure><figure><figcaption>抽行倍线</figcaption><img alt="锯齿 · 演唱会的灯 · 抽行倍线" src="/img/dvd-filter-notes/e09492043529e14cfddc.png" width="63" height="58" loading="lazy"></figure><figure><figcaption>边缘附近做 AA</figcaption><img alt="锯齿 · 演唱会的灯 · 边缘附近做 AA" src="/img/dvd-filter-notes/5343e706d64b6db9c299.png" width="63" height="58" loading="lazy"></figure></section><p>同一个台阶也可以当锯齿去修.重复行的规律还在时,先处理重复场比较直接.</p><details><summary>看处理函数</summary><pre># labmath.py
+def aa(a):
+    y=Y(a)
+    q=infer(net,&#x27;aa&#x27;,y)
+    mask=nd.maximum_filter(np.clip(nd.gaussian_gradient_magnitude(y,1)/30,0,1),3)
+    return lum(a,y+(q-y)*mask)</pre></details>
+<h3>预告字幕有锯齿 · 模拟<a href="/post/dvd-filter-notes/#casecredit">看正文 ↗</a></h3><section><figure><figcaption>只把字附近降采样</figcaption><img alt="预告字幕有锯齿 · 模拟 · 只把字附近降采样" src="/img/dvd-filter-notes/0db172254de7c4b08ca4.png" width="298" height="80" loading="lazy"></figure><figure><figcaption>全图 AA</figcaption><img alt="预告字幕有锯齿 · 模拟 · 全图 AA" src="/img/dvd-filter-notes/1e7a1adda6450a440af3.png" width="298" height="80" loading="lazy"></figure><figure><figcaption>只在字附近 AA</figcaption><img alt="预告字幕有锯齿 · 模拟 · 只在字附近 AA" src="/img/dvd-filter-notes/f5160c20d7b25157c7db.png" width="298" height="80" loading="lazy"></figure></section><p>这里拿模拟前的白字位置当已知 mask,演示的是为什么要分层.原始 staff 是点阵字,变圆润也可能损失字形.</p><details><summary>看处理函数</summary><pre># labmath.py
+def caption_aa():
+    a=read(&#x27;creditsource&#x27;)
+    low=a[::2,::2].repeat(2,0).repeat(2,1)
+    mask=nd.maximum_filter(Y(a)&gt;220,5)
+    bad=np.where(mask[...,None],low,a)
+    return bad,aa(bad),np.where(mask[...,None],aa(bad),bad)</pre></details>
+<h3>颗粒 · 模拟<a href="/post/dvd-filter-notes/#casenoise">看正文 ↗</a></h3><section><figure><figcaption>加 σ7 随机颗粒</figcaption><img alt="颗粒 · 模拟 · 加 σ7 随机颗粒" src="/img/dvd-filter-notes/de25ba8fda8379ddfde3.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>全去噪</figcaption><img alt="颗粒 · 模拟 · 全去噪" src="/img/dvd-filter-notes/9873a36e923119b348b1.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>加回 45% 残差</figcaption><img alt="颗粒 · 模拟 · 加回 45% 残差" src="/img/dvd-filter-notes/1fb851e356f6e517fc66.png" width="256" height="192" loading="lazy"></figure></section><p>不是实拍胶片扫描.往回加的残差也会带回去噪时误删的线条,不能把里面每一个点都当成胶片颗粒.</p><details><summary>看处理函数</summary><pre># labmath.py
+def film():
+    orig=np.load(&#x27;lab/fields.npz&#x27;)[&#x27;seq&#x27;][2].astype(float)
+    rng=np.random.default_rng(12)
+    grain=rng.normal(0,7,orig.shape)
+    a=quant(orig+grain).astype(float)
+    clean=infer(net,&#x27;noise&#x27;,a)
+    # Visual experiment only. Random noise is not scanned film grain.
+    return a,clean,clean+.45*(a-clean)</pre></details>
+<h3>dither 经 x264 · 模拟<a href="/post/dvd-filter-notes/#casedbsky">看正文 ↗</a></h3><section><figure><figcaption>不撒</figcaption><img alt="dither 经 x264 · 模拟 · 不撒" src="/img/dvd-filter-notes/995a9fa08dfdcf724a24.png" width="96" height="63" loading="lazy"></figure><figure><figcaption>±0.5 级</figcaption><img alt="dither 经 x264 · 模拟 · ±0.5 级" src="/img/dvd-filter-notes/db7cd74a5c5e7cb6bd4f.png" width="96" height="63" loading="lazy"></figure><figure><figcaption>±2.5 级</figcaption><img alt="dither 经 x264 · 模拟 · ±2.5 级" src="/img/dvd-filter-notes/3faf042836ab0b52c669.png" width="96" height="63" loading="lazy"></figure></section><p>从龙珠 RM 同一帧做 12 张,每张换一份均匀噪声.整帧 x264 QP 24 编码后解码,这里只截第 6 帧.三条码流分别为 2695、2799、2930 字节.天空裁片逐点算时间标准差再平均是 0.012、0.045、0.003.这次没复现明显的游动色块,三张看起来几乎一样.</p><details><summary>看处理函数</summary><pre># labtrial.py
+def encode(callback=None):
+    a=np.load(&#x27;stills/extra.npz&#x27;)[&#x27;sky&#x27;][0,:240].astype(float)
+    rng=np.random.default_rng(531)
+    s=nd.gaussian_filter(a,2)
+    d=rng.uniform(-.5,.5,(12,240,320))
+    for amp in [0,1,5]:
+        seq=quant(s+amp*d)
+        def run(args,b):
+            return sp.check_output([&#x27;ffmpeg&#x27;,&#x27;-v&#x27;,&#x27;error&#x27;,*args,&#x27;pipe:1&#x27;],input=b)
+        h=run([&#x27;-f&#x27;,&#x27;rawvideo&#x27;,&#x27;-s&#x27;,&#x27;320x240&#x27;,&#x27;-pix_fmt&#x27;,&#x27;gray&#x27;,&#x27;-r&#x27;,&#x27;24&#x27;,&#x27;-i&#x27;,&#x27;-&#x27;,&#x27;-an&#x27;,&#x27;-c:v&#x27;,&#x27;libx264&#x27;,&#x27;-threads&#x27;,&#x27;1&#x27;,&#x27;-qp&#x27;,&#x27;24&#x27;,&#x27;-pix_fmt&#x27;,&#x27;yuv420p&#x27;,&#x27;-f&#x27;,&#x27;h264&#x27;],seq.tobytes())
+        a=run([&#x27;-i&#x27;,&#x27;-&#x27;,&#x27;-pix_fmt&#x27;,&#x27;gray&#x27;,&#x27;-f&#x27;,&#x27;rawvideo&#x27;],h)
+        v=np.frombuffer(a,&#x27;u1&#x27;).reshape(12,240,320)[:,36:99,42:138]
+        if callback:callback(amp,v)
+        print(&#x27;dither&#x27;,amp,len(h),round(v.std(axis=0).mean().item(),3))
+        Image.fromarray(v[6]).save(&#x27;lab/dither%d.png&#x27;%amp)</pre></details>
+<h3>抖动 · 模拟<a href="/post/dvd-filter-notes/#case543">看正文 ↗</a></h3><section><figure><figcaption>第 0 帧</figcaption><img alt="抖动 · 模拟 · 第 0 帧" src="/img/dvd-filter-notes/01a05b05884e8440ad91.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>第 2 帧</figcaption><img alt="抖动 · 模拟 · 第 2 帧" src="/img/dvd-filter-notes/1ef777c2112f31607d03.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>相位相关对齐</figcaption><img alt="抖动 · 模拟 · 相位相关对齐" src="/img/dvd-filter-notes/ce20e669e973a00a5a1d.png" width="256" height="192" loading="lazy"></figure></section><p>同一张脸循环移位再加噪,五帧整数平移都找对了.这里没有镜头平移、旋转或人物动作,所以不能用它来判断哪一段该防抖.</p><details><summary>看处理函数</summary><pre># labtrial.py
+def jitter():
+    ref=Y(read(&#x27;543outfull&#x27;))[36:228,200:456].round()
+    rng=np.random.default_rng(40)
+    shifts=[(0,0),(1,-2),(-2,3),(1,2),(-1,-2)]
+    frames=[quant(np.roll(ref,s,(0,1))+rng.normal(0,3,ref.shape)).astype(float) for s in shifts]
+    f=np.fft.fft2(frames[0])
+    for j,v in enumerate(frames):
+        p=f*np.fft.fft2(v).conj()
+        corr=np.fft.ifft2(p/(abs(p)+1e-6)).real
+        dy,dx=np.unravel_index(corr.argmax(),ref.shape)
+        d=(np.array([dy,dx])+np.array(ref.shape)//2)%ref.shape-np.array(ref.shape)//2
+        print(&#x27;jitter&#x27;,j,d.tolist())
+        if j==2:
+            for name,r in [(&#x27;first&#x27;,frames[0]),(&#x27;raw&#x27;,v),(&#x27;fixed&#x27;,np.roll(v,d,(0,1)))]:
+                Image.fromarray(quant(r)).save(&#x27;lab/jitter&#x27;+name+&#x27;.png&#x27;)</pre></details>
+<h3>两种 range · 模拟<a href="/post/dvd-filter-notes/#caselevels70">看正文 ↗</a></h3><section><figure><figcaption>左边压到 16～235</figcaption><img alt="两种 range · 模拟 · 左边压到 16～235" src="/img/dvd-filter-notes/4fd22fab08c775dbc95a.png" width="240" height="180" loading="lazy"></figure><figure><figcaption>整张拉开</figcaption><img alt="两种 range · 模拟 · 整张拉开" src="/img/dvd-filter-notes/dc081f043e1389038846.png" width="240" height="180" loading="lazy"></figure><figure><figcaption>只处理左半</figcaption><img alt="两种 range · 模拟 · 只处理左半" src="/img/dvd-filter-notes/a3eb1776e213c0f1ce87.png" width="240" height="180" loading="lazy"></figure></section><p>把凉宫同一张图左右分别按两种范围存,按已知分界处理.直接在 RGB 做示意,没有检测某个发行版的变更帧.</p><details><summary>看处理函数</summary><pre># labmath.py
+def splitrange():
+    ref=read(&#x27;rdance704&#x27;)[70:250,140:380]
+    a=np.concatenate([ref[:,:120]*219/255+16,ref[:,120:]],axis=1).round()
+    return a,yuvfull(a),np.concatenate([yuvfull(a[:,:120]),a[:,120:]],axis=1)</pre></details>
+<h3>两套场加一层字 · 模拟<a href="/post/dvd-filter-notes/#casemix">看正文 ↗</a></h3><section><figure><figcaption>错配 + 两场字位不同</figcaption><img alt="两套场加一层字 · 模拟 · 错配 + 两场字位不同" src="/img/dvd-filter-notes/04cba6fcf9f55825dec0.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>统一借前一场</figcaption><img alt="两套场加一层字 · 模拟 · 统一借前一场" src="/img/dvd-filter-notes/b2d7dcfd593909ca0adf.png" width="256" height="192" loading="lazy"></figure><figure><figcaption>左右分配 + 字单独补行</figcaption><img alt="两套场加一层字 · 模拟 · 左右分配 + 字单独补行" src="/img/dvd-filter-notes/3f57d2f208a517b88b08.png" width="256" height="192" loading="lazy"></figure></section><p>借第 540、542、544 帧人为构造两边要向不同方向借场的情况.字的位置和分区已知,单独补奇数行.这是两种相位相撞的一帧,没声称反推出整段 24/30/60 的节奏.</p>
+<h3>重画过的地方还换么? · 代用镜头<a href="/post/dvd-filter-notes/#casedonor">看正文 ↗</a></h3><section><figure><figcaption>目标</figcaption><img alt="重画过的地方还换么? · 代用镜头 · 目标" src="/img/dvd-filter-notes/f5b7f09720f0aa21035b.png" width="320" height="170" loading="lazy"></figure><figure><figcaption>候选</figcaption><img alt="重画过的地方还换么? · 代用镜头 · 候选" src="/img/dvd-filter-notes/3e2fa8a1a6f06c5b64f8.png" width="320" height="170" loading="lazy"></figure><figure><figcaption>差得多就留下原图</figcaption><img alt="重画过的地方还换么? · 代用镜头 · 差得多就留下原图" src="/img/dvd-filter-notes/3105d9c7a051cf8be790.png" width="320" height="170" loading="lazy"></figure></section><p>这里只用龙珠两张嘴形有变化的图代替两个版本.大块差异能挡住,小块会漏,连字幕也可能被留下.它只能提醒人回去看,没有识别出哪些像素是重画.</p><details><summary>看处理函数</summary><pre># labmath.py
+def detect_edit():
+    a=read(&#x27;rrmraw&#x27;);b=read(&#x27;rrmdonor&#x27;)
+    diff=nd.gaussian_filter(abs(Y(a)-Y(b)),3)
+    return np.where((diff&gt;18)[...,None],a,b)</pre></details><h2 id="code">这页的脚本</h2><p>从本地实验目录根目录运行.每组图的裁切、通道、选帧和调用参数在下面.没把几个程序串起来当整集的 preset.单独打开本页不用装 Python.</p><details><summary>labmath.py</summary><pre>import numpy as np
+from scipy import ndimage as nd
+from PIL import Image
+from labnet import load,infer
+from labnoise import quant
+net=load()
+def read(name):
+    return np.array(Image.open(&#x27;lesson/&#x27;+name+&#x27;.png&#x27;).convert(&#x27;RGB&#x27;),float)
+def Y(a):
+    return a@np.array([.299,.587,.114]) if a.ndim==3 else a
+def lum(a,y):
+    return a+(y-Y(a))[...,None] if a.ndim==3 else y
+def cnn(a,mode):
+    return lum(a,infer(net,mode,Y(a)))
+def fill(a,odd=1):
+    # Keep one parity exactly. Predict only the absent rows.
+    y=Y(a)
+    seed=a.copy()
+    rows=np.arange(odd,len(a),2)
+    idx=rows+(1-2*odd)
+    seed[rows]=a[np.where(idx&lt;len(a),idx,len(a)-2)]
+    mask=np.indices(y.shape)[0]%2==odd
+    rgb=seed.copy()
+    rgb[mask]=nd.uniform_filter1d(seed,2,axis=0,origin=-1 if odd else 0)[mask]
+    return lum(rgb,np.where(mask,infer(net,&#x27;lines&#x27;,Y(seed),mask=mask),y))
+def match(n):
+    # Search adjacent fields with a local penalty for vertical high frequencies.
+    raw=np.load(&#x27;lab/fields.npz&#x27;)[&#x27;f&#x27;+str(n)].astype(float)
+    top=1 if n!=362 else 0
+    a=raw[1]
+    candidates=[]
+    for f in raw:
+        c=a.copy()
+        c[top::2]=f[top::2]
+        candidates.append(c)
+    candidates.append(fill(a,top))
+    energy=[]
+    for i,c in enumerate(candidates):
+        y=Y(c)
+        d=np.abs(y-nd.uniform_filter1d(y,3,axis=0))
+        energy.append(nd.gaussian_filter(np.minimum(d,32),3)+(1.5 if i==3 else 0))
+    i=np.argmin(energy,axis=0)
+    r=np.take_along_axis(np.stack(candidates),i[None,:,:,None],axis=0)[0]
+    return a,r
+def shift():
+    a=np.array(Image.open(&#x27;lab/shift.png&#x27;).convert(&#x27;RGB&#x27;),float)
+    y=Y(a)
+    uv=a-y[:,:,None]
+    def edge(x):return abs(nd.gaussian_filter(x,(1,1),order=(0,1)))
+    c=edge(uv[:,:,0])+edge(uv[:,:,2])
+    score=[(edge(y)*np.roll(c,-d,axis=1))[:,16:-16].mean() for d in range(-14,15)]
+    dx=int(np.argmax(score))-14
+    print(&#x27;estimated chroma offset&#x27;,dx)
+    return (y[:,:,None]+np.roll(uv,-dx,axis=1))[46:159,447:594]
+def rainbow(a):
+    # Smooth chroma only, using Y to reject pixels across an edge.
+    y=Y(a)
+    uv=a-y[...,None]
+    w=np.zeros_like(y);v=np.zeros_like(a)
+    for j in range(-6,7):
+        for i in range(-6,7):
+            p=np.roll(y,(j,i),(0,1))
+            t=np.exp(-((p-y)/24)**2-(i*i+j*j)/46)
+            w+=t;v+=np.roll(uv,(j,i),(0,1))*t[...,None]
+    r=y[...,None]+v/w[...,None]
+    r[:6]=a[:6];r[-6:]=a[-6:];r[:,:6]=a[:,:6];r[:,-6:]=a[:,-6:]
+    return r
+def dots(a):
+    y=Y(a)
+    mask=nd.maximum_filter(np.clip((a[:,:,0]-y-5)/38,0,1),3)
+    t=infer(net,&#x27;dots&#x27;,y)
+    low=nd.gaussian_filter(y,.94)
+    return lum(a,y+mask*(.4*t+.6*low-y))
+def cliplevel(a,white):
+    # Only extrapolate where all channels hit the same endpoint.
+    mask=np.all(a==(255 if white else 0),axis=2)
+    lo=255-a if white else a
+    z=255*(lo/255)**.6
+    t=nd.gaussian_filter(z,(7,7,0))/np.maximum(.001,nd.gaussian_filter((~mask).astype(float),7))[...,None]
+    z[mask]=t[mask]
+    return 255-z if white else z
+def band(a):
+    y=Y(a)
+    p=infer(net,&#x27;band&#x27;,y)
+    t=lum(a,p)
+    for _ in range(8):
+        t=np.clip(nd.gaussian_filter(t,(2,2,0)),a-5,a+5)
+    return t
+def aa(a):
+    y=Y(a)
+    q=infer(net,&#x27;aa&#x27;,y)
+    mask=nd.maximum_filter(np.clip(nd.gaussian_gradient_magnitude(y,1)/30,0,1),3)
+    return lum(a,y+(q-y)*mask)
+def deblend(a):
+    # Hypothesis only: bottom field = 70% clean + 30% other.
+    b=fill(a,0)
+    top=fill(a,1)
+    return lum(b,infer(net,&#x27;blend&#x27;,Y(b),Y(top)))
+def medtext():
+    import real
+    frames=real.source(&#x27;op&#x27;)
+    stack=np.stack([np.asarray(real.core.resize.Bicubic(c,format=real.vs.YUV444P8).get_frame(0)[0])[118:220,386:550] for c in frames.values()]).astype(float)
+    # Compare the temporal median with the current brightness only on lettering.
+    a=read(&#x27;rtextraw&#x27;)
+    med=np.median(stack,0)
+    mask=nd.maximum_filter((med&lt;61).astype(float),5)
+    d=infer(net,&#x27;temporal&#x27;,stack[5],med)
+    return lum(a,Y(a)+mask*(d-stack[5])*255/219)
+def stars():
+    f=np.load(&#x27;stars.npz&#x27;)[&#x27;y&#x27;].astype(float)
+    mid=f[1,179:203,8:40]
+    def best(frame):
+        tiles=[frame[y:y+24,x:x+32] for y in range(174,185) for x in range(3,14)]
+        return min(tiles,key=lambda t:np.minimum(abs(t-mid),50).mean())
+    pair=(best(f[0])+best(f[2]))/2
+    r=infer(net,&#x27;temporal&#x27;,mid,pair)
+    return np.where(abs(pair-mid)&lt;16,.5*(pair+mid),r)
+def sky(a,n):
+    y,x=np.indices(a.shape[:2])
+    brightness=Y(a)
+    if n==322:
+        bad=(brightness&lt;26)|(brightness&gt;63)
+    else:
+        bad=(y&gt;=82)&amp;(y&lt;148)&amp;(x&lt;218)&amp;(y&gt;82+(x-150)*.35)&amp;((brightness&lt;10)|(brightness&gt;90))
+    mask=nd.maximum_filter(bad,5)
+    r=a.copy()
+    if n==322:
+        terms=np.stack([np.ones_like(x),x,y,x*y,x*x,y*y],axis=2)
+        fit=np.linalg.lstsq(terms[~mask],a[~mask],rcond=None)[0]
+        r[mask]=terms[mask]@fit
+    for _ in range(250):
+        r[mask]=nd.uniform_filter(r,(5,5,1))[mask]
+    yy=Y(r)
+    return lum(r,np.where(mask,infer(net,&#x27;hole&#x27;,yy,mask=mask),yy))
+def donor(a):
+    b=read(&#x27;rrmdonor&#x27;)
+    region=np.zeros(a.shape[:2],bool)
+    region[126:156,48:272]=True
+    mask=nd.gaussian_filter(nd.maximum_filter((region&amp;(abs(Y(a)-Y(b))&gt;31)).astype(float),5),.8)
+    return a+(b-a)*mask[:,:,None]
+def titles(a):
+    y=Y(a)
+    # Solve a constrained residual only outside the detected caption.
+    shrunk=nd.zoom(y,.5,order=1)
+    back=nd.zoom(shrunk,2,order=1)
+    mask=nd.maximum_filter((abs(y-back)&gt;12).astype(float),5)
+    return y+(1-mask)*(infer(net,&#x27;block&#x27;,back)-y)
+def ink(a):
+    y=Y(a)
+    soft=infer(net,&#x27;noise&#x27;,y)
+    mag=nd.gaussian_gradient_magnitude(soft,1)
+    return nd.maximum_filter(((mag&gt;15)|(soft&lt;78)).astype(float),2)*255
+def aspect():
+    from real import source,core,vs
+    a=source(&#x27;dance&#x27;)[200]
+    rgb=core.resize.Lanczos(a,853,480,format=vs.RGB24,matrix_in_s=&#x27;170m&#x27;,range_in_s=&#x27;limited&#x27;)
+    return np.stack([np.array(p) for p in rgb.get_frame(0)],axis=2)[26:456,166:688]
+
+def descale():
+    # 2x bilinear observation, with an eight pixel native margin.
+    a=np.asarray(Image.open(&#x27;lesson/scaleoriginal.png&#x27;),float)
+    def matrix(n):
+        x=np.clip((np.arange(2*n)+.5)/2-.5,0,n-1)
+        return np.maximum(0,1-np.abs(x[:,None]-np.arange(n)))
+    u,v=[matrix(n) for n in a.shape]
+    high=np.rint(u@a@v.T)
+    low=np.linalg.pinv(u)@high@np.linalg.pinv(v).T
+    return high,low
+
+def detect_edit():
+    a=read(&#x27;rrmraw&#x27;);b=read(&#x27;rrmdonor&#x27;)
+    diff=nd.gaussian_filter(abs(Y(a)-Y(b)),3)
+    return np.where((diff&gt;18)[...,None],a,b)
+
+def film():
+    orig=np.load(&#x27;lab/fields.npz&#x27;)[&#x27;seq&#x27;][2].astype(float)
+    rng=np.random.default_rng(12)
+    grain=rng.normal(0,7,orig.shape)
+    a=quant(orig+grain).astype(float)
+    clean=infer(net,&#x27;noise&#x27;,a)
+    # Visual experiment only. Random noise is not scanned film grain.
+    return a,clean,clean+.45*(a-clean)
+
+
+def yuvfull(a):
+    return (a-16)*255/219
+
+def splitrange():
+    ref=read(&#x27;rdance704&#x27;)[70:250,140:380]
+    a=np.concatenate([ref[:,:120]*219/255+16,ref[:,120:]],axis=1).round()
+    return a,yuvfull(a),np.concatenate([yuvfull(a[:,:120]),a[:,120:]],axis=1)
+
+def caption_aa():
+    a=read(&#x27;creditsource&#x27;)
+    low=a[::2,::2].repeat(2,0).repeat(2,1)
+    mask=nd.maximum_filter(Y(a)&gt;220,5)
+    bad=np.where(mask[...,None],low,a)
+    return bad,aa(bad),np.where(mask[...,None],aa(bad),bad)
+
+def letter_path():
+    # In the supplied fields the first dark row rises 3 lines per field.
+    src=np.load(&#x27;stills/extra.npz&#x27;)[&#x27;laugh&#x27;][:3,:480]
+    print(&#x27;fu&#x27;,[int(np.where(a[268+j:364:2,76:193]&lt;70)[0].min()*2+268+j) for a in src for j in (0,1)])
+
+def makelab():
+    def put(name,a):
+        Image.fromarray(quant(a)).save(&#x27;lab/&#x27;+name+&#x27;.png&#x27;)
+    for n in (543,362,849):
+        a,b=match(n)
+        put(&#x27;match&#x27;+str(n),b)
+        print(n,&#x27;input mismatch&#x27;,np.abs(a-read(&#x27;mixc&#x27; if n==849 else str(n)+&#x27;src&#x27;)).max())
+    for name,f,key in [
+        (&#x27;double&#x27;,fill,&#x27;rphotoD0&#x27;),(&#x27;fu&#x27;,fill,&#x27;rnatfu0&#x27;),(&#x27;door&#x27;,deblend,&#x27;rnatdoor0&#x27;),
+        (&#x27;rain&#x27;,rainbow,&#x27;rphotoC0&#x27;),(&#x27;dots&#x27;,dots,&#x27;rnatdots0&#x27;),(&#x27;dark&#x27;,lambda a:cliplevel(a,False),&#x27;rnat70_0&#x27;),
+        (&#x27;light&#x27;,lambda a:cliplevel(a,True),&#x27;rnat80_0&#x27;),(&#x27;sky&#x27;,band,&#x27;rnatsky0&#x27;),
+        (&#x27;ink&#x27;,ink,&#x27;rinksrc&#x27;),(&#x27;title&#x27;,titles,&#x27;creditsource&#x27;),(&#x27;donor&#x27;,donor,&#x27;rrmraw&#x27;),
+        (&#x27;s322&#x27;,lambda a:sky(a,322),&#x27;rrsky322raw&#x27;),(&#x27;s388&#x27;,lambda a:sky(a,388),&#x27;rrsky388raw&#x27;),
+        (&#x27;aa&#x27;,aa,&#x27;rphotoD0&#x27;)]:
+        put(name,f(read(key)))
+    for tag,mode,key in [(&#x27;native&#x27;,&#x27;ring&#x27;,&#x27;edge2&#x27;),(&#x27;ring&#x27;,&#x27;ring&#x27;,&#x27;edge0&#x27;),(&#x27;band&#x27;,&#x27;band&#x27;,&#x27;grad0&#x27;),(&#x27;wmv&#x27;,&#x27;block&#x27;,&#x27;ropraw&#x27;),(&#x27;web&#x27;,&#x27;block&#x27;,&#x27;webbad&#x27;)]:
+        put(tag,cnn(read(key),mode))
+    for name,f in [(&#x27;star&#x27;,stars),(&#x27;gonzo&#x27;,medtext),(&#x27;uv&#x27;,shift),(&#x27;sar&#x27;,aspect),(&#x27;edit&#x27;,detect_edit)]:
+        put(name,f())
+    for name,f in [(&#x27;film&#x27;,film),(&#x27;range&#x27;,splitrange),(&#x27;cap&#x27;,caption_aa),(&#x27;scale&#x27;,descale)]:
+        for i,v in enumerate(f()):put(name+str(i),v)
+    letter_path()
+    # Simulate two pulldown phases and a moving overlay.
+    f=np.load(&quot;lab/fields.npz&quot;)[&quot;seq&quot;].astype(float)
+    yy,xx=np.indices(f.shape[1:])
+    ref=f[2].copy()
+    bad=ref.copy()
+    bad[1::2,:128]=f[0,1::2,:128]
+    bad[1::2,128:]=f[4,1::2,128:]
+    prev=f[0].copy();prev[:,:128]=ref[:,:128]
+    nxt=f[4].copy();nxt[:,128:]=ref[:,128:]
+    # Use same frame, previous or following field. Overlay is rendered at each field time.
+    def stamp(a,n):
+        b=a.copy()
+        font=Y(read(&quot;creditsource&quot;))[24:56,22:258]
+        b[n:n+32,10:246]=font
+        return b
+    src=stamp(bad,126);src[1::2]=stamp(bad,123)[1::2]
+    single=src.copy();single[1::2]=stamp(prev,132)[1::2]
+    target=stamp(ref,126)
+    mixed=src.copy()
+    mixed[1::2,:128]=prev[1::2,:128]
+    mixed[1::2,128:]=nxt[1::2,128:]
+    mixed[126:158:2]=src[126:158:2]
+    # This synthetic case supplies the layer rectangle, never the hidden caption pixels.
+    est=fill(np.repeat(src[...,None],3,axis=2))
+    mixed[127:158:2,10:246]=Y(est)[127:158:2,10:246]
+    for k,v in [(&#x27;raw&#x27;,src),(&#x27;single&#x27;,single),(&#x27;mixed&#x27;,mixed),(&#x27;ref&#x27;,target)]:put(&#x27;pulldown&#x27;+k,v)
+
+if __name__==&#x27;__main__&#x27;:makelab()
+</pre></details><details><summary>labtrial.py</summary><pre>from labmath import *
+from labnoise import bm
+import subprocess as sp
+
+def psnr(a,ref):
+    mse=np.mean((quant(a).astype(float)-ref.astype(float))**2)
+    return &#x27;相同&#x27; if not mse else f&#x27;{10*np.log10(255**2/mse):.2f}&#x27;
+
+def compare(callback=None):
+    rng=np.random.default_rng(319)
+    ref=Y(read(&#x27;543outfull&#x27;))[40:232,200:456].round()
+    def show(name,bad,base,ai,guard,target=ref):
+        if callback:callback(name,bad,base,ai,guard,target)
+        print(name,*[psnr(v,target) for v in [bad,base,ai,guard]])
+    def input8(a):return quant(a).astype(float)
+    y,x=np.indices(ref.shape)
+    def smooth(a):return nd.uniform_filter(a,3)
+    a=input8(ref+1.1*(ref-smooth(smooth(ref))))
+    t=infer(net,&#x27;ring&#x27;,a)
+    r=t.copy()
+    for _ in range(14):
+        r+=.45*(a-(r+1.1*(r-smooth(smooth(r)))))
+    show(&#x27;ring&#x27;,a,smooth(a),t,r)
+    q=input8(smooth(ref))
+    a=input8(np.round(q/12)*12)
+    t=infer(net,&#x27;band&#x27;,a)
+    r=t.copy()
+    for _ in range(6):r=np.clip(nd.gaussian_filter(r,1),a-6,a+6)
+    show(&#x27;band&#x27;,a,nd.gaussian_filter(a,2),t,r,q)
+    a=input8(ref+rng.normal(0,10,(24,32))[y//8,x//8])
+    t=infer(net,&#x27;block&#x27;,a)
+    def project(p):
+        b=(a-p).reshape(24,8,32,8).mean((1,3))
+        return a-b[y//8,x//8]
+    show(&#x27;block&#x27;,a,project(nd.gaussian_filter(a,2)),t,project(t))
+    a=q[y//2*2,x//2*2]
+    t=infer(net,&#x27;aa&#x27;,a)
+    r=t.copy();r[::2,::2]=a[::2,::2]
+    show(&#x27;aa&#x27;,a,nd.gaussian_filter(a,1),t,r,q)
+    sign=(x+y)%2*2-1
+    a=input8(ref+sign*19)
+    t=infer(net,&#x27;dots&#x27;,a)
+    show(&#x27;dots&#x27;,a,nd.gaussian_filter(a,.8),t,a-np.median((a-t)*sign)*sign)
+    a=ref.copy();a[1::2]=a[::2]
+    base=a.copy();base[1:-1:2]=(a[:-2:2]+a[2::2])/2
+    t=infer(net,&#x27;lines&#x27;,a,mask=y%2)
+    show(&#x27;lines&#x27;,a,base,t,np.where(y%2,t,a))
+    m=rng.random((48,64))[y//4,x//4]&lt;.23
+    a=np.where(m,127.,ref)
+    for _ in range(90):a=np.where(m,smooth(a),ref)
+    t=infer(net,&#x27;hole&#x27;,a,mask=m)
+    show(&#x27;hole&#x27;,np.where(m,127.,ref),a,t,np.where(m,t,ref))
+    aux=np.roll(ref,6,axis=1)
+    a=input8(.7*ref+.3*aux+rng.normal(0,2,ref.shape))
+    t=infer(net,&#x27;blend&#x27;,a,aux)
+    r=(a-.3*aux)/.7
+    show(&#x27;blend&#x27;,a,r,t,.5*(r+t))
+    for k in [&#x27;edge&#x27;,&#x27;grad&#x27;,&#x27;web&#x27;]:
+        pics={&#x27;edge&#x27;:[&#x27;edge0&#x27;,&#x27;edge1&#x27;,&#x27;edge2&#x27;,&#x27;ring&#x27;],&#x27;grad&#x27;:[&#x27;grad0&#x27;,&#x27;grad1&#x27;,&#x27;grad2&#x27;,&#x27;band&#x27;],&#x27;web&#x27;:[&#x27;webbad&#x27;,&#x27;webright&#x27;,&#x27;webref&#x27;,&#x27;block&#x27;]}[k]
+        a,b,ref2=map(read,pics[:3])
+        print(k,*[psnr(Y(v),Y(ref2)) for v in (a,b,cnn(a,pics[3]))])
+
+def jitter():
+    ref=Y(read(&#x27;543outfull&#x27;))[36:228,200:456].round()
+    rng=np.random.default_rng(40)
+    shifts=[(0,0),(1,-2),(-2,3),(1,2),(-1,-2)]
+    frames=[quant(np.roll(ref,s,(0,1))+rng.normal(0,3,ref.shape)).astype(float) for s in shifts]
+    f=np.fft.fft2(frames[0])
+    for j,v in enumerate(frames):
+        p=f*np.fft.fft2(v).conj()
+        corr=np.fft.ifft2(p/(abs(p)+1e-6)).real
+        dy,dx=np.unravel_index(corr.argmax(),ref.shape)
+        d=(np.array([dy,dx])+np.array(ref.shape)//2)%ref.shape-np.array(ref.shape)//2
+        print(&#x27;jitter&#x27;,j,d.tolist())
+        if j==2:
+            for name,r in [(&#x27;first&#x27;,frames[0]),(&#x27;raw&#x27;,v),(&#x27;fixed&#x27;,np.roll(v,d,(0,1)))]:
+                Image.fromarray(quant(r)).save(&#x27;lab/jitter&#x27;+name+&#x27;.png&#x27;)
+
+def encode(callback=None):
+    a=np.load(&#x27;stills/extra.npz&#x27;)[&#x27;sky&#x27;][0,:240].astype(float)
+    rng=np.random.default_rng(531)
+    s=nd.gaussian_filter(a,2)
+    d=rng.uniform(-.5,.5,(12,240,320))
+    for amp in [0,1,5]:
+        seq=quant(s+amp*d)
+        def run(args,b):
+            return sp.check_output([&#x27;ffmpeg&#x27;,&#x27;-v&#x27;,&#x27;error&#x27;,*args,&#x27;pipe:1&#x27;],input=b)
+        h=run([&#x27;-f&#x27;,&#x27;rawvideo&#x27;,&#x27;-s&#x27;,&#x27;320x240&#x27;,&#x27;-pix_fmt&#x27;,&#x27;gray&#x27;,&#x27;-r&#x27;,&#x27;24&#x27;,&#x27;-i&#x27;,&#x27;-&#x27;,&#x27;-an&#x27;,&#x27;-c:v&#x27;,&#x27;libx264&#x27;,&#x27;-threads&#x27;,&#x27;1&#x27;,&#x27;-qp&#x27;,&#x27;24&#x27;,&#x27;-pix_fmt&#x27;,&#x27;yuv420p&#x27;,&#x27;-f&#x27;,&#x27;h264&#x27;],seq.tobytes())
+        a=run([&#x27;-i&#x27;,&#x27;-&#x27;,&#x27;-pix_fmt&#x27;,&#x27;gray&#x27;,&#x27;-f&#x27;,&#x27;rawvideo&#x27;],h)
+        v=np.frombuffer(a,&#x27;u1&#x27;).reshape(12,240,320)[:,36:99,42:138]
+        if callback:callback(amp,v)
+        print(&#x27;dither&#x27;,amp,len(h),round(v.std(axis=0).mean().item(),3))
+        Image.fromarray(v[6]).save(&#x27;lab/dither%d.png&#x27;%amp)
+if __name__==&#x27;__main__&#x27;:
+    compare();jitter();encode()
+</pre></details><details><summary>labnoise.py</summary><pre>import numpy as np
+from PIL import Image
+from scipy.ndimage import uniform_filter
+from labnet import load,infer
+import bm3d
+
+def bm(y,sigma):
+    p=bm3d.BM3DProfile()
+    p.num_threads=1
+    return bm3d.bm3d(y.astype(float)/255,sigma_psd=sigma/255,profile=p)*255
+
+def quant(a):return np.clip(np.rint(a),0,255).astype(&#x27;u1&#x27;)
+
+def cowboy(method):
+    pic=np.array(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;YCbCr&#x27;))
+    y=pic[:,:,0].astype(float)
+    fixed=infer(load(),&#x27;noise&#x27;,y) if method==&#x27;cnn&#x27; else bm(y,float(method))
+    pic[:,:,0]=quant(fixed)
+    return Image.frombytes(&#x27;YCbCr&#x27;,(720,480),pic.tobytes()).convert(&#x27;RGB&#x27;).crop((49,100,247,225))
+
+def align(ref,other):
+    # Find the closest 12x12 neighborhood in a +/-4 pixel search window.
+    err=np.full_like(ref,1e8)
+    pick=np.zeros_like(ref)
+    for dy in range(-4,5):
+        for dx in range(-4,5):
+            cand=np.roll(other,(dy,dx),(0,1))
+            d=uniform_filter((ref-cand)**2,12)
+            pick=np.where(d&lt;err,cand,pick)
+            err=np.minimum(err,d)
+    return pick,np.exp(-np.maximum(err-2*12**2,0)/120)
+
+def denoise(stack):
+    y=stack[2]
+    total=y.copy()
+    count=np.ones_like(y)
+    for i in [0,1,3,4]:
+        match,w=align(y,stack[i])
+        total+=match*w
+        count+=w
+    mean=total/count
+    blur=uniform_filter(y,7)
+    fixed=blur+(y-blur)*np.clip((abs(y-blur)-12)*10/255,0,1)
+    return dict(raw=y,box=fixed,bm=bm(y,12),cnn=infer(load(),&#x27;noise&#x27;,y),mean=mean,
+        fused=bm(mean,6),multi=infer(load(),&#x27;temporal&#x27;,y,mean))
+
+def benchmark():
+    ref=np.load(&#x27;lab/fields.npz&#x27;)[&#x27;seq&#x27;].astype(float)
+    rng=np.random.default_rng(411)
+    scores={}
+    for n in range(3):
+        stack=quant(ref+rng.normal(0,12,ref.shape)).astype(float)
+        for k,img in denoise(stack).items():
+            q=quant(img)
+            if n==0:Image.fromarray(q).save(&#x27;lab/noise_&#x27;+k+&#x27;.png&#x27;)
+            scores.setdefault(k,[]).append(((q-ref[2])[12:-12,12:-12]**2).mean())
+    Image.fromarray(quant(ref[2])).save(&#x27;lab/noise_ref.png&#x27;)
+    print(&#x27;PSNR&#x27;, {k:round(float(10*np.log10(255**2/np.mean(v))),2) for k,v in scores.items()})
+if __name__==&#x27;__main__&#x27;:
+    for k in (&#x27;8&#x27;,&#x27;16&#x27;,&#x27;28&#x27;,&#x27;cnn&#x27;):
+        im=cowboy(k)
+        im.save(&#x27;lesson/cow&#x27;+k+&#x27;.png&#x27;)
+        print(k,np.asarray(im.convert(&#x27;L&#x27;))[28:80,4:76].std())
+    benchmark()
+</pre></details><details><summary>colorbm.py</summary><pre>import bm3d
+import numpy as np
+from PIL import Image
+def color():
+    a=np.asarray(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;RGB&#x27;))/255.
+    p=bm3d.BM3DProfile()
+    p.num_threads=2
+    c=bm3d.bm3d_rgb(a,sigma_psd=16/255,profile=p)
+    return Image.fromarray(np.clip(np.rint(c*255),0,255).astype(&#x27;uint8&#x27;)).crop((49,100,247,225))
+if __name__==&#x27;__main__&#x27;:color().save(&#x27;lesson/cowrgb.png&#x27;)
+</pre></details><details><summary>labnet.py</summary><pre>from pathlib import Path
+import numpy as np
+import torch
+from torch import nn
+from torch.nn import functional as F
+torch.set_num_threads(4)
+modes=[&#x27;noise&#x27;,&#x27;ring&#x27;,&#x27;band&#x27;,&#x27;block&#x27;,&#x27;aa&#x27;,&#x27;dots&#x27;,&#x27;lines&#x27;,&#x27;hole&#x27;,&#x27;blend&#x27;,&#x27;temporal&#x27;]
+def network():
+    return nn.Sequential(nn.Conv2d(3,32,3,padding=1),nn.ReLU(),
+        *[layer for d in (1,2,3,2,1) for layer in (nn.Conv2d(32,32,3,padding=d,dilation=d),nn.ReLU())],
+        nn.Conv2d(32,len(modes),3,padding=1))
+
+def train():
+    torch.manual_seed(66)
+    rng=np.random.default_rng(198)
+    pool=np.load(&#x27;lab/train.npz&#x27;)[&#x27;Y&#x27;]
+    dev=&#x27;mps&#x27; if torch.backends.mps.is_available() else &#x27;cpu&#x27;
+    net=network().to(dev)
+    opt=torch.optim.Adam(net.parameters(),lr=.00065)
+    b=20
+    h=48
+    row=torch.arange(h,device=dev).view(1,1,h,1)
+    col=row.transpose(2,3)
+    for n in range(12001):
+        k=n%len(modes)
+        if n in (7800,10500):opt.param_groups[0][&#x27;lr&#x27;]*=.4
+        y=rng.integers(0,480-h,(b,1,1))+np.arange(h)[None,:,None]
+        x=rng.integers(0,720-h,(b,1,1))+np.arange(h)[None,None,:]
+        data=pool[rng.integers(0,len(pool),(b,1,1)),y,x]
+        ref=torch.tensor(data,device=dev,dtype=torch.float32)[:,None]/255.
+        def noise():return torch.randn_like(ref)*sig
+        sig=rng.uniform(5,24)/255
+        def blur(a):return F.avg_pool2d(a,3,1,1)
+        mask=torch.zeros_like(ref)
+        aux=None
+        if k==0:bad=ref+noise()
+        elif k==1:
+            bad=ref+rng.uniform(.5,1.8)*(ref-blur(blur(ref)))+.15*noise()
+        elif k==2:
+            q=rng.uniform(6,21)/255
+            ref=blur(ref)
+            bad=(ref/q).round()*q
+        elif k==3:
+            delta=torch.randn((b,1,6,6),device=dev)*sig*.6
+            bad=ref+F.interpolate(delta,scale_factor=8)+.18*noise()
+        elif k==4:
+            ref=blur(ref)
+            bad=F.interpolate(F.interpolate(ref,size=24),size=h)
+        elif k==5:
+            bad=ref+((row+col)%2*2-1)*sig*2+.25*noise()
+        elif k==6:
+            mask=mask+row%2
+            bad=ref*(1-mask)+mask*torch.roll(ref,1,2)
+        elif k==7:
+            mask=(torch.rand((b,1,12,12),device=dev)&lt;.23).float()
+            mask=F.interpolate(mask,size=h)
+            bad=ref*(1-mask)+mask*blur(blur(blur(ref)))
+        elif k==8:
+            aux=torch.roll(ref,rng.integers(1,7).item(),3)
+            bad=ref*.7+aux*.3+.12*noise()
+        else:
+            bad=ref+noise()
+            aux=ref+(noise()+noise())/2
+            if rng.random()&lt;.3:aux=torch.roll(aux,2,3)
+        bad=bad.clamp(0,1)
+        if aux is None:aux=bad
+        pred=bad+net(torch.cat([bad-.5,aux-.5,mask],1))[:,k:k+1]
+        loss=(pred-ref)[:,:,6:-6,6:-6].square().mean()
+        if k==0:opt.zero_grad()
+        loss.backward()
+        if k==9:opt.step()
+        if n%1000==0:
+            print(n,loss.item(),flush=True)
+            np.savez(&#x27;lab/candidate.npz&#x27;,*[p.detach().cpu().numpy() for p in net.parameters()])
+def load():
+    net=network().eval()
+    with torch.no_grad(),np.load(&#x27;lab/candidate.npz&#x27;) as a:
+        for i,p in enumerate(net.parameters()):p.copy_(torch.from_numpy(a[f&#x27;arr_{i}&#x27;]))
+    return net
+
+@torch.no_grad()
+def infer(net,key,x,aux=None,mask=None):
+    a=np.stack([x/255-.5,(x if aux is None else aux)/255-.5,np.zeros_like(x) if mask is None else mask])
+    t=torch.tensor(np.pad(a,((0,0),(12,12),(12,12)),mode=&#x27;reflect&#x27;),dtype=torch.float32)[None]
+    return x+net(t)[0,modes.index(key),12:-12,12:-12].numpy()*255
+
+if __name__==&#x27;__main__&#x27;:train()
+</pre></details><details><summary>labdata.py</summary><pre>from restore import src,rgb,out,y
+import numpy as np
+from PIL import Image
+from scipy.signal import correlate
+def find(n):
+    a=np.asarray(rgb(src,n)).astype(float)
+    b=np.asarray(Image.open(f&#x27;lesson/{n}src.png&#x27;)).astype(float)
+    h,w=b.shape[:2]
+    t=b-b.mean((0,1))
+    r=sum(correlate(a[:,:,i],t[:,:,i],&#x27;valid&#x27;) for i in range(3))
+    from scipy.signal import fftconvolve
+    r=fftconvolve((a*a).sum(2),np.ones((h,w)),&#x27;valid&#x27;)-2*sum(correlate(a[:,:,i],b[:,:,i],&#x27;valid&#x27;) for i in range(3))+(b*b).sum()
+    j,i=np.unravel_index(r.argmin(),r.shape)
+    print(n,i,j,r.min())
+    return int(i),int(j)
+data={}
+for n in [362,543,849]:
+    x,z=(46,6) if n==849 else find(n)
+    w,h=(314,166) if n==849 else (200,128)
+    data[&#x27;f&#x27;+str(n)]=np.stack([np.asarray(rgb(src,i))[z:z+h,x:x+w] for i in range(n-1,n+2)])
+data[&#x27;seq&#x27;]=np.stack([y(out,i)[30:222,198:454].astype(&#x27;u1&#x27;) for i in range(540,545)])
+np.savez_compressed(&#x27;lab/fields.npz&#x27;,**data)
+</pre></details><p><a href="#noise">回到 BM3D</a>　·　<a href="/post/dvd-filter-notes/">回正文</a></p></main></body></html>
