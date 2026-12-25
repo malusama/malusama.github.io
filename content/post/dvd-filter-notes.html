@@ -1,0 +1,1379 @@
+{
+  "title": "压制组在做什么（续）",
+  "date": "2026-12-26T06:04:00+08:00",
+  "url": "/post/dvd-filter-notes/",
+  "tags": [
+    "压制",
+    "视频"
+  ],
+  "categories": [],
+  "draft": false
+}
+<link rel="stylesheet" href="/img/dvd-filter-notes/notes.css">
+<div class="dvd-notes">
+<p>2018 年写过一篇<a href="/post/压制组在做什么/">压制组在做什么</a>.翻了下,里面有这么一句话.</p>
+<blockquote>
+<p>所以压制组会使用各种方法去除这种因为处理错误造成的视频瑕疵.</p>
+</blockquote>
+<p>各种方法是些什么方法呢?</p>
+<p>下面就没写了..</p>
+<p>以前看字幕组做的动画,片头除了翻译,校对,时间轴,特效之类的,通常还有个压制.翻译把日文翻成中文,时间轴决定这行中文什么时候出来,什么时候消失.剩下把这行字压到视频里去,刚好叫压制.</p>
+<p>这么理解的话倒有个问题.</p>
+<p>假如我下了个外挂字幕的版本,把字幕关掉,压制做的事情还剩多少?</p>
+<p>假设我们字幕组打算做一部动画的 DVDRip,一话压完 300M 左右.减掉音频占的大小,除以这一话的长度,视频平均能用多少码率也就知道了.上篇文章花了不少篇幅说编码器拿这些码率去记录些什么.</p>
+<p>这次先看下打算交给编码器的都是些什么图.</p>
+<blockquote>
+<p>想把同一帧的几种压法摆在一起看,可以翻<a href="/dvd/trio/">《假如现在重新压一次 DVD》</a>.脚本对照框上方标了用到的样片或截图,视频文件可能会直接下载.正文里带 DVD 或 BD 版本的片名可以点到 <a href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo">NMM 的动画画质数据库</a> 看那张碟的记录.举例用的片子和跑脚本的片子分开标,同一个片名也未必是同一版.</p>
+</blockquote>
+<h2 id="_3">半张脸在上一帧里</h2>
+<aside class="field" id="case543"><div>福星小子  /  #543　·　VS　<a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/uruseiyatsura.vob">样片 / 福星小子 · VOB ↗</a></div><input type="radio" name="p543" id="p543-0" checked><label for="p543-0">VFM</label><section><div class="compare"><b>Source</b><b>VFM</b><img src="/img/dvd-filter-notes/ef87a85d1c21aa2c7e8b.png" width="200" height="128" loading="lazy" alt="Source"><img src="/img/dvd-filter-notes/db6da986dc0ea4b2b834.png" width="200" height="128" loading="lazy" alt="VFM"></div><details><summary>查看这组脚本</summary><pre>m = core.vivtc.VFM(src, order=1, mode=1, micout=True)
+result = m</pre></details></section><input type="radio" name="p543" id="p543-1" ><label for="p543-1">Bwdif</label><section><div class="compare"><b>Source</b><b>Bwdif</b><img src="/img/dvd-filter-notes/ef87a85d1c21aa2c7e8b.png" width="200" height="128" loading="lazy" alt="Source"><img src="/img/dvd-filter-notes/8d6b99b4dae2fcfabb0c.png" width="200" height="128" loading="lazy" alt="Bwdif"></div><details><summary>查看这组脚本</summary><pre>result = core.bwdif.Bwdif(src, field=1)</pre></details></section></aside>
+<p>这是福星小子 OP 的第 543 帧.左边脸上有一排梳子一样的横线,右边修好了.我把右边这张图拆开,看了下哪些地方改过了.</p>
+<p>第 0,2,4... 行,照抄第 543 帧.</p>
+<p>第 1,3,5... 行,照抄<strong>第 542 帧</strong>.</p>
+<p>没了..把亮度值逐个拿出来比较了下,一模一样.</p>
+<p>一张 720×480 的图,隔一行抽一行,可以拆成两张 720×240 的图.从第 0 行开始抽的叫顶场,剩下的叫底场.假如这两个场取自不同的时刻,人刚好动了一下,一个场里脸在左边,另一个场里脸在右边,合起来就是上面的样子.</p>
+<p>保留一个场,另外 240 行用插值补出来也可以.点下 Bwdif 看下效果,它还会参考前后帧.不过这次倒是省了,上一帧里刚好有现成的.</p>
+<h3 id="fields">为什么会多出半张脸?</h3>
+<p>拿 A B C D 四张图放给电视看.动画每秒约 23.976 帧,NTSC 电视每秒约 59.94 场.放完这四张图的时间,电视要扫十场.一张拆两场,还差两场,那么让 A 和 C 各多放一场好了.</p>
+<pre><code class="language-text">顶场       A   A   B   C   D
+底场       A   B   C   C   D
+直接拼     AA  AB  BC  CC  DD
+重新配场   AA  AA  BB  CC  DD
+</code></pre>
+<p>看第三列.B 的顶场在这里,底场在第二列.刚才拿上一帧的底场来用,做的就是这件事情.以前用 AviSynth(AVS) 可以用 TFM 配场,这里跑的是 VapourSynth(VS) 的 <a href="https://github.com/vapoursynth/vivtc">VFM</a>.</p>
+<p>这是顶场在先的一种排法.真拿到一段视频,我会找个镜头横移的地方拆开看.本来一直往右走的东西,一场往右,一场又往左退一点,先看下是不是场序弄反了.</p>
+<h3 id="fade">转场的时候,连背景都起了横线</h3>
+<aside class="field" id="case362"><div>福星小子  /  #362　·　VS　<a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/uruseiyatsura.vob">样片 / 福星小子 · VOB ↗</a></div><input type="radio" name="p362" id="p362-0" checked><label for="p362-0">VFM + Bwdif</label><section><div class="compare"><b>Source</b><b>VFM + Bwdif</b><img src="/img/dvd-filter-notes/93112f42e501fc36756b.png" width="200" height="128" loading="lazy" alt="Source"><img src="/img/dvd-filter-notes/c3e1fec2edf74a57e635.png" width="200" height="128" loading="lazy" alt="VFM + Bwdif"></div><details><summary>查看这组脚本</summary><pre>m = core.vivtc.VFM(src, order=1, mode=1, micout=True)
+alt = core.bwdif.Bwdif(src, field=1)
+def choose(n, f):
+    return alt if f.props[&#x27;_Combed&#x27;] else m
+out = core.std.FrameEval(m, choose, prop_src=m)
+result = out</pre></details></section><input type="radio" name="p362" id="p362-1" ><label for="p362-1">VFM</label><section><div class="compare"><b>Source</b><b>VFM</b><img src="/img/dvd-filter-notes/93112f42e501fc36756b.png" width="200" height="128" loading="lazy" alt="Source"><img src="/img/dvd-filter-notes/93112f42e501fc36756b.png" width="200" height="128" loading="lazy" alt="VFM"></div><details><summary>查看这组脚本</summary><pre>m = core.vivtc.VFM(src, order=1, mode=1, micout=True)
+result = m</pre></details></section></aside>
+<p>往前翻到第 362 帧.点 VFM,左右两张图完全一样.这次它挑了当前帧自己的两个场,顺便留了个 <code>_Combed=1</code>,怀疑配完还有梳齿.</p>
+<p><a href="https://www.nmm-hd.org/bbs/thread-648-1-1.html">NMM 上 diseac 讲过渐变的问题</a>.假如对着堵白墙拍,墙当然没动.这时候做个淡出,前一场墙白一点,后一场墙黑一点,合起来整堵墙都是横线.</p>
+<p>这张图顶场平均亮度 118.8,底场 134.5.右边换成 <a href="https://github.com/HomeOfVapourSynthEvolution/VapourSynth-Bwdif">Bwdif</a> 的结果,横线没了,标题还叠在人脸上.这个倒不用修,人家本来就在做叠化..</p>
+<p>所以我把两份结果都留了下来.平时用 VFM,碰到它标出来的帧才换 Bwdif.AVS 里可以给 TFM 传个 clip2 做这件事.</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=Wolf%27s%20Rain">《Wolf’s Rain》DVD</a> 刚好反过来.NMM 记的是先做 pulldown,再按 30p 做淡出.白墙每帧暗一点,同一帧的两场却一样亮.这时候从上一帧借半堵墙过来,倒是我们自己给它加了一排横线..</p>
+<h3 id="543">那么第 543 帧最后压出来是什么样子?</h3>
+<p>被删了..</p>
+<p>再看下刚才那张表.配完场以后 B 是找回来了,A 也有了两张.五张里面还得去掉一张,才能回到原来的四张.配场再去掉重复帧,也就是这里做的 IVTC.</p>
+<pre><code class="language-python">film = core.vivtc.VDecimate(out, cycle=5)
+</code></pre>
+<p>从头跑完整段,回头看第 535 到 554 帧,这四组删掉的是 538,543,548,553.配好的第 543 帧和第 542 帧平均每个点的亮度只差 0.81 级.</p>
+<p>所以一开始就把有横线的帧删掉不行吗? 表里有横线的是 AB 和 BC.这两张一删,四张图就剩 A C D 了.</p>
+<p><a id="repeat"></a><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=Top%E5%92%8CBottom%E5%85%A7%E5%AE%B9%E7%9B%B8%E5%90%8C">《玉响》OVA 的 BD</a> 里还有种更麻烦的情况,有些镜头顶场和底场的内容一样.这回隔行拆出来两张一比,看起来有两份,实际上只有一份.可以留一场倍线,丢掉的那一半细节还是找不回来.</p>
+<p>下面这张是 <a href="https://guides.vcb-s.com/basic-guide-04/#10-重复场-duplicate-field">VCB-S 拿轻音少女横滨演唱会举的例子</a>.看左边那盏灯的右下沿,亮的地方每次往下走两格,才往旁边挪一下.</p>
+<aside class="field" id="casedouble"><div>轻音少女横滨演唱会 · 重复场　<a href="https://guides.vcb-s.com/media/basic-guide-04/image17%20duplicate%20field.png">VCB-S 原图 ↗</a></div><input type="radio" name="pdouble" id="pdouble-0" checked><label for="pdouble-0">Bilinear 倍线</label><section><div class="compare"><b>原截图</b><b>Bilinear 倍线</b><img src="/img/dvd-filter-notes/8ff5a783057d8fa512f8.png" width="63" height="58" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/e09492043529e14cfddc.png" width="63" height="58" loading="lazy" alt="Bilinear 倍线"></div><details><summary>查看这组脚本</summary><pre>from photo import read, vs, core
+
+def double(src,linear):
+    one=src.std.SeparateFields(tff=True)[0]
+    resize=core.resize.Bilinear if linear else core.resize.Point
+    return resize(one,width=src.width,height=src.height)
+
+src = read(&quot;dup.png&quot;)
+result = double(src,True)</pre></details></section><input type="radio" name="pdouble" id="pdouble-1" ><label for="pdouble-1">Point 倍线</label><section><div class="compare"><b>原截图</b><b>Point 倍线</b><img src="/img/dvd-filter-notes/8ff5a783057d8fa512f8.png" width="63" height="58" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/f4c7d7056f37cf69fcd4.png" width="63" height="58" loading="lazy" alt="Point 倍线"></div><details><summary>查看这组脚本</summary><pre>from photo import read, vs, core
+
+def double(src,linear):
+    one=src.std.SeparateFields(tff=True)[0]
+    resize=core.resize.Bilinear if linear else core.resize.Point
+    return resize(one,width=src.width,height=src.height)
+
+src = read(&quot;dup.png&quot;)
+result = double(src,False)</pre></details></section></aside>
+<p>我把这张 png 的第 0 行和第 1 行,第 2 行和第 3 行这么一对对减下去,RGB 各分量取绝对值再平均,差 1.66.错开一行,从第 1 行和第 2 行开始减,差 9.36.这张截图每两行很像,倒没到一模一样的程度.</p>
+<p>右边留第 0,2,4... 行,拿 Bilinear 倍线.换成 Point,一行抄两遍,刚才那个台阶又回来了..这里试的是两种插值的区别,《玉响》那张碟我没拿到.</p>
+<p><a id="stripes"></a>上篇还有张图,当时叫缟缟,NMM 表里写作縞縞.看左下角,粉色的斜边当中有一串小亮点.</p>
+<p><img alt="上篇所用原图的局部,粉色斜边" src="/img/dvd-filter-notes/2f9f7eff252746d8e2fc.png" width="630" height="330" loading="lazy" /></p>
+<p>照刚才的办法,隔一行抽一行,再放大一倍呢?</p>
+<aside class="field" id="casestripe"><div>上篇截图  /  粉色斜边　·　VS　<a href="https://blog-malu.oss-cn-beijing.aliyuncs.com/image.png">上篇整图 ↗</a></div><input type="radio" name="pstripe" id="pstripe-0" checked><label for="pstripe-0">顺着斜线</label><section><div class="compare"><b>原图</b><b>顺着斜线</b><img src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/05eb1d447a174f8bfba3.png" width="120" height="108" loading="lazy" alt="顺着斜线"></div><details><summary>查看这组脚本</summary><pre>from photo import core, vs, read
+
+def stripe(src,dx):
+    # 只处理这段斜边,四周渐变接回去
+    mask=core.std.BlankClip(width=184,height=166,format=vs.GRAY8,color=255,length=1)
+    mask=mask.std.AddBorders(left=92,right=354,top=108,bottom=56,color=0)
+    mask=mask.std.BoxBlur(hradius=10,vradius=10)
+    if dx is None:
+        even=src.std.SeparateFields(tff=True)[0]
+        clean=core.resize.Bilinear(even,height=src.height,src_top=0.25)
+    elif dx==0:
+        clean=src.std.BoxBlur(hradius=0,vradius=6)
+    else:
+        taps=[core.resize.Bilinear(src,src_left=i*dx,src_top=i)
+              for i in range(-6,7)]
+        clean=core.std.AverageFrames(taps,weights=[1]*13)
+    return core.std.MaskedMerge(src,clean,mask)
+
+result = stripe(read(&#x27;gau.png&#x27;),1.2)</pre></details></section><input type="radio" name="pstripe" id="pstripe-1" ><label for="pstripe-1">上下平均</label><section><div class="compare"><b>原图</b><b>上下平均</b><img src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/6d393a919a8442e2c1ee.png" width="120" height="108" loading="lazy" alt="上下平均"></div><details><summary>查看这组脚本</summary><pre>from photo import core, vs, read
+
+def stripe(src,dx):
+    # 只处理这段斜边,四周渐变接回去
+    mask=core.std.BlankClip(width=184,height=166,format=vs.GRAY8,color=255,length=1)
+    mask=mask.std.AddBorders(left=92,right=354,top=108,bottom=56,color=0)
+    mask=mask.std.BoxBlur(hradius=10,vradius=10)
+    if dx is None:
+        even=src.std.SeparateFields(tff=True)[0]
+        clean=core.resize.Bilinear(even,height=src.height,src_top=0.25)
+    elif dx==0:
+        clean=src.std.BoxBlur(hradius=0,vradius=6)
+    else:
+        taps=[core.resize.Bilinear(src,src_left=i*dx,src_top=i)
+              for i in range(-6,7)]
+        clean=core.std.AverageFrames(taps,weights=[1]*13)
+    return core.std.MaskedMerge(src,clean,mask)
+
+result = stripe(read(&#x27;gau.png&#x27;),0)</pre></details></section><input type="radio" name="pstripe" id="pstripe-2" ><label for="pstripe-2">抽偶数行</label><section><div class="compare"><b>原图</b><b>抽偶数行</b><img src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/53fce4a664956fe9f36e.png" width="120" height="108" loading="lazy" alt="抽偶数行"></div><details><summary>查看这组脚本</summary><pre>from photo import core, vs, read
+
+def stripe(src,dx):
+    # 只处理这段斜边,四周渐变接回去
+    mask=core.std.BlankClip(width=184,height=166,format=vs.GRAY8,color=255,length=1)
+    mask=mask.std.AddBorders(left=92,right=354,top=108,bottom=56,color=0)
+    mask=mask.std.BoxBlur(hradius=10,vradius=10)
+    if dx is None:
+        even=src.std.SeparateFields(tff=True)[0]
+        clean=core.resize.Bilinear(even,height=src.height,src_top=0.25)
+    elif dx==0:
+        clean=src.std.BoxBlur(hradius=0,vradius=6)
+    else:
+        taps=[core.resize.Bilinear(src,src_left=i*dx,src_top=i)
+              for i in range(-6,7)]
+        clean=core.std.AverageFrames(taps,weights=[1]*13)
+    return core.std.MaskedMerge(src,clean,mask)
+
+result = stripe(read(&#x27;gau.png&#x27;),None)</pre></details></section><input type="radio" name="pstripe" id="pstripe-3" ><label for="pstripe-3">Vinverse · VS</label><section><div class="compare"><b>原图</b><b>Vinverse · VS</b><img src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/de64e843ad667748ed2b.png" width="120" height="108" loading="lazy" alt="Vinverse · VS"></div><details><summary>查看这组脚本</summary><pre>from photo import core, vs, read
+
+def vinverse(src):
+    # NMM 的 VinverseD 默认参数思路,在这张截图的 RGB 三个平面上做
+    blur=src.std.Convolution(matrix=[50,99,50],mode=&#x27;v&#x27;)
+    wide=blur.std.Convolution(matrix=[1,4,6,4,1],mode=&#x27;v&#x27;)
+    sharp=core.std.Expr([blur,wide],&#x27;x x y - 2.7 * +&#x27;)
+    # x 是原图减 blur,y 是锐化图减 blur,差值以 128 为零
+    a=core.std.MakeDiff(src,blur)
+    b=core.std.MakeDiff(sharp,blur)
+    delta=core.std.Expr([a,b],
+        &#x27;x 128 - abs y 128 - abs &lt; x y ? 128 - &#x27;
+        &#x27;x 128 - y 128 - * 0 &lt; 0.25 1 ? * 128 +&#x27;)
+    return core.std.MergeDiff(blur,delta)
+
+result = vinverse(read(&#x27;gau.png&#x27;))</pre></details></section></aside>
+<p>点「抽偶数行」.还有..第 543 帧能换个场配回来,靠的是奇偶行还分得开.要是带着梳齿把整帧当逐行缩放过一次,插值的时候上下两行就掺到一起去了.这时候再拆场,两边都可能不干净.这张老图没记片名,也不知道中间转过几次,先拿这条斜线试试.</p>
+<p>亮的暗的隔得这么近,往上取六个点,往下取六个点,连自己一共十三个,平均一下好了.点「上下平均」.亮点倒是没了,中间那条细细的粉线也跟着没了..</p>
+<p>换个方向呢? 顺着这条线往右走六格,差不多要往下走五格.所以每往下一行,就往右挪 1.2 格,往上一行就往左挪 1.2 格.碰到小数用 Bilinear 插值.还是这十三个点,点「顺着斜线」再看下.</p>
+<p>这次细线还在.往左上走到拐弯的地方就不能这么算了,所以我只取了中间一小块做 mask,四周慢慢接回原图.</p>
+<p>以前 AVS 里还有个专门收拾梳齿的 Vinverse,拿来跑一下呢?</p>
+<p>点「Vinverse · VS」.那串亮点还在..翻了下 <a href="https://www.nmm-hd.org/bbs/thread-648-1-1.html">NMM 上 diseac 拆 AnimeIVTC 的帖子</a>,配完场还有点梳齿没去干净,才轮到 killcomb 那几行.下面 bomber1984 贴了 VinverseD 的代码,我照着写了个 VS 版,直接处理这张 png 的 R,G,B.</p>
+<p><a href="https://forum.doom9.org/showthread.php?p=896352#post896352">Didée 在 Doom9 讲过这个做法</a>.先上下糊一点,再拿范围大一点的 blur 做锐化.刚才糊掉多少,最多就往回加多少.第一步只看自己和上下各一行,碰到这种已经隔了好几行的亮点,动得很少.</p>
+<p>还有个麻烦的地方.<a href="https://www.nmm-hd.org/bbs/thread-1046-2-1.html">NMM 翻译 anibin 的那篇帖子</a>里提到一种 -ip 的做法.同一张图,背景没动,整帧放大.人动了,动的地方分场放大.所以看到缟缟,连当初是怎么放大的都得先猜一下,更别说倒回去了.</p>
+<p>要是手里还有缩放前的片子,又非得交一份隔行的呢? <a href="https://forum.doom9.org/showthread.php?p=594339#post594339">IanB 在 Doom9 贴过一段 AVS</a>.把两场拆开,缩放的时候一场往上挪一点,另一场往下挪一点,再织回去.比如 480 行放到 720 行,照他的式子算,两个场取样的起点分别要偏 1/12 行,方向相反.这点偏移是按输入的半高场算的.<a href="https://forum.doom9.org/showthread.php?p=898870#post898870">Didée 还提到</a>,先用能认出静止区域的 bob 再缩放,静止的地方可以多留些细节.这两种做法都得赶在两场掺到一起以前.</p>
+<p>后来我又拿这张图<a href="#caseaigau">试了下 AI 和逆向缩放</a>.</p>
+<p><a href="https://blog-malu.oss-cn-beijing.aliyuncs.com/image.png">上篇的整张图</a>　·　<a href="https://guides.vcb-s.com/basic-guide-04/#9-缟缟">VCB-S 的另一张例图</a></p>
+<h2 id="_5">画面正常了,人怎么瘦了?</h2>
+<p>用 ffmpeg 从<a href="https://samples.ffmpeg.org/Matroska/haruhi.mkv">凉宫春日的 ED</a> 里截了张图.视频是 704×480,截出来也是 704×480.</p>
+<aside class="field" id="casesar"><div>haruhi.mkv　#200　·　480 行　<a href="https://samples.ffmpeg.org/Matroska/haruhi.mkv">样片 / 凉宫 ED · MKV ↗</a></div><input type="radio" name="psar" id="psar-0" checked><label for="psar-0">按 SAR 显示</label><section><div class="compare"><b>按方形像素看 704</b><b>按 SAR 显示</b><img src="/img/dvd-filter-notes/b4e74cccb6bd6b4ba228.png" width="522" height="430" loading="lazy" alt="按方形像素看 704"><img src="/img/dvd-filter-notes/99a7eb47d76e44b0a78c.png" width="522" height="430" loading="lazy" alt="按 SAR 显示"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;dance&quot;)
+
+def dance(src,width):
+    rgb = core.resize.Spline36(src,width,480,format=vs.RGB24,
+                               matrix_in_s=&#x27;170m&#x27;,range_in_s=&#x27;limited&#x27;)
+    return rgb.std.SetFrameProps(_SARNum=1,_SARDen=1)
+
+result = dance(src[200],853)</pre></details></section><input type="radio" name="psar" id="psar-1" ><label for="psar-1">硬套 4:3</label><section><div class="compare"><b>按方形像素看 704</b><b>硬套 4:3</b><img src="/img/dvd-filter-notes/b4e74cccb6bd6b4ba228.png" width="522" height="430" loading="lazy" alt="按方形像素看 704"><img src="/img/dvd-filter-notes/856941efc8389fda183d.png" width="522" height="430" loading="lazy" alt="硬套 4:3"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;dance&quot;)
+
+def dance(src,width):
+    rgb = core.resize.Spline36(src,width,480,format=vs.RGB24,
+                               matrix_in_s=&#x27;170m&#x27;,range_in_s=&#x27;limited&#x27;)
+    return rgb.std.SetFrameProps(_SARNum=1,_SARDen=1)
+
+result = dance(src[200],640)</pre></details></section></aside>
+<p>用 ffprobe 看了下这个 mkv.</p>
+<pre><code class="language-text">sample_aspect_ratio=853:704
+display_aspect_ratio=853:480
+</code></pre>
+<p>原来存进去的一个 pixel,显示的时候宽度应该是高度的 853/704 倍.拿 png 放在网页上,一个点画成一个正方形,三个人自然都瘦了.右边先把宽度拉到 853,再截同样大小的一块.</p>
+<p>这个文件的比例写对了,播放器认 SAR 的话根本不用改.不过假如做卡拉 OK 特效的同学费了半天劲,在 704×480 的图上画了个正圆,我们照这个尺寸压进去,等播放的时候一拉,人倒是正常了,圆变成了椭圆..</p>
+<h3 id="chroma-shift">有时候只要挪一下颜色　Chroma Shift</h3>
+<p>彩色视频可以把亮度和颜色分开存.下面把记录亮度的那张图叫 Y,另外两张记录色度的叫 U 和 V.拿福星小子第 1303 帧做个实验,<strong>Y 不动,我把 U 和 V 往右挪了 4 格</strong>.</p>
+<aside class="field" id="caseuv"><div>Chroma Shift　/　#1303　·　模拟偏移　<a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/uruseiyatsura.vob">模拟偏移 / 福星小子 · VOB ↗</a></div><input type="radio" name="puv" id="puv-0" checked><label for="puv-0">移回 4 格</label><section><div class="compare"><b>U/V 向右 4 格</b><b>移回 4 格</b><img src="/img/dvd-filter-notes/ca71e04a75cdb3ef69bb.png" width="147" height="113" loading="lazy" alt="U/V 向右 4 格"><img src="/img/dvd-filter-notes/3caf671955ef2a9b7d9f.png" width="147" height="113" loading="lazy" alt="移回 4 格"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+core=vs.core
+s=core.std
+def shift(c,dx):
+    y,u,v = s.SplitPlanes(c)
+    def move(p):
+        return core.resize.Point(p,src_left=dx,src_width=p.width)
+    return s.ShufflePlanes([y,move(u),move(v)],[0,0,0],vs.YUV)
+wrong = shift(out,-4)
+result = shift(wrong,4)</pre></details></section><input type="radio" name="puv" id="puv-1" ><label for="puv-1">只移回 2 格</label><section><div class="compare"><b>U/V 向右 4 格</b><b>只移回 2 格</b><img src="/img/dvd-filter-notes/ca71e04a75cdb3ef69bb.png" width="147" height="113" loading="lazy" alt="U/V 向右 4 格"><img src="/img/dvd-filter-notes/e3a9430f9dcb7f795678.png" width="147" height="113" loading="lazy" alt="只移回 2 格"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+core=vs.core
+s=core.std
+def shift(c,dx):
+    y,u,v = s.SplitPlanes(c)
+    def move(p):
+        return core.resize.Point(p,src_left=dx,src_width=p.width)
+    return s.ShufflePlanes([y,move(u),move(v)],[0,0,0],vs.YUV)
+wrong = shift(out,-4)
+result = shift(wrong,2)</pre></details></section></aside>
+<p>星星还在原来的地方,黄色跑到右边去了.量一下,差了 8 个 pixel.</p>
+<p>因为这段视频是 4:2:0,Y 一行有 720 个点,U 和 V 一行各有 360 个点.假如照着截图量出来的数值,把 U 和 V 各往左移 8 格,刚好可以再错一次..</p>
+<p>这里用 Point 的 src_left 往右取 4 格,图上的颜色就往左走了 4 格.除了移出画面的部分,剩下的 U,V 和原来逐点相同.碰到半格的偏移就得考虑插值和 <a href="https://vcb-s.nmm-hd.org/Templar%20Archive/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B25%5DResizer%282%29/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B25%5DResizer%282%29.pdf#page=2">chroma location</a> 了.</p>
+<p>真碰到这样的片子,我倒是想先看下歌词.<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E4%BD%86OPED%E7%9A%84%E6%AD%8C%E8%A9%9E%E5%AD%97%E5%B9%95%E6%B2%92%E6%9C%89%E9%80%99%E7%A8%AE%E7%8F%BE%E8%B1%A1">《魔卡少女樱》TV 版 BD</a> 那条记录里有个很有意思的区别,画面和 staff 都疑似有 chroma shift,偏偏歌词没偏.全画面挪一下,画面好了,歌词反倒歪了..上面的 4 格是我做实验用的,不能拿来填给小樱.</p>
+<h4 id="colornoise">彩虹和爬点</h4>
+<p><a id="rainbow"></a>要是黑白的细线上冒出一截一截的彩虹,就算把颜色挪准了,黑白线上还是有颜色.这种可以翻下 Doom9 上 <a href="https://forum.doom9.org/showthread.php?t=186908">real.finder 的 SRFComb</a> 和<a href="https://github.com/realfinder/AVS-Stuff/blob/master/avs%202.6%20and%20up/SRFComb.avsi">他的 avsi</a>,里面一起处理了 Rainbow 和 Dot Crawl.</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=NARUTO">《火影忍者》DVD</a> 的记录里这两样都有.再看<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E5%8F%AA%E6%9C%89%E5%BD%A9%E8%99%B9%E6%B2%92%E6%9C%89dot">《装甲骑兵 赫奕之异端》DVD</a>,只记了彩虹,没看到爬点.所以发现细线上有颜色,还得放起来看下色块的边缘动不动.</p>
+<p>翻到 <a href="https://www.smallapple.net/anime/tenchi_uni/">SmallApple 留的《天地无用！》TV 版 R2 DVD 截图</a>.这是<a href="https://www.smallapple.net/anime/tenchi_uni/r2_ep1_000208.jpg">第 1 话的整张图</a>.看魉皇鬼耳朵里那几根斜线,沿着同一根线走,一截绿,一截紫.</p>
+<aside class="field" id="caserain"><div>天地无用！ TV / R2 DVD · 第 1 话　<a href="https://www.smallapple.net/anime/tenchi_uni/r2_ep1_000208.jpg">SmallApple 原图 ↗</a></div><input type="radio" name="prain" id="prain-0" checked><label for="prain-0">U,V · 9×9</label><section><div class="compare"><b>原截图</b><b>U,V · 9×9</b><img src="/img/dvd-filter-notes/b0620bd07f3694ed207a.png" width="111" height="96" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/b1e4a89ee8ee28ada0d1.png" width="111" height="96" loading="lazy" alt="U,V · 9×9"></div><details><summary>查看这组脚本</summary><pre>from photo import read, vs, core
+
+def chroma(src,radius):
+    yuv=core.resize.Point(src,format=vs.YUV444P8,matrix_s=&#x27;170m&#x27;)
+    blur=yuv.std.BoxBlur(planes=[1,2],hradius=radius,vradius=radius)
+    return core.resize.Point(blur,format=vs.RGB24,matrix_in_s=&#x27;170m&#x27;)
+
+src = read(&quot;rainbow.jpg&quot;)
+result = chroma(src,4)</pre></details></section><input type="radio" name="prain" id="prain-1" ><label for="prain-1">U,V · 29×29</label><section><div class="compare"><b>原截图</b><b>U,V · 29×29</b><img src="/img/dvd-filter-notes/b0620bd07f3694ed207a.png" width="111" height="96" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/6b0e408a89211e3f061d.png" width="111" height="96" loading="lazy" alt="U,V · 29×29"></div><details><summary>查看这组脚本</summary><pre>from photo import read, vs, core
+
+def chroma(src,radius):
+    yuv=core.resize.Point(src,format=vs.YUV444P8,matrix_s=&#x27;170m&#x27;)
+    blur=yuv.std.BoxBlur(planes=[1,2],hradius=radius,vradius=radius)
+    return core.resize.Point(blur,format=vs.RGB24,matrix_in_s=&#x27;170m&#x27;)
+
+src = read(&quot;rainbow.jpg&quot;)
+result = chroma(src,14)</pre></details></section></aside>
+<p>要是整张图的颜色都往右偏了,往左挪一下就好.现在这一小段绿的,打算挪到哪儿去呢?</p>
+<p>我拿这张 jpg 转了份 YUV444,Y 留着,只把 U,V 在周围 9×9 个点里平均一下.彩虹淡了点.再试 29×29,颜色倒是老实了,左上角那块绿色的背景也给糊进耳朵里去了..真要压这段,还得看前后帧的颜色怎么变.一张 jpg 只能试到这里.</p>
+<p><a id="dots"></a>反过来,颜色也能串到亮度里去.看下《X》OP 里「エ」左边那一横.好好的一条红线,怎么串了几颗白珠子?</p>
+<aside class="field" id="casexdots"><div>X  /  OP　·　Dot crawl　<a href="https://www.aquilinestudios.org/avsfilters/dotcrawl.html">Scintilla · X OP ↗</a></div><input type="radio" name="pxdots" id="pxdots-0" checked><label for="pxdots-0">VS · 只动 Y</label><section><div class="compare"><b>原截图</b><b>VS · 只动 Y</b><img src="/img/dvd-filter-notes/a138d04c582e4cc2e61e.png" width="170" height="56" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/e0eec43fa76e7b6ed1e7.png" width="170" height="56" loading="lazy" alt="VS · 只动 Y"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def dots(src):
+    c=core.resize.Point(src,format=vs.YUV444P8,matrix_s=&#x27;170m&#x27;)
+    return c.std.Convolution(matrix=[0,1,0,1,4,1,0,1,0],planes=[0])
+
+result = dots(read(&#x27;d0.png&#x27;))</pre></details></section><input type="radio" name="pxdots" id="pxdots-1" ><label for="pxdots-1">VS · 红字 mask</label><section><div class="compare"><b>原截图</b><b>VS · 红字 mask</b><img src="/img/dvd-filter-notes/a138d04c582e4cc2e61e.png" width="170" height="56" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/b71218015be93f07865e.png" width="170" height="56" loading="lazy" alt="VS · 红字 mask"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def red_letters(src):
+    c=core.resize.Point(src,format=vs.YUV444P8,matrix_s=&#x27;170m&#x27;)
+    cr=core.std.ShufflePlanes(c,2,vs.GRAY)
+    mask=core.std.Expr(cr,&#x27;x 134 - 16 *&#x27;).std.Maximum()
+    smooth=c.std.Convolution(matrix=[1,2,1,2,4,2,1,2,1],planes=[0])
+    smooth=smooth.std.Convolution(matrix=[1,2,1,2,4,2,1,2,1],planes=[0])
+    return core.std.MaskedMerge(c,smooth,mask,planes=[0])
+
+result = red_letters(read(&#x27;d0.png&#x27;))</pre></details></section></aside>
+<p>复合视频把亮度和色度合在一起传,分的时候没分干净,红字上就多了这么一层棋盘格.刚才那段处理彩虹的脚本拿来跑,跑多少遍也没用,Y 根本没动过..</p>
+<p>把中间这个点算四份,上下左右各算一份,加起来除以八.正好四份亮的,四份暗的.再看看「ス」的撇,点淡了些,撇也糊了点.所以这几行拿来试试倒蛮方便,整集这么跑就算了.</p>
+<p>点「红字 mask」.这张图刚好是黑底红字,拿 Cr 做个 mask,往外扩一圈,只在这块地方把 Y 滤两遍.左边那一横干净多了,「ッ」的两个点也快糊到一起了..两次用的都是 <a href="https://www.aquilinestudios.org/avsfilters/dotcrawl0.png">Scintilla 的原截图</a>.</p>
+<p>再看下<a href="https://m1el.github.io/karekano/dot-crawl-zoom.png">《彼氏彼女的事情》发带旁边那小块绿的</a>,也是一格亮一格暗.至于点怎么爬,光凭一张图看不出来.</p>
+<h4 id="range">明明有画面,怎么黑成了一片?　Range</h4>
+<p><a id="levels"></a>看下《快要坏掉的八音盒》里耳朵后面那一撮头发.黑乎乎的一块,里面还有东西么?</p>
+<aside class="field" id="caselevels70"><div>快要坏掉的八音盒  /  JPEG　·　VS　<a href="https://vcb-s.nmm-hd.org/Templar%20Archive/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B26%5DYUV%E5%92%8CRGB%E4%BA%92%E8%BD%AC%282%29/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B26%5DYUV%E5%92%8CRGB%E4%BA%92%E8%BD%AC%282%29.pdf#page=7">VCB-S 教程 26 · 原图所在页 ↗</a></div><input type="radio" name="plevels70" id="plevels70-0" checked><label for="plevels70-0">提亮暗部</label><section><div class="compare"><b>原截图</b><b>提亮暗部</b><img src="/img/dvd-filter-notes/76b7e696e8314efd80f7.png" width="336" height="376" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/8634c70a1d26c45ad3e4.png" width="336" height="376" loading="lazy" alt="提亮暗部"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def curve(src,white):
+    # 白端用镜像曲线,0 和 255 保持不变
+    expr=&#x27;255 255 x - 255 / 0.6 pow 255 * -&#x27; if white else &#x27;x 255 / 0.6 pow 255 *&#x27;
+    return core.std.Expr(src,expr)
+
+result = curve(read(&#x27;range70.jpeg&#x27;),False)</pre></details></section><input type="radio" name="plevels70" id="plevels70-1" ><label for="plevels70-1">展开暗部</label><section><div class="compare"><b>原截图</b><b>展开暗部</b><img src="/img/dvd-filter-notes/76b7e696e8314efd80f7.png" width="336" height="376" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/5dee07963aa28656d717.png" width="336" height="376" loading="lazy" alt="展开暗部"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def levels(src,white):
+    # RGB 截图,只放大两头各 48 级
+    expr=&#x27;x 207 - 255 * 48 /&#x27; if white else &#x27;x 255 * 48 /&#x27;
+    return core.std.Expr(src,expr)
+
+result = levels(read(&#x27;range70.jpeg&#x27;),False)</pre></details></section><input type="radio" name="plevels70" id="plevels70-2" ><label for="plevels70-2">纯黑 mask</label><section><div class="compare"><b>原截图</b><b>纯黑 mask</b><img src="/img/dvd-filter-notes/76b7e696e8314efd80f7.png" width="336" height="376" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/2b0388d3b34831bd3916.png" width="336" height="376" loading="lazy" alt="纯黑 mask"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def extreme(src,white):
+    expr=&#x27;x y min z min 255 =&#x27; if white else &#x27;x y max z max 0 =&#x27;
+    rgb=[core.std.ShufflePlanes(src,i,vs.GRAY) for i in range(3)]
+    return core.std.Expr(rgb,expr+&#x27; 255 0 ?&#x27;)
+
+result = extreme(read(&#x27;range70.jpeg&#x27;),False)</pre></details></section></aside>
+<p>提亮一点,有几排斜线.点「展开暗部」,只把 RGB 各自的 0～48 拉到 0～255,连一块块的压缩痕迹都出来了.再点「纯黑 mask」.这张 336×376 的 jpg 里,三个分量全是 0 的只有 617 个点.看着黑成一片,倒还留了不少东西.</p>
+<p>换张白的试试.看右边的围墙,还有脚底下那条路.</p>
+<aside class="field" id="caselevels80"><div>快要坏掉的八音盒  /  JPEG　·　VS　<a href="https://vcb-s.nmm-hd.org/Templar%20Archive/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B26%5DYUV%E5%92%8CRGB%E4%BA%92%E8%BD%AC%282%29/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B26%5DYUV%E5%92%8CRGB%E4%BA%92%E8%BD%AC%282%29.pdf#page=8">VCB-S 教程 26 · 原图所在页 ↗</a></div><input type="radio" name="plevels80" id="plevels80-0" checked><label for="plevels80-0">压暗高光</label><section><div class="compare"><b>原截图</b><b>压暗高光</b><img src="/img/dvd-filter-notes/a5508d790f288a2aa04e.png" width="736" height="432" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/8de90d34f1a38be33ce2.png" width="736" height="432" loading="lazy" alt="压暗高光"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def curve(src,white):
+    # 白端用镜像曲线,0 和 255 保持不变
+    expr=&#x27;255 255 x - 255 / 0.6 pow 255 * -&#x27; if white else &#x27;x 255 / 0.6 pow 255 *&#x27;
+    return core.std.Expr(src,expr)
+
+result = curve(read(&#x27;range80.jpeg&#x27;),True)</pre></details></section><input type="radio" name="plevels80" id="plevels80-1" ><label for="plevels80-1">展开高光</label><section><div class="compare"><b>原截图</b><b>展开高光</b><img src="/img/dvd-filter-notes/a5508d790f288a2aa04e.png" width="736" height="432" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/23cc697b961f5d46e73b.png" width="736" height="432" loading="lazy" alt="展开高光"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def levels(src,white):
+    # RGB 截图,只放大两头各 48 级
+    expr=&#x27;x 207 - 255 * 48 /&#x27; if white else &#x27;x 255 * 48 /&#x27;
+    return core.std.Expr(src,expr)
+
+result = levels(read(&#x27;range80.jpeg&#x27;),True)</pre></details></section><input type="radio" name="plevels80" id="plevels80-2" ><label for="plevels80-2">纯白 mask</label><section><div class="compare"><b>原截图</b><b>纯白 mask</b><img src="/img/dvd-filter-notes/a5508d790f288a2aa04e.png" width="736" height="432" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/d519a0dbfff70876ccc0.png" width="736" height="432" loading="lazy" alt="纯白 mask"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def extreme(src,white):
+    expr=&#x27;x y min z min 255 =&#x27; if white else &#x27;x y max z max 0 =&#x27;
+    rgb=[core.std.ShufflePlanes(src,i,vs.GRAY) for i in range(3)]
+    return core.std.Expr(rgb,expr+&#x27; 255 0 ?&#x27;)
+
+result = extreme(read(&#x27;range80.jpeg&#x27;),True)</pre></details></section></aside>
+<p>这次压暗了也没用的地方就多了.点「纯白 mask」,白的地方 R,G,B 全是 255,一共 62,558 个点.原来这里就画了一块白的,还是转成 RGB 的时候丢了层次,拿这张 jpg 已经分不出来了.</p>
+<p>所以调 range 得往前倒一步.比方说原来的 Y 一个是 9,一个是 15.按 8 bit TV range 转 RGB,16 就到黑了,两个灰的都变成了黑的.这时候再提亮,到哪去找刚才差的那 6 级呢?</p>
+<p>上面只取了 <a href="https://vcb-s.nmm-hd.org/Templar%20Archive/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B26%5DYUV%E5%92%8CRGB%E4%BA%92%E8%BD%AC%282%29/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B26%5DYUV%E5%92%8CRGB%E4%BA%92%E8%BD%AC%282%29.pdf#page=7">VCB-S 教程 26 第 7、8 页</a> 的左图,右边是我拿这两张 jpg 跑的 VS.手里有原片的话,先看 Y.</p>
+<p>麻烦的地方是同一个文件,教程里给 OP、本篇、ED 取的 Y 输入范围分别是 16～255、0～255、16～245,最后各自换算到 16～235.<a href="https://vcb-s.nmm-hd.org/Templar%20Archive/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B26%5DYUV%E5%92%8CRGB%E4%BA%92%E8%BD%AC%282%29/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B26%5DYUV%E5%92%8CRGB%E4%BA%92%E8%BD%AC%282%29.pdf#page=6">第 6 页有分段和直方图</a>.要是只看了 OP 就把一整部片子的参数填了,从第 750 帧开始就不合适了..</p>
+<h2 id="denoise">把这张图弄干净一点　Denoise</h2>
+<p>上篇说过,动画里面两个人可以说半天的话,除了嘴巴以外什么都没动.这时候背景只要记一次,后面重复用就好了.可惜要是背景上有一层每帧都不一样的噪点,编码器还得花码率去记录这些噪点.</p>
+<p>拿星际牛仔第 7 话 ED 的一张抓图试试.看「原画」这两个字旁边的杂色.</p>
+<aside class="field" id="casenoise"><div>星际牛仔  /  第 7 话 22:57　·　VS　<a href="https://smallapple.net/anime/cowboy_bebop/ep7_002257.jpg">样片 / SmallApple · JPEG ↗</a></div><input type="radio" name="pnoise" id="pnoise-0" checked><label for="pnoise-0">BoxBlur + MaskedMerge</label><section><div class="compare"><b>DVD 抓图</b><b>BoxBlur + MaskedMerge</b><img src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy" alt="DVD 抓图"><img src="/img/dvd-filter-notes/2e8eac06f6ff53804aa0.png" width="198" height="125" loading="lazy" alt="BoxBlur + MaskedMerge"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+s = vs.core.std
+
+def denoise(src):
+    smooth = s.BoxBlur(src, hradius=3, vradius=3)
+    # 亮度差大的地方多保留一些原图
+    y = s.ShufflePlanes(src, 0, vs.GRAY)
+    b = s.ShufflePlanes(smooth, 0, vs.GRAY)
+    mask = s.Expr([y,b], &#x27;x y - abs 12 - 10 *&#x27;)
+    return s.MaskedMerge(smooth, src, mask)
+
+result = denoise(src)</pre></details></section><input type="radio" name="pnoise" id="pnoise-1" ><label for="pnoise-1">BoxBlur</label><section><div class="compare"><b>DVD 抓图</b><b>BoxBlur</b><img src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy" alt="DVD 抓图"><img src="/img/dvd-filter-notes/94c6fb26d1151cdae082.png" width="198" height="125" loading="lazy" alt="BoxBlur"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+s = vs.core.std
+
+result = s.BoxBlur(src, hradius=3, vradius=3)</pre></details></section></aside>
+<p>点下 BoxBlur.把周围 7×7 个点加起来除以 49,填到中间去.背景干净多了.「原画」也快看不清了..</p>
+<p>不过既然字糊得这么厉害,拿糊完的图和原图相减,差得最多的地方应该就有这两个字.</p>
+<p>把差得多的地方画白,差得少的地方画黑,就有了一张 mask.黑的地方用糊过的,白的地方用原来的,灰的地方按比例混一下.切回 BoxBlur + MaskedMerge 看下.在 AVS 里合这两张图常用 mt_merge,到了 VS 里是 std.MaskedMerge.</p>
+<h3 id="bm3d-3d">BM3D 里面的 3D 是哪三维?</h3>
+<p>只有一张 jpg,哪来的第三维?</p>
+<aside class="field" id="casebm"><div>星际牛仔  /  ED　·　同一张 JPEG　<a href="https://smallapple.net/anime/cowboy_bebop/ep7_002257.jpg">样片 / SmallApple · JPEG ↗</a></div><input type="radio" name="pbm" id="pbm-0" checked><label for="pbm-0">彩色 BM3D</label><section><div class="compare"><b>原截图</b><b>彩色 BM3D</b><img src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/e2a09bf565a2d348a407.png" width="198" height="125" loading="lazy" alt="彩色 BM3D"></div><details><summary>查看这组脚本</summary><pre>from colorbm import np, Image, bm3d
+def color():
+    a=np.asarray(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;RGB&#x27;))/255.
+    p=bm3d.BM3DProfile()
+    p.num_threads=2
+    c=bm3d.bm3d_rgb(a,sigma_psd=16/255,profile=p)
+    return Image.fromarray(np.clip(np.rint(c*255),0,255).astype(&#x27;uint8&#x27;)).crop((49,100,247,225))
+result = color()</pre></details></section><input type="radio" name="pbm" id="pbm-1" ><label for="pbm-1">Y · σ16</label><section><div class="compare"><b>原截图</b><b>Y · σ16</b><img src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/f397ec0c6a30b9ab0e13.png" width="198" height="125" loading="lazy" alt="Y · σ16"></div><details><summary>查看这组脚本</summary><pre>from labnoise import bm3d, quant, infer, load, np, Image
+def bm(y,sigma):
+    p=bm3d.BM3DProfile()
+    p.num_threads=1
+    return bm3d.bm3d(y.astype(float)/255,sigma_psd=sigma/255,profile=p)*255
+def cowboy(method):
+    pic=np.array(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;YCbCr&#x27;))
+    y=pic[:,:,0].astype(float)
+    fixed=infer(load(),&#x27;noise&#x27;,y) if method==&#x27;cnn&#x27; else bm(y,float(method))
+    pic[:,:,0]=quant(fixed)
+    return Image.frombytes(&#x27;YCbCr&#x27;,(720,480),pic.tobytes()).convert(&#x27;RGB&#x27;).crop((49,100,247,225))
+result = cowboy(&#x27;16&#x27;)</pre></details></section><input type="radio" name="pbm" id="pbm-2" ><label for="pbm-2">Y · σ28</label><section><div class="compare"><b>原截图</b><b>Y · σ28</b><img src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/8eb81a9e1a543c0f1a01.png" width="198" height="125" loading="lazy" alt="Y · σ28"></div><details><summary>查看这组脚本</summary><pre>from labnoise import bm3d, quant, infer, load, np, Image
+def bm(y,sigma):
+    p=bm3d.BM3DProfile()
+    p.num_threads=1
+    return bm3d.bm3d(y.astype(float)/255,sigma_psd=sigma/255,profile=p)*255
+def cowboy(method):
+    pic=np.array(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;YCbCr&#x27;))
+    y=pic[:,:,0].astype(float)
+    fixed=infer(load(),&#x27;noise&#x27;,y) if method==&#x27;cnn&#x27; else bm(y,float(method))
+    pic[:,:,0]=quant(fixed)
+    return Image.frombytes(&#x27;YCbCr&#x27;,(720,480),pic.tobytes()).convert(&#x27;RGB&#x27;).crop((49,100,247,225))
+result = cowboy(&#x27;28&#x27;)</pre></details></section><input type="radio" name="pbm" id="pbm-3" ><label for="pbm-3">CNN · Y</label><section><div class="compare"><b>原截图</b><b>CNN · Y</b><img src="/img/dvd-filter-notes/2e6a697af719ea0384dc.png" width="198" height="125" loading="lazy" alt="原截图"><img src="/img/dvd-filter-notes/5562c1dbda33f300ba37.png" width="198" height="125" loading="lazy" alt="CNN · Y"></div><details><summary>查看这组脚本</summary><pre>from labnoise import bm3d, quant, infer, load, np, Image
+def cowboy(method):
+    pic=np.array(Image.open(&#x27;lesson/credits.jpg&#x27;).convert(&#x27;YCbCr&#x27;))
+    y=pic[:,:,0].astype(float)
+    fixed=infer(load(),&#x27;noise&#x27;,y) if method==&#x27;cnn&#x27; else bm(y,float(method))
+    pic[:,:,0]=quant(fixed)
+    return Image.frombytes(&#x27;YCbCr&#x27;,(720,480),pic.tobytes()).convert(&#x27;RGB&#x27;).crop((49,100,247,225))
+result = cowboy(&#x27;cnn&#x27;)</pre></details></section></aside>
+<p>在这一张图里找几块长得像的,摞起来,就多了一维.把它们放到一起做变换,滤一遍,拆开来再放回去.同一个点落在好几块里,最后还要加权平均一次.<a href="https://webpages.tuni.fi/foi/GCF-BM3D/">BM3D 原作者的网页</a>上有张图,可以看这些小块是怎么找的.</p>
+<p>先点「Y · σ16」,「原画」左边还飘着一大片红红绿绿的东西.把 16 改成 28 呢? 亮度倒是更平了,红的绿的怎么还在? 只动了 Y 嘛..切回第一张,这次颜色也一起处理.这里的 16 是我试的参数,没量出这张 jpg 在压之前有多少噪点.</p>
+<p>另外找了福星小子连续五帧,每帧各撒一把噪点,把没撒之前的图留着对答案.单张 BM3D 跑到 37.45 dB.前后各多找两张,对齐,加权平均,再跑一次 BM3D,37.61 dB.忙了半天多了 0.16..<a href="/dvd/experiments/#noise">原图、脚本和这几种做法的对照</a>.</p>
+<h3 id="ink">一根黑线能找到几条边?</h3>
+<p><a href="https://forum.doom9.org/showthread.php?t=183533">Doom9 上有人问怎么做动画的 line mask</a>.找线条好像用 Sobel 就可以了.拿刚才春日的头发试试.</p>
+<aside class="field" id="caseink"><div>凉宫　#200　·　白色为选中区域　<a href="https://samples.ffmpeg.org/Matroska/haruhi.mkv">Mask 演示 / 凉宫 ED · MKV ↗</a></div><input type="radio" name="pink" id="pink-0" checked><label for="pink-0">Sobel</label><section><div class="compare"><b>原图</b><b>Sobel</b><img src="/img/dvd-filter-notes/a5c32c7c0edfad54a18e.png" width="104" height="86" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/30e18ca2579f378cb654.png" width="104" height="86" loading="lazy" alt="Sobel"></div><details><summary>查看这组脚本</summary><pre>from real import core, vs, source
+
+def outlines(src):
+    y=core.std.ShufflePlanes(src,0,vs.GRAY)
+    edge=y.std.Sobel().std.Binarize(threshold=90)
+    dark=y.std.Binarize(threshold=93).std.Invert()
+    both=core.std.Expr([edge,dark],&#x27;x y max&#x27;)
+    return edge,dark,both
+
+edge,dark,both = outlines(source(&quot;dance&quot;)[200])
+result = edge</pre></details></section><input type="radio" name="pink" id="pink-1" ><label for="pink-1">按亮度选</label><section><div class="compare"><b>原图</b><b>按亮度选</b><img src="/img/dvd-filter-notes/a5c32c7c0edfad54a18e.png" width="104" height="86" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/4d38240105742f304429.png" width="104" height="86" loading="lazy" alt="按亮度选"></div><details><summary>查看这组脚本</summary><pre>from real import core, vs, source
+
+def outlines(src):
+    y=core.std.ShufflePlanes(src,0,vs.GRAY)
+    edge=y.std.Sobel().std.Binarize(threshold=90)
+    dark=y.std.Binarize(threshold=93).std.Invert()
+    both=core.std.Expr([edge,dark],&#x27;x y max&#x27;)
+    return edge,dark,both
+
+edge,dark,both = outlines(source(&quot;dance&quot;)[200])
+result = dark</pre></details></section><input type="radio" name="pink" id="pink-2" ><label for="pink-2">合起来</label><section><div class="compare"><b>原图</b><b>合起来</b><img src="/img/dvd-filter-notes/a5c32c7c0edfad54a18e.png" width="104" height="86" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/2c73dba78e8b43b54924.png" width="104" height="86" loading="lazy" alt="合起来"></div><details><summary>查看这组脚本</summary><pre>from real import core, vs, source
+
+def outlines(src):
+    y=core.std.ShufflePlanes(src,0,vs.GRAY)
+    edge=y.std.Sobel().std.Binarize(threshold=90)
+    dark=y.std.Binarize(threshold=93).std.Invert()
+    both=core.std.Expr([edge,dark],&#x27;x y max&#x27;)
+    return edge,dark,both
+
+edge,dark,both = outlines(source(&quot;dance&quot;)[200])
+result = both</pre></details></section></aside>
+<p>从背景走到头发上,亮度突然变小.从头发走到发带上,亮度又突然变大.这两处都找到了,中间一大块头发反而没找到.线画得够粗,找出来的就是两根线..</p>
+<p>SaurusX 回了个很简单的办法,把暗的地方也选上.第二张 mask 选了 Y 小于 93 的点,两张图逐点取较大的值,也就是 AVS 的 mt_lutxy 和 VS 的 Expr 都能写的 <code>x y max</code>.点「合起来」看下,头发填满了,深色的衣服也选进来了.换个夜景估计就没多少地方可以糊了.</p>
+<h3 id="dering">线条旁边多了一条线　Dering</h3>
+<aside class="field" id="casering"><div>福星小子  /  #98　·　VS　<a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/uruseiyatsura.vob">含二次编码 / 福星小子 · VOB ↗</a></div><input type="radio" name="pring" id="pring-0" checked><label for="pring-0">原片去暗边</label><section><div class="compare"><b>配场后 · 未重压</b><b>原片去暗边</b><img src="/img/dvd-filter-notes/b7d9e51eba5a4c0746cd.png" width="43" height="38" loading="lazy" alt="配场后 · 未重压"><img src="/img/dvd-filter-notes/7801e7854c7fafbd4aa9.png" width="43" height="38" loading="lazy" alt="原片去暗边"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+s = vs.core.std
+
+def dering(src):
+    y = s.ShufflePlanes(src, 0, vs.GRAY)
+    line = s.Binarize(y, threshold=133)
+    outer = line
+    for _ in range(6):
+        outer = s.Maximum(outer)
+    ring = s.Expr([outer,line], &#x27;x y -&#x27;)
+    # 只取亮线外围的蓝底来估计底色
+    safe = s.Invert(s.Maximum(s.Maximum(line)))
+    def avg(c):
+        return s.BoxBlur(c, hradius=7, vradius=7)
+    w = avg(safe)
+    sky = s.MaskedMerge(s.BlankClip(src,color=[0,0,0]),src,safe)
+    base = s.Expr([avg(sky),s.ShufflePlanes(w,[0,0,0],vs.YUV)],
+                  &#x27;x 255 * y 1 max /&#x27;)
+    use = s.Expr([ring,w,y], &#x27;y 20 &gt; x 140 z - 4 * min 0 ?&#x27;)
+    return s.MaskedMerge(src,base,use)
+
+result = dering(src)</pre></details></section><input type="radio" name="pring" id="pring-1" ><label for="pring-1">压后去振铃</label><section><div class="compare"><b>MPEG-2 · q=31</b><b>压后去振铃</b><img src="/img/dvd-filter-notes/085fa9c2db70ed98a45c.png" width="43" height="38" loading="lazy" alt="MPEG-2 · q=31"><img src="/img/dvd-filter-notes/841805a20dd556f4c6aa.png" width="43" height="38" loading="lazy" alt="压后去振铃"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+s = vs.core.std
+
+def dering(src):
+    y = s.ShufflePlanes(src, 0, vs.GRAY)
+    line = s.Binarize(y, threshold=133)
+    outer = line
+    for _ in range(6):
+        outer = s.Maximum(outer)
+    ring = s.Expr([outer,line], &#x27;x y -&#x27;)
+    # 只取亮线外围的蓝底来估计底色
+    safe = s.Invert(s.Maximum(s.Maximum(line)))
+    def avg(c):
+        return s.BoxBlur(c, hradius=7, vradius=7)
+    w = avg(safe)
+    sky = s.MaskedMerge(s.BlankClip(src,color=[0,0,0]),src,safe)
+    base = s.Expr([avg(sky),s.ShufflePlanes(w,[0,0,0],vs.YUV)],
+                  &#x27;x 255 * y 1 max /&#x27;)
+    use = s.Expr([ring,w,y], &#x27;y 20 &gt; x 140 z - 4 * min 0 ?&#x27;)
+    return s.MaskedMerge(src,base,use)
+
+result = dering(reencoded)</pre></details></section><input type="radio" name="pring" id="pring-2" ><label for="pring-2">重压前参考</label><section><div class="compare"><b>MPEG-2 · q=31</b><b>重压前参考</b><img src="/img/dvd-filter-notes/085fa9c2db70ed98a45c.png" width="43" height="38" loading="lazy" alt="MPEG-2 · q=31"><img src="/img/dvd-filter-notes/b7d9e51eba5a4c0746cd.png" width="43" height="38" loading="lazy" alt="重压前参考"></div><details><summary>查看这组脚本</summary><pre>result = src  # 配场后,尚未二次编码</pre></details></section></aside>
+<p>顺着粉色拐角往右看.粉色完了,蓝天还没开始,中间夹了道暗边.这是福星小子第 98 帧,配完场就有了.光看这张图,怎么知道是不是 MPEG-2 压出来的?</p>
+<p>我又压了一遍,q 开到 31.点「重压前参考」,左边是刚压的,右边是压之前的.那道暗边更黑了,旁边又亮了一下.原来那道暗边是哪一步弄出来的不好说,这次多出来的倒是知道了.</p>
+<p>之前讲压缩的时候说过 DCT.一块纯蓝色很容易表示,从蓝色一下跳到粉色,要记下这个变化就得用到不少高频分量.系数量化以后再还原,边缘附近有可能多出几次明暗起伏,这个叫 ringing.单独一道比较宽的亮边或者暗边,老帖子里也经常叫 halo.</p>
+<p>刚才怕把字糊了,特意把字挑出来不处理.这次想处理的地方刚好贴着线.把线往外扩六个 pixel,再减掉线本身,剩下的一圈就可以拿来做 mask 了.</p>
+<p>点「压后去振铃」.右图取附近蓝天的平均颜色往回填,算平均的时候跳过亮线和紧挨着的两圈,越靠近线填得越少.下面是从 (226,289) 开始往右六个点的 Y.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>第 98 帧</th>
+<th style="text-align: right;">226</th>
+<th style="text-align: right;">227</th>
+<th style="text-align: right;">228</th>
+<th style="text-align: right;">229</th>
+<th style="text-align: right;">230</th>
+<th style="text-align: right;">231</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>重压前</td>
+<td style="text-align: right;">66</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">104</td>
+<td style="text-align: right;">94</td>
+<td style="text-align: right;">86</td>
+<td style="text-align: right;">90</td>
+</tr>
+<tr>
+<td>重压后</td>
+<td style="text-align: right;"><strong>57</strong></td>
+<td style="text-align: right;">93</td>
+<td style="text-align: right;"><strong>113</strong></td>
+<td style="text-align: right;">91</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">89</td>
+</tr>
+<tr>
+<td>Dering</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">103</td>
+<td style="text-align: right;">89</td>
+<td style="text-align: right;">77</td>
+<td style="text-align: right;">89</td>
+</tr>
+</tbody>
+</table></div>
+<p>第一道暗边淡了,后面那个 77 还在.</p>
+<p>这段好写,因为旁边刚好是天.换成头发丝就有意思了,哪根是多出来的呢? 可以对照下 <a href="https://github.com/HomeOfVapourSynthEvolution/havsfunc/blob/r33/havsfunc.py">HQDeringmod 和 FineDehalo 的写法</a>.</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E4%BD%86OPED%E7%9A%84%E6%AD%8C%E8%A9%9E%E5%AD%97%E5%B9%95%E6%B2%92%E6%9C%89%E9%80%99%E7%A8%AE%E7%8F%BE%E8%B1%A1">《魔卡少女樱》TV 版 BD</a> 那一行还记了轻微的 aliasing 和 ringing.有个很简单的区别,沿着斜线看,线自己走成了楼梯,是锯齿.垂直于线往外看,明暗又重复了几次,才像刚才说的 ringing.</p>
+<h3 id="deband">假如周围 49 个点都一样呢?　Deband</h3>
+<p>先看下《龙珠 Z》这份老 RM 开头的天.上面一道道横的,左下角还有几块竖的.这张图倒是省事,色带和方块都凑齐了..</p>
+<aside class="field" id="casedbsky"><div>龙珠 Z  /  RM #0　·　AVS+　<a href="https://samples.ffmpeg.org/real/AC-sipr/dragonball_movie3.rm">样片 / 龙珠 Z · RM ↗</a></div><input type="radio" name="pdbsky" id="pdbsky-0" checked><label for="pdbsky-0">Y + U + V</label><section><div class="compare"><b>原样片</b><b>Y + U + V</b><img src="/img/dvd-filter-notes/59429aaef4a5a8c98bb1.png" width="96" height="63" loading="lazy" alt="原样片"><img src="/img/dvd-filter-notes/83665e5a0cfb11642885.png" width="96" height="63" loading="lazy" alt="Y + U + V"></div><details><summary>查看这组脚本</summary><pre># src 为整帧 YUV444P8,由 420 Bicubic 转换
+LoadPlugin(&quot;work/neo/build/libneo-f3kdb.dylib&quot;)
+neo_f3kdb(src, range=18, y=192, cb=320, cr=320, grainy=0, grainc=0, sample_mode=4, blur_first=true)</pre></details></section><input type="radio" name="pdbsky" id="pdbsky-1" ><label for="pdbsky-1">只动 Y</label><section><div class="compare"><b>原样片</b><b>只动 Y</b><img src="/img/dvd-filter-notes/59429aaef4a5a8c98bb1.png" width="96" height="63" loading="lazy" alt="原样片"><img src="/img/dvd-filter-notes/7b026c8365eb1e11b554.png" width="96" height="63" loading="lazy" alt="只动 Y"></div><details><summary>查看这组脚本</summary><pre># src 为整帧 YUV444P8,由 420 Bicubic 转换
+LoadPlugin(&quot;work/neo/build/libneo-f3kdb.dylib&quot;)
+neo_f3kdb(src, range=18, y=192, cb=0, cr=0, grainy=0, grainc=0, sample_mode=4, blur_first=true)</pre></details></section></aside>
+<p>在原图第 82 列从第 56 行往下数,Y 连着八个 157,接下来八个 155,再往下七个 154.随便挑中间一个点,周围一圈都跟它一样,平均完了还是它自己.</p>
+<p>点「只动 Y」,左下角那几块淡了些,上面那道蓝的还在.换回「Y + U + V」,那道蓝的也淡了些.这次为了看得清楚,cb 和 cr 都开到了 320,只看这小块天.这份 RM 只有 320×240,还看得见一块块的边界.要单看取样距离有什么用,我另外做了张图.</p>
+<aside class="field" id="caseband"><div>福星小子  /  #1320　·　AVS+　·　neo_f3kdb · 人为降低色阶　<a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/uruseiyatsura.vob">模拟色带 / 福星小子 · VOB ↗</a></div><input type="radio" name="pband" id="pband-0" checked><label for="pband-0">range=30</label><section><div class="compare"><b>Quantized</b><b>range=30</b><img src="/img/dvd-filter-notes/81ef3fba76c466ee1ea6.png" width="264" height="182" loading="lazy" alt="Quantized"><img src="/img/dvd-filter-notes/a3e2990e4884feda2518.png" width="264" height="182" loading="lazy" alt="range=30"></div><details><summary>查看这组脚本</summary><pre>LoadPlugin(&quot;work/neo/build/libneo-f3kdb.dylib&quot;)
+neo_f3kdb(src, range=30, y=511, cb=511, cr=511, grainy=0, grainc=0, sample_mode=4, blur_first=true)</pre></details></section><input type="radio" name="pband" id="pband-1" ><label for="pband-1">range=6</label><section><div class="compare"><b>Quantized</b><b>range=6</b><img src="/img/dvd-filter-notes/81ef3fba76c466ee1ea6.png" width="264" height="182" loading="lazy" alt="Quantized"><img src="/img/dvd-filter-notes/f54b1f449b241962e411.png" width="264" height="182" loading="lazy" alt="range=6"></div><details><summary>查看这组脚本</summary><pre>LoadPlugin(&quot;work/neo/build/libneo-f3kdb.dylib&quot;)
+neo_f3kdb(src, range=6, y=511, cb=511, cr=511, grainy=0, grainc=0, sample_mode=4, blur_first=true)</pre></details></section><input type="radio" name="pband" id="pband-2" ><label for="pband-2">Original</label><section><div class="compare"><b>Quantized</b><b>Original</b><img src="/img/dvd-filter-notes/81ef3fba76c466ee1ea6.png" width="264" height="182" loading="lazy" alt="Quantized"><img src="/img/dvd-filter-notes/4093f37ffc3d79b95497.png" width="264" height="182" loading="lazy" alt="Original"></div><details><summary>查看这组脚本</summary><pre>result = original   # 参考帧,未经过滤镜</pre></details></section></aside>
+<p>上篇讲色带用的是张红色渐变图.这次拿福星小子第 1320 帧,<strong>故意把 Y,U,V 都取到最接近的 12 的倍数</strong>.点 Original 可以看原图.</p>
+<p>假设天上从左到右慢慢变亮,本来是 120,121,122...一直到 132.现在左边一大片 120,右边一大片 132.把 8 bit 改成 16 bit,两块还是两块.在左边挑个点,周围 49 个数加起来除以 49,还是 120.</p>
+<p>那就站远点取.</p>
+<p>这组用 AviSynth+ 跑了 <a href="https://github.com/HomeOfAviSynthPlusEvolution/neo_f3kdb">neo_f3kdb</a>.阈值不变,range 从 6 改到 30,看太阳上方那片紫色.取远一点才有机会跨到下一条色带上.这里阈值特意开得很高,整集这么跑,眼睛上面画得很浅的一层阴影也可能被当成色带抹掉.</p>
+<p>最后要存回 8 bit,碰到 120.5 怎么办? 附近有的点写 120,有的写 121,隔远了看差不多就是 120.5.这叫 dither.</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=LAST%20EXILE">《LAST EXILE》DVD</a> 有个很讨厌的地方,照表里的说法,噪点一去,色带就出来了.原来有些点高一点,有些低一点,刚好把交界的地方遮住了.要看 denoise 下手重不重,除了盯着字,还得回头看看天.</p>
+<p>开头嫌噪点多,忙了半天,最后还得自己加一点进去..</p>
+<h2 id="motion">这七张图里,只有字没动</h2>
+<p>翻到个 <a href="https://samples.ffmpeg.org/V-codecs/WMV8/vandread_ep13_op_wm8_ver.wmv">Vandread 第 13 话的 OP</a>,居然还有 WMV8 的版本.看 GONZO 最后一个 O 的右上方,蓝色背景里一块一块的.</p>
+<aside class="field" id="casewmv"><div>Vandread　#235　·　WMV8　<a href="https://samples.ffmpeg.org/V-codecs/WMV8/vandread_ep13_op_wm8_ver.wmv">样片 / Vandread · WMV ↗</a></div><input type="radio" name="pwmv" id="pwmv-0" checked><label for="pwmv-0">Bilateral</label><section><div class="compare"><b>原图</b><b>Bilateral</b><img src="/img/dvd-filter-notes/7c2a3e121de5030f7ff2.png" width="144" height="100" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/6f34bc74954e9e89c436.png" width="144" height="100" loading="lazy" alt="Bilateral"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;op&quot;)
+
+def smooth(src,limit):
+    def process(n,f):
+        out=f.copy()
+        for i in range(3):
+            a=np.asarray(f[i]).astype(&#x27;f&#x27;)
+            pad=np.pad(a,3,&#x27;edge&#x27;)
+            total=np.zeros_like(a)
+            weight=np.zeros_like(a)
+            for y in range(-3,4):
+                for x in range(-3,4):
+                    b=pad[y+3:y+3+a.shape[0],x+3:x+3+a.shape[1]]
+                    w=np.exp(-(x*x+y*y)/10-((b-a)/limit)**2)
+                    total+=b*w
+                    weight+=w
+            np.asarray(out[i])[:]=np.rint(total/weight)
+        return out
+    return src.std.ModifyFrame(clips=src,selector=process)
+
+result = smooth(src[235],32)</pre></details></section><input type="radio" name="pwmv" id="pwmv-1" ><label for="pwmv-1">开过头了</label><section><div class="compare"><b>原图</b><b>开过头了</b><img src="/img/dvd-filter-notes/7c2a3e121de5030f7ff2.png" width="144" height="100" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/1616765ec89db09ea2b1.png" width="144" height="100" loading="lazy" alt="开过头了"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;op&quot;)
+
+def smooth(src,limit):
+    def process(n,f):
+        out=f.copy()
+        for i in range(3):
+            a=np.asarray(f[i]).astype(&#x27;f&#x27;)
+            pad=np.pad(a,3,&#x27;edge&#x27;)
+            total=np.zeros_like(a)
+            weight=np.zeros_like(a)
+            for y in range(-3,4):
+                for x in range(-3,4):
+                    b=pad[y+3:y+3+a.shape[0],x+3:x+3+a.shape[1]]
+                    w=np.exp(-(x*x+y*y)/10-((b-a)/limit)**2)
+                    total+=b*w
+                    weight+=w
+            np.asarray(out[i])[:]=np.rint(total/weight)
+        return out
+    return src.std.ModifyFrame(clips=src,selector=process)
+
+result = smooth(src[235],110)</pre></details></section></aside>
+<p>我把左右相邻两个点的亮度相减,取绝对值.每隔 8 个 pixel 跨一次块边界,这些地方平均差 11.32,其余地方平均差 8.25.背景里的螺旋刚好每隔 8 个 pixel 拐一次弯的可能性好像不大..</p>
+<p>这次还是取 7×7,不过离得远的少算一点,颜色差得多的也少算一点,也就是 bilateral filter.处理完两个数变成 7.33 和 6.17.再加大力度,变成 4.09 和 3.66.成绩好多了,可惜 GONZO 的黑边也快没了.</p>
+<p>星际牛仔那张只有一张 jpg.这次手上有一整段视频,背景动得飞快,GONZO 倒是一动不动.</p>
+<aside class="field" id="caseoptext"><div>Vandread　#235　·　同一帧的 GONZO　<a href="https://samples.ffmpeg.org/V-codecs/WMV8/vandread_ep13_op_wm8_ver.wmv">样片 / Vandread · WMV ↗</a></div><input type="radio" name="poptext" id="poptext-0" checked><label for="poptext-0">整块取中值</label><section><div class="compare"><b>原图</b><b>整块取中值</b><img src="/img/dvd-filter-notes/609c5e8dd1883b21ff74.png" width="164" height="102" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/a15c1679a3f0a700faa6.png" width="164" height="102" loading="lazy" alt="整块取中值"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;op&quot;)
+
+def letters(src):
+    frames=[src[i] for i in (178,190,200,215,225,235,242)]
+    def median(n,f):
+        out=f[0].copy()
+        for i in range(3):
+            np.asarray(out[i])[:]=np.median([np.asarray(v[i]) for v in f],axis=0)
+        return out
+    base=src[235]
+    mid=base.std.ModifyFrame(clips=frames,selector=median)
+    y=core.std.ShufflePlanes(mid,0,vs.GRAY)
+    dark=y.std.CropAbs(428,84,110,138).std.Binarize(threshold=61).std.Invert()
+    mask=dark.std.Maximum().std.Maximum().std.BoxBlur().std.AddBorders(
+        left=110,right=102,top=138,bottom=138,color=[0])
+    return core.std.MaskedMerge(base,mid,mask,planes=[0]),mid,mask
+
+fixed, mid, mask = letters(src)
+result = mid</pre></details></section><input type="radio" name="poptext" id="poptext-1" ><label for="poptext-1">只换字附近的 Y</label><section><div class="compare"><b>原图</b><b>只换字附近的 Y</b><img src="/img/dvd-filter-notes/609c5e8dd1883b21ff74.png" width="164" height="102" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/92e063976aca2c5b03d3.png" width="164" height="102" loading="lazy" alt="只换字附近的 Y"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;op&quot;)
+
+def letters(src):
+    frames=[src[i] for i in (178,190,200,215,225,235,242)]
+    def median(n,f):
+        out=f[0].copy()
+        for i in range(3):
+            np.asarray(out[i])[:]=np.median([np.asarray(v[i]) for v in f],axis=0)
+        return out
+    base=src[235]
+    mid=base.std.ModifyFrame(clips=frames,selector=median)
+    y=core.std.ShufflePlanes(mid,0,vs.GRAY)
+    dark=y.std.CropAbs(428,84,110,138).std.Binarize(threshold=61).std.Invert()
+    mask=dark.std.Maximum().std.Maximum().std.BoxBlur().std.AddBorders(
+        left=110,right=102,top=138,bottom=138,color=[0])
+    return core.std.MaskedMerge(base,mid,mask,planes=[0]),mid,mask
+
+fixed, mid, mask = letters(src)
+result = fixed</pre></details></section><input type="radio" name="poptext" id="poptext-2" ><label for="poptext-2">Mask</label><section><div class="compare"><b>原图</b><b>Mask</b><img src="/img/dvd-filter-notes/609c5e8dd1883b21ff74.png" width="164" height="102" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/e2cea46d36e45d89e4b3.png" width="164" height="102" loading="lazy" alt="Mask"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;op&quot;)
+
+def letters(src):
+    frames=[src[i] for i in (178,190,200,215,225,235,242)]
+    def median(n,f):
+        out=f[0].copy()
+        for i in range(3):
+            np.asarray(out[i])[:]=np.median([np.asarray(v[i]) for v in f],axis=0)
+        return out
+    base=src[235]
+    mid=base.std.ModifyFrame(clips=frames,selector=median)
+    y=core.std.ShufflePlanes(mid,0,vs.GRAY)
+    dark=y.std.CropAbs(428,84,110,138).std.Binarize(threshold=61).std.Invert()
+    mask=dark.std.Maximum().std.Maximum().std.BoxBlur().std.AddBorders(
+        left=110,right=102,top=138,bottom=138,color=[0])
+    return core.std.MaskedMerge(base,mid,mask,planes=[0]),mid,mask
+
+fixed, mid, mask = letters(src)
+result = mask</pre></details></section></aside>
+<p>挑了第 178,190,200,215,225,235,242 帧.每个位置的七个数排个序,取中间那个.右图整块取了中值,GONZO 左边那条白色的螺旋差不多消失了.</p>
+<p>白线偶尔从这里经过,七张里凑不够四张.字倒是张张都在.</p>
+<p>点「只换字附近的 Y」,刚才那条白线回来了.拿中值图上黑色的描边做 mask,往外扩两圈,只换字附近的 Y,颜色还用第 235 帧自己的.点 Mask 看下 O 中间那个洞,里面也选进去了一部分,所以字缝里还会带进来别帧的背景.</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E3%82%B9%E3%82%AF%E3%83%A9%E3%83%83%E3%83%97%E3%83%89">《废弃公主》DVD</a> 那一行同时提到了粗大的噪点和欠码.这种时候把方块的边缘糊掉容易,让编码器把当时省掉的细节吐出来就难了.</p>
+<h3 id="doom9">刚才消失的白线要是颗星星呢?</h3>
+<p><a href="https://forum.doom9.org/showthread.php?t=144271">Doom9 上修 8mm 胶片的帖子</a>提到过,把前后几张图对齐了用 MVDegrainMulti 做平均,连胶片上的灰尘都能去掉不少.另一个<a href="https://forum.doom9.org/showthread.php?t=186302">修功夫片的帖子</a>就比较惨,手脚也给去掉了..</p>
+<p>拿<a href="https://samples.ffmpeg.org/real/AC-sipr/dragonball_movie3.rm">龙珠 Z 这个 rm</a> 的第 159 帧试下.这回只取前后各一张.</p>
+<aside class="field" id="casestar"><div>龙珠 Z　#159　·　Y 平面 32x24　<a href="https://samples.ffmpeg.org/real/AC-sipr/dragonball_movie3.rm">样片 / 龙珠 Z · RM ↗</a></div><input type="radio" name="pstar" id="pstar-0" checked><label for="pstar-0">原地取中值</label><section><div class="compare"><b>原图</b><b>原地取中值</b><img src="/img/dvd-filter-notes/c576f28e24535691b2f5.png" width="32" height="24" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/3f4e377ab8bc7c9ae740.png" width="32" height="24" loading="lazy" alt="原地取中值"></div><details><summary>查看这组脚本</summary><pre>from doom import core, np, stars
+
+def despike(src,align):
+    def tile(i,dx=0,dy=0):
+        return src[i].std.CropAbs(32,24,8+dx,179+dy)
+    mid=tile(1)
+    def match(i):
+        if not align: return tile(i)
+        ref=np.asarray(mid.get_frame(0)[0]).astype(int)
+        area=np.asarray(src.get_frame(i)[0]).astype(int)
+        def error(x,y):
+            return abs(area[y:y+24,x:x+32]-ref).sum()
+        _,dx,dy=min((error(8+x,179+y),x,y)
+                    for x in range(-5,6) for y in range(-5,6))
+        print(i,dx,dy)
+        return tile(i,dx,dy)
+    return core.std.Expr([match(0),mid,match(2)],
+                         &#x27;x z max y min x z min max&#x27;)
+
+result = despike(stars(),False)</pre></details></section><input type="radio" name="pstar" id="pstar-1" ><label for="pstar-1">先对齐</label><section><div class="compare"><b>原图</b><b>先对齐</b><img src="/img/dvd-filter-notes/c576f28e24535691b2f5.png" width="32" height="24" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/0cc132c52cac518189bc.png" width="32" height="24" loading="lazy" alt="先对齐"></div><details><summary>查看这组脚本</summary><pre>from doom import core, np, stars
+
+def despike(src,align):
+    def tile(i,dx=0,dy=0):
+        return src[i].std.CropAbs(32,24,8+dx,179+dy)
+    mid=tile(1)
+    def match(i):
+        if not align: return tile(i)
+        ref=np.asarray(mid.get_frame(0)[0]).astype(int)
+        area=np.asarray(src.get_frame(i)[0]).astype(int)
+        def error(x,y):
+            return abs(area[y:y+24,x:x+32]-ref).sum()
+        _,dx,dy=min((error(8+x,179+y),x,y)
+                    for x in range(-5,6) for y in range(-5,6))
+        print(i,dx,dy)
+        return tile(i,dx,dy)
+    return core.std.Expr([match(0),mid,match(2)],
+                         &#x27;x z max y min x z min max&#x27;)
+
+result = despike(stars(),True)</pre></details></section></aside>
+<p>原画面左下角 (23,191) 有个白点,Y 是 140.前后两张同样的位置都很暗,三个数取中值,剩下 27.</p>
+<div class="tracking"><div><img src="/img/dvd-filter-notes/03321df77185d16ddabf.png" width="32" height="24" loading="lazy" alt="第 158 帧">158</div><div><img src="/img/dvd-filter-notes/c576f28e24535691b2f5.png" width="32" height="24" loading="lazy" alt="第 159 帧">159</div><div><img src="/img/dvd-filter-notes/7762804f87a892d70f11.png" width="32" height="24" loading="lazy" alt="第 160 帧">160</div></div>
+
+<p>三张图截的是同一个地方.往前翻一张,白点在 (21,194).往后翻一张,到了 (24,188).</p>
+<p>原来是颗星星..</p>
+<p>取星星周围 32×24 这一块,到上一帧里找块最像的.上下左右各找 5 格,一共试 11×11 个位置.两块图对应的点相减,取绝对值加起来,这个数叫 SAD.挑个 SAD 最小的,再到下一帧照样找一次.</p>
+<p>点「先对齐」.前一张往左 1 格往下 3 格,后一张往右 2 格往上 2 格.跟刚才量的各差一格,因为找的是整块图,没专门去找最亮的点.再取中值,亮度还有 132.</p>
+<p>这就是为什么降噪的脚本里会有一大段在算东西往哪儿动了.AVS 里用 MVTools2 的 MAnalyse 找 motion vector,MCompensate 把图挪过来.VS 里对应的是 mv.Analyse 和 mv.Compensate.这里为了看清楚,只拿一颗星星写了个小函数.</p>
+<h2 id="_7">回头再配一次场</h2>
+<p>前面花了半天时间把 GONZO 和背景分开处理,因为字没动,背景动了.那么一开始配场的时候,凭什么觉得一张图上所有的东西都应该配同一个场呢?</p>
+<p>我把福星小子那段 OP 又跑了一遍.第 543 帧用上一帧的底场就好了.到第 849 帧,麻烦了.</p>
+<aside class="field" id="casemix"><div>福星小子  /  #849　·　VFMMatch = p　<a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/uruseiyatsura.vob">样片 / 福星小子 · VOB ↗</a></div><input type="radio" name="pmix" id="pmix-0" checked><label for="pmix-0">Local match</label><section><div class="compare"><b>VFM · p</b><b>Local match</b><img src="/img/dvd-filter-notes/f07a89a374e3f90045d4.png" width="314" height="166" loading="lazy" alt="VFM · p"><img src="/img/dvd-filter-notes/46d0993f0cdfe777bbf6.png" width="314" height="166" loading="lazy" alt="Local match"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+core=vs.core
+s=core.std
+m = core.vivtc.VFM(src,order=1,mode=1,micout=True)
+def local_match(c,p):
+    def comb(clip):
+        y = s.ShufflePlanes(clip, 0, vs.GRAY)
+        pad = s.AddBorders(y, top=1, bottom=1)
+        up = s.Crop(pad, bottom=2)
+        dn = s.Crop(pad, top=2)
+        hits = s.Expr([y,up,dn],
+            &#x27;x y - x z - min y x - z x - min max 13 &gt; 255 0 ?&#x27;)
+        return s.BoxBlur(hits, hradius=6, vradius=4)
+    keep = s.Expr([comb(c),comb(p)], &#x27;x y - 8 &gt; 255 0 ?&#x27;)
+    return s.MaskedMerge(c,p,keep), keep
+result, mask = local_match(src,m)</pre></details></section><input type="radio" name="pmix" id="pmix-1" ><label for="pmix-1">原始帧 · c</label><section><div class="compare"><b>VFM · p</b><b>原始帧 · c</b><img src="/img/dvd-filter-notes/f07a89a374e3f90045d4.png" width="314" height="166" loading="lazy" alt="VFM · p"><img src="/img/dvd-filter-notes/cf6ba5322f7e415dd986.png" width="314" height="166" loading="lazy" alt="原始帧 · c"></div><details><summary>查看这组脚本</summary><pre>result = src</pre></details></section><input type="radio" name="pmix" id="pmix-2" ><label for="pmix-2">Bwdif</label><section><div class="compare"><b>VFM · p</b><b>Bwdif</b><img src="/img/dvd-filter-notes/f07a89a374e3f90045d4.png" width="314" height="166" loading="lazy" alt="VFM · p"><img src="/img/dvd-filter-notes/2068dab8bc6d78e2297c.png" width="314" height="166" loading="lazy" alt="Bwdif"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+core=vs.core
+s=core.std
+result = core.bwdif.Bwdif(src,field=1)</pre></details></section></aside>
+<p>点「原始帧 · c」.先看阿当的眼睛,再看右边的心形.左图 p 借了上一帧的底场,右图 c 用的是这一帧自己的底场.要是两个人在论坛上讨论这帧应该怎么配,一个人截张脸,另外一个人截个心形,应该都能证明对方配错了..</p>
+<p>NMM 上有人写过<a href="https://www.nmm-hd.org/bbs/thread-663-1-1.html">怎么从 TIVTC 的日志里找需要手动改的帧</a>.偶尔配错一帧,给 TFM 写个 ovr 指定这一帧用 p 还是 c 就好了.这次两个都得用.</p>
+<p>还是做个 mask.假如一个点比上下两点都亮了 13 级以上,或者都暗了 13 级以上,就记下来.附近 13×9 这么大一块里,哪张图这种点多,哪张就比较像有梳齿.平时用 c,只有 c 明显多一些的地方才换 p.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>第 849 帧,按整帧 Y 统计</th>
+<th style="text-align: right;">符合这个条件的点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>c,本帧两场</td>
+<td style="text-align: right;">26,005</td>
+</tr>
+<tr>
+<td>p,换前一帧的底场</td>
+<td style="text-align: right;">22,245</td>
+</tr>
+<tr>
+<td>分开选</td>
+<td style="text-align: right;">3,307</td>
+</tr>
+<tr>
+<td>直接用 Bwdif</td>
+<td style="text-align: right;">427</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以写了这么一大段还没直接用 Bwdif 好?</p>
+<p>按这个数打分,拿张纯色的图来就得了第一名了..这个办法是用来从一千多帧里面找出第 849 帧的.真要选哪张留下来,再看下耳朵和头发交界的地方.Local match 还漏了几条,这帧我会用 Bwdif.</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E5%9B%B3%E6%9B%B8%E9%A4%A8%E6%88%A6%E7%88%AD">《图书馆战争》2011 年 BD</a> 的 ED 里就有现成的分界线.画中画里面和外面的 pulldown 节奏不一样.假如小窗一直没动,照着边框画个 mask,里外各配一次,倒比刚才满画面找梳齿简单.</p>
+<h3 id="24-60">背景每秒换 24 次,上面滚的字每秒动 60 次</h3>
+<p>刚才眼睛在左边,心形在右边,还可以分开选.字直接从脸上滚过去呢?</p>
+<p>看看 <a href="https://m1el.github.io/karekano/#gainax-style-digital-video-effects-circa-1998">m1el 截的《彼氏彼女的事情》第 1 话</a>.人还闭着眼睛在笑,底下一排「ふ」已经滚上来了.</p>
+<aside class="field" id="casefu"><div>彼氏彼女的事情  /  #0　·　VS　<a href="https://m1el.github.io/karekano/kknj-huehuehue.webm">m1el · WebM ↗</a></div><input type="radio" name="pfu" id="pfu-0" checked><label for="pfu-0">顶场</label><section><div class="compare"><b>两场合在一起</b><b>顶场</b><img src="/img/dvd-filter-notes/3491694cfbc26b9744b0.png" width="132" height="106" loading="lazy" alt="两场合在一起"><img src="/img/dvd-filter-notes/57626fab11ddf2987752.png" width="132" height="106" loading="lazy" alt="顶场"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def field(y,i):
+    fields=y.std.SeparateFields(tff=True)
+    return core.resize.Bilinear(fields[i],width=720,height=480,
+                                src_top=0.25 if i%2==0 else -0.25)
+
+y = core.std.ShufflePlanes(source(&#x27;laugh&#x27;),0,vs.GRAY)
+result = field(y,0)</pre></details></section><input type="radio" name="pfu" id="pfu-1" ><label for="pfu-1">底场</label><section><div class="compare"><b>两场合在一起</b><b>底场</b><img src="/img/dvd-filter-notes/3491694cfbc26b9744b0.png" width="132" height="106" loading="lazy" alt="两场合在一起"><img src="/img/dvd-filter-notes/53731ebccaaf0aff7ca3.png" width="132" height="106" loading="lazy" alt="底场"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def field(y,i):
+    fields=y.std.SeparateFields(tff=True)
+    return core.resize.Bilinear(fields[i],width=720,height=480,
+                                src_top=0.25 if i%2==0 else -0.25)
+
+y = core.std.ShufflePlanes(source(&#x27;laugh&#x27;),0,vs.GRAY)
+result = field(y,1)</pre></details></section></aside>
+<p>我把头两帧拆成四场,只看 Y.每场缺的一半用 Bilinear 补上,裁的位置没动.</p>
+<div class="tracking fields"><div><img src="/img/dvd-filter-notes/57626fab11ddf2987752.png" width="132" height="106" loading="lazy" alt="第0帧顶场">#0 顶 · 298 行</div><div><img src="/img/dvd-filter-notes/53731ebccaaf0aff7ca3.png" width="132" height="106" loading="lazy" alt="第0帧底场">#0 底 · 295 行</div><div><img src="/img/dvd-filter-notes/6abef6c35fed414fb937.png" width="132" height="106" loading="lazy" alt="第1帧顶场">#1 顶 · 292 行</div><div><img src="/img/dvd-filter-notes/2e39a8914f1774eef3e5.png" width="132" height="106" loading="lazy" alt="第1帧底场">#1 底 · 289 行</div></div>
+
+<p>盯着「ふ」头上那一点.顶场在第 298 行,底场在 295,下一帧 292、289,再下一帧 286、283.光看这六场,正好每场往上走三行.这时候挑一场出来补成一帧,梳子倒是没了,字一下走了六行.再照背景的节奏五删一,中间还得跳一下..</p>
+<p>多量了几帧,平均每场走了 3.156 行.后面这零点几行倒帮了个忙,滚上六七场,正好能采到原先漏掉的地方.<a href="/dvd/trio/#c-fu">拿 20 场重新拼了一次「ふ」</a>.</p>
+<p><img src="/img/dvd-filter-notes/664fc463ae1e1087fa4a.png" width="1188" height="318" loading="lazy" style="width:100%" alt="两场合在一起、顶场加 CNN、20 场对齐"></p>
+<p>左边两场合在一起,中间拿顶场跑 CNN,右边对齐了 20 场.看字头底下那道白边.右边干净多了,不过我连纸和墨的颜色都重新估了一遍,纸上的颗粒也给弄掉了不少.</p>
+<p>这里滚的是笑声.换成片尾的 staff,压制碰到的问题一样.</p>
+<p><a id="roll"></a><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=ED%E6%98%AFpulldown%E8%83%8C%E6%99%AF">《传颂之物》BD</a> 的 ED 就是 pulldown 背景上叠了 30i 的滚动字幕.<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=LAST%20EXILE">《LAST EXILE》DVD</a> 更麻烦,光是 OP 片名里就叠了不同节奏的 pulldown,名单又是 30p.所以 30i 这三个字还真写不下这一话是怎么做的.</p>
+<p>要是正片 23.976p,片尾 29.97p,两段各压各的,用 <a href="https://nmm-hd.org/doc/TIVTC">TDecimate 的 timecodes</a> 做 VFR 就可以了.叠在一起就麻烦了,总不能给同一张图写两个时间戳..</p>
+<p>有不带字的 NCED,可以对齐以后相减找字幕.如果 NCED 连作画也改过,改过的头发也会跟着选进来.实在分不开,可以用 QTGMC 一场出一帧,保留 59.94p.</p>
+<p>想折腾的可以翻下 <a href="https://www.nmm-hd.org/newbbs/viewtopic.php?f=7&amp;t=1367">NMM 里的 ivtc_txt60mc</a> 和 <a href="https://vcb-s.nmm-hd.org/Templar%20Archive/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B22%5D30fps%E7%89%87%E6%BA%90%E5%A4%84%E7%90%86%281%29/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B22%5D30fps%E7%89%87%E6%BA%90%E5%A4%84%E7%90%86%281%29.pdf#page=9">VCB-S 的混合源例子</a>.看了下 <a href="https://github.com/HomeOfVapourSynthEvolution/havsfunc/blob/r33/havsfunc.py">HAvsFunc r33</a> 里的实现,它先 bob,按指定相位每五张挑一张可以直接用的,另外挑两张用 MVTools 的 FlowInter 算出中间那张,再交替排回去.刚才找星星的时候一块图里只有一颗星星,这次字往上走,脸往左走,算出来的 motion vector 跟着谁走就不一定了.</p>
+<h3 id="blend">拆开一看,半张脸里还有半张脸</h3>
+<p>一行 A 一行 B,隔行抽出来总还各是各的.假如每个点都已经是 A 和 B 的平均值呢?</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E5%A0%B4%E5%85%A7Blend%EF%BC%8C%E5%B9%80%E9%96%93%E4%B8%B2%E6%93%BE">《罗德岛战记》OVA 的 DVD</a> 记的是场里面就有 blend.<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=BLUE%20SEED">《BLUE SEED》BD-BOX</a> 则记了另一条来路,把做过 pulldown 的画面 blend 成逐行,重影也一起存进去了.两种情况都可以先拆开一场看,假如单独一场里已经有两个鼻子,光换掉另一场也没用.</p>
+<p>还是看雪野.第 5 话,门开到一半,下巴先从门板里钻了出来..</p>
+<aside class="field" id="casedoor"><div>彼氏彼女的事情  /  第 5 话　·　VS　<a href="https://m1el.github.io/karekano/blended-field.png">m1el · 原截图 ↗</a></div><input type="radio" name="pdoor" id="pdoor-0" checked><label for="pdoor-0">顶场</label><section><div class="compare"><b>未拆场</b><b>顶场</b><img src="/img/dvd-filter-notes/41f098ff2661765469b9.png" width="252" height="289" loading="lazy" alt="未拆场"><img src="/img/dvd-filter-notes/127d5e354c591916cb6c.png" width="252" height="289" loading="lazy" alt="顶场"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def door(src,i):
+    half=src.std.SeparateFields(tff=True)[i]
+    return core.resize.Bilinear(half,width=src.width,height=src.height,
+                                src_top=0.25 if i==0 else -0.25)
+
+result = door(read(&#x27;door.png&#x27;),0)</pre></details></section><input type="radio" name="pdoor" id="pdoor-1" ><label for="pdoor-1">底场</label><section><div class="compare"><b>未拆场</b><b>底场</b><img src="/img/dvd-filter-notes/41f098ff2661765469b9.png" width="252" height="289" loading="lazy" alt="未拆场"><img src="/img/dvd-filter-notes/2977aa1cc5e99379943c.png" width="252" height="289" loading="lazy" alt="底场"></div><details><summary>查看这组脚本</summary><pre>from natural import core, vs, source, read
+
+def door(src,i):
+    half=src.std.SeparateFields(tff=True)[i]
+    return core.resize.Bilinear(half,width=src.width,height=src.height,
+                                src_top=0.25 if i==0 else -0.25)
+
+result = door(read(&#x27;door.png&#x27;),1)</pre></details></section></aside>
+<p>拿 <a href="https://m1el.github.io/karekano/blended-field.png">m1el 贴的这张图</a>,偶数行抽出来放大一倍,再换奇数行试试.顶场里门边从上到下是直的.点「底场」,看下巴,上半截还挡在门后面,下半截已经透出来了.合在一起有梳子,拆开来其中一场自己就有重影.光配场能怎么办呢?</p>
+<p>这里按行号分顶底,光凭一张截图定不了谁先谁后.<a href="https://m1el.github.io/karekano/#temporal-scanline-blending">m1el 原文</a>里还有前后几场可以对着看.</p>
+<p><a href="https://forum.doom9.org/showthread.php?t=94091">mg262 在 Doom9 写的 RestoreFPS</a> 讨论过怎么把 ConvertFPS 做的事情倒过来.假设手里有张干净的 A,下一张 M 是 A 和 B 各占一半,那么 <code>2*M-A</code> 就是 B.假如 B 只占一成,就得算 <code>10*M-9*A</code>.压缩的时候 M 差了一级,算出来的 B 就差了十级.有干净的帧可以挑的话,还是先试试 SRestore.</p>
+<p>拿<a href="/dvd/trio/#c-land">攻壳机动队第 86 帧</a>照着算了下.站着的人影倒是淡了,蹲着的那个人头发上多了一堆彩点.往后翻一帧,人已经蹲好了..直接拿这一帧换也行,代价是早落地一帧.</p>
+<p>更麻烦的可以看<a href="https://forum.doom9.org/showthread.php?t=184753">《玩偶游戏》这个帖子</a>.楼主怀疑同一个场从上往下混进去的比例都不一样.回帖里有人让他先做个不参考前后场的 bob.这时候插值简单点倒有个好处,至少可以肯定看到的重影没从隔壁场借过来.后面有人建议 QTGMC 加 ExBlend,没看到修好的对照图.</p>
+<h2 id="1080p-bd-descale">买了张 1080p 的 BD,为什么先把它缩小?　Descale</h2>
+<p>假设动画在电脑里做好了,只有 720 行.放大到 1080 行,再在上面写一排 staff.现在问这张图有多少行?</p>
+<p>背景 720 行,字 1080 行.要是整张图缩回 720 行,背景可能刚刚好,字倒是实实在在给缩小了.</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=GOSICK">《GOSICK》BD</a> 那条就是这么分开记的,画面标 Half-HD,字幕标 1080p.还有<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E6%B6%BC%E5%AE%AE%E3%83%8F%E3%83%AB%E3%83%92%E3%81%AE%E6%86%82%E9%AC%B1%20%E7%AC%AC%E4%B8%80%E6%9C%9F">《凉宫春日的忧郁》第一期 BD</a>,OP 重新摄影,本篇是 upconv.开头拿来量宽高比的 haruhi.mkv 是另一份 ED 样片,不能拿它去验证这张碟的 OP.</p>
+<p>先不管字.假如我拿 Bilinear 把一张小图放大,大图上的每个点都是附近几个点按距离算出来的.反过来,给你这张大图,能不能找张小图,<strong>拿同样的 Bilinear 放大以后,和手上这张尽可能一样</strong>?</p>
+<p>这件事 AVS 里可以用 <a href="https://vcb-s.nmm-hd.org/Templar%20Archive/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B25%5DResizer%282%29/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B25%5DResizer%282%29.pdf#page=16">Dither_resize16 的 invks</a>,VS 里有 <a href="https://github.com/Irrational-Encoding-Wizardry/descale">Debilinear、Debicubic、Delanczos</a>.拿前面挪过颜色的第 1303 帧,这次只取 Y,用 Bilinear 从 720×480 放大到 1440×960,再试两种缩法.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>缩回去的方法</th>
+<th style="text-align: right;">平均亮度绝对误差,8 bit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>resize.Bilinear</td>
+<td style="text-align: right;">0.986</td>
+</tr>
+<tr>
+<td>descale.Debilinear</td>
+<td style="text-align: right;">0.107</td>
+</tr>
+</tbody>
+</table></div>
+<p>这次知道答案是 480 行.假装不知道呢?</p>
+<p>我在放大的图上加了一行字,猜几个高度,分别做一次 Debilinear,再放大回来跟带字的图比较.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>候选高度</th>
+<th style="text-align: right;">476</th>
+<th style="text-align: right;">478</th>
+<th style="text-align: right;">480</th>
+<th style="text-align: right;">482</th>
+<th style="text-align: right;">484</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>往返误差</td>
+<td style="text-align: right;">0.4550</td>
+<td style="text-align: right;">0.4556</td>
+<td style="text-align: right;"><strong>0.1466</strong></td>
+<td style="text-align: right;">0.4488</td>
+<td style="text-align: right;">0.4390</td>
+</tr>
+</tbody>
+</table></div>
+<p>试到 480 的时候误差突然小了一截.拿到一集动画,猜它当初是按 720 还是 810 做的,也可以这么试.当然别把 1080 自己也放进去比,什么都不做误差肯定最小..</p>
+<p>实际还要猜用的哪个 kernel,有没有裁过半个 pixel,换了镜头尺寸变没变.可以看下 <a href="https://silentaperture.gitlab.io/mdbook-guide/filtering/descaling.html">Descaling and Rescaling</a>.有时候最上面一行发黑,顺手裁掉了,剩下的 1079 行当成整张图来算,每行的取样位置都跟着变了.可以先在算误差的时候跳过那一行,最后再看要不要用 <a href="https://silentaperture.gitlab.io/mdbook-guide/filtering/dirty_lines.html">rektlvls 或 bbmod</a> 单独处理.</p>
+<p><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E8%BF%BD%E6%86%B6%E7%B7%A8">《浪客剑心 追忆篇》2011 年 BD</a> 连按话分都不够.NMM 记的是后面一段里胶片重扫和 SD 放大的镜头来回切.假如每个镜头单独试都能找到很低的误差,整话放在一起怎么试都不对,我会先看下这些镜头猜出来的是不是同一个高度.</p>
+<h3 id="_12">那一行字呢?</h3>
+<aside class="field" id="casecredit"><div>Descale　/　模拟后期叠字 · Y 平面　<a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/uruseiyatsura.vob">放大后加字 / 福星小子 · VOB ↗</a></div><input type="radio" name="pcredit" id="pcredit-0" checked><label for="pcredit-0">MaskedMerge</label><section><div class="compare"><b>整帧往返缩放</b><b>MaskedMerge</b><img src="/img/dvd-filter-notes/0f3df1514b05a285a67f.png" width="298" height="80" loading="lazy" alt="整帧往返缩放"><img src="/img/dvd-filter-notes/554d62992de6a9062f02.png" width="298" height="80" loading="lazy" alt="MaskedMerge"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+core=vs.core
+s=core.std
+def keep_titles(up,w,h):
+    small=core.descale.Debilinear(up,w,h)
+    again=core.resize.Bilinear(small,up.width,up.height)
+    mask=s.Expr([up,again],&#x27;x y - abs 7 &gt; 255 0 ?&#x27;)
+    for _ in range(2):
+        mask=s.Maximum(mask)
+    return s.MaskedMerge(again,up,mask),mask
+fixed, mask = keep_titles(stamped,720,480)
+result = fixed</pre></details></section><input type="radio" name="pcredit" id="pcredit-1" ><label for="pcredit-1">Credit mask</label><section><div class="compare"><b>整帧往返缩放</b><b>Credit mask</b><img src="/img/dvd-filter-notes/0f3df1514b05a285a67f.png" width="298" height="80" loading="lazy" alt="整帧往返缩放"><img src="/img/dvd-filter-notes/0ed5a0c91120f1b4862f.png" width="298" height="80" loading="lazy" alt="Credit mask"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+core=vs.core
+s=core.std
+def keep_titles(up,w,h):
+    small=core.descale.Debilinear(up,w,h)
+    again=core.resize.Bilinear(small,up.width,up.height)
+    mask=s.Expr([up,again],&#x27;x y - abs 7 &gt; 255 0 ?&#x27;)
+    for _ in range(2):
+        mask=s.Maximum(mask)
+    return s.MaskedMerge(again,up,mask),mask
+fixed, mask = keep_titles(stamped,720,480)
+result = mask</pre></details></section></aside>
+<p>左边这行 ENCODE / STAFF 也跟着背景走了一趟,果然糊了.</p>
+<p>还记得前面星际牛仔的「原画」两个字么? 糊得越厉害,和原图一减,字就越清楚.点 Credit mask 看下,我没告诉脚本字写在哪儿.只把亮度差超过 7 级的地方往外扩两圈,再从输入把这些地方贴回来就好了.</p>
+<p>为了猜背景有多少行,刚才一直希望这个误差越小越好.现在倒是专门把误差最大的地方留了下来..</p>
+<h3 id="_13">还记得前面那条粉线么?</h3>
+<p>前面量了半天,往下走一行,往右挪 1.2 格.好歹都用上 AI 了,这 1.2 还得我自己量啊?</p>
+<aside class="field" id="caseaigau"><div>同一条斜边 / VS + Python　<a href="https://blog-malu.oss-cn-beijing.aliyuncs.com/image.png">上篇整图 ↗</a></div><input type="radio" name="paigau" id="paigau-0" checked><label for="paigau-0">自动找方向</label><section><div class="compare"><b>上篇截图</b><b>自动找方向</b><img src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy" alt="上篇截图"><img src="/img/dvd-filter-notes/9b6f801ba1b5de4f7177.png" width="120" height="108" loading="lazy" alt="自动找方向"></div><details><summary>查看这组脚本</summary><pre>from photo import core, read, np
+from scipy.ndimage import gaussian_filter as blur, map_coordinates
+
+def flow(rgb):
+    # Local tangent from the dominant gradient of a structure tensor.
+    y,x=np.indices(rgb.shape[:2],dtype=np.float32)
+    v,u=np.gradient(blur(rgb.astype(np.float32).mean(2),1.4))
+    theta=.5*np.arctan2(blur(2*u*v,7),blur(u*u-v*v,7))
+    dy,dx=np.cos(theta),-np.sin(theta)
+    samples=[[map_coordinates(ch,[y+i*dy,x+i*dx],order=1,mode=&#x27;reflect&#x27;)
+              for ch in rgb.transpose(2,0,1).astype(&#x27;f&#x27;)] for i in range(-8,9)]
+    return np.mean(samples,axis=0).transpose(1,2,0).round().astype(&#x27;uint8&#x27;)
+
+def repair(src,method):
+    def apply(n,f):
+        rgb=np.stack([np.asarray(p) for p in f],axis=2)
+        out=f.copy()
+        fixed=flow(rgb) if method==&#x27;tangent&#x27; else predict(rgb,method==&#x27;mixed&#x27;)
+        for i in range(3):
+            np.asarray(out[i])[:]=fixed[:,:,i]
+        return out
+    return src.std.ModifyFrame(clips=src,selector=apply)
+
+result = repair(read(&#x27;gau.png&#x27;),&#x27;tangent&#x27;)</pre></details></section><input type="radio" name="paigau" id="paigau-1" ><label for="paigau-1">CNN A</label><section><div class="compare"><b>上篇截图</b><b>CNN A</b><img src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy" alt="上篇截图"><img src="/img/dvd-filter-notes/c4ce9e763f7dfa511c0b.png" width="120" height="108" loading="lazy" alt="CNN A"></div><details><summary>查看这组脚本</summary><pre>from photo import core, read, np
+import torch
+from stripe_ai import model
+
+def predict(rgb,mixed=False):
+    net=model().eval()
+    with torch.no_grad(),np.load(&#x27;mixed_weights.npz&#x27; if mixed else &#x27;stripe_weights.npz&#x27;) as weights:
+        for i,p in enumerate(net.parameters()):
+            p.copy_(torch.from_numpy(weights[f&#x27;arr_{i}&#x27;]))
+        inp=torch.tensor(rgb.copy(),dtype=torch.float32).permute(2,0,1)[:,None]/255
+        out=inp+net(inp-.5)
+        return (out[:,0].permute(1,2,0)*255).round().clamp(0,255).byte().numpy()
+
+def repair(src,method):
+    def apply(n,f):
+        rgb=np.stack([np.asarray(p) for p in f],axis=2)
+        out=f.copy()
+        fixed=flow(rgb) if method==&#x27;tangent&#x27; else predict(rgb,method==&#x27;mixed&#x27;)
+        for i in range(3):
+            np.asarray(out[i])[:]=fixed[:,:,i]
+        return out
+    return src.std.ModifyFrame(clips=src,selector=apply)
+
+result = repair(read(&#x27;gau.png&#x27;),&#x27;cnn&#x27;)</pre></details></section><input type="radio" name="paigau" id="paigau-2" ><label for="paigau-2">CNN B</label><section><div class="compare"><b>上篇截图</b><b>CNN B</b><img src="/img/dvd-filter-notes/22bb0fa2af12973fc424.png" width="120" height="108" loading="lazy" alt="上篇截图"><img src="/img/dvd-filter-notes/461793e5f609381a3ba7.png" width="120" height="108" loading="lazy" alt="CNN B"></div><details><summary>查看这组脚本</summary><pre>from photo import core, read, np
+import torch
+from stripe_ai import model
+
+def predict(rgb,mixed=False):
+    net=model().eval()
+    with torch.no_grad(),np.load(&#x27;mixed_weights.npz&#x27; if mixed else &#x27;stripe_weights.npz&#x27;) as weights:
+        for i,p in enumerate(net.parameters()):
+            p.copy_(torch.from_numpy(weights[f&#x27;arr_{i}&#x27;]))
+        inp=torch.tensor(rgb.copy(),dtype=torch.float32).permute(2,0,1)[:,None]/255
+        out=inp+net(inp-.5)
+        return (out[:,0].permute(1,2,0)*255).round().clamp(0,255).byte().numpy()
+
+def repair(src,method):
+    def apply(n,f):
+        rgb=np.stack([np.asarray(p) for p in f],axis=2)
+        out=f.copy()
+        fixed=flow(rgb) if method==&#x27;tangent&#x27; else predict(rgb,method==&#x27;mixed&#x27;)
+        for i in range(3):
+            np.asarray(out[i])[:]=fixed[:,:,i]
+        return out
+    return src.std.ModifyFrame(clips=src,selector=apply)
+
+result = repair(read(&#x27;gau.png&#x27;),&#x27;mixed&#x27;)</pre></details></section></aside>
+<p>第一张没用 AI.每个点附近看看往哪个方向走亮度变得最快,转 90 度,顺着这个方向前后各取八个点来平均.用到的东西叫 structure tensor.好处是线拐弯了,取样的方向也可以跟着拐.坏处是两条线交叉的时候,它也得挑个方向.</p>
+<p>后面两张倒真是我训练的小网络.拿福星小子第 98、362、1320 帧处理过的图,裁一小块,偶数行往左挪,奇数行往右挪,整张放大.另外留一份不挪的,也放大,叫 CNN A 照着后面这张学.换到 B,又加了些隔几行就掺一点旁边画面的例子.</p>
+<p>点下 A.这下连中间那根细线都快找不到了..B 好些,还有一串碎点.这张 png 当初到底折腾过几次我不知道,训练的时候倒是很有把握的假定它是这么坏掉的.</p>
+<p>那要真是这么坏的呢?</p>
+<p>拿没参加训练的第 543 帧配完场的图,截十二块 64×64 的小图.奇偶行各往相反方向挪两个点,再用 Bicubic 放大四倍.拿没挪过直接 Bicubic 放大四倍的图做参考.下面是十二块图去掉四周以后合起来算的 RGB PSNR,单位 dB,越高越接近参考图.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>怎么处理</th>
+<th style="text-align: right;">用 Bicubic 放大</th>
+<th style="text-align: right;">偷偷换成 Bilinear</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>不动</td>
+<td style="text-align: right;">28.28</td>
+<td style="text-align: right;">29.29</td>
+</tr>
+<tr>
+<td>自动找方向</td>
+<td style="text-align: right;">29.48</td>
+<td style="text-align: right;">30.32</td>
+</tr>
+<tr>
+<td>CNN A</td>
+<td style="text-align: right;">33.10</td>
+<td style="text-align: right;">33.20</td>
+</tr>
+<tr>
+<td>CNN B</td>
+<td style="text-align: right;">31.02</td>
+<td style="text-align: right;">31.26</td>
+</tr>
+<tr>
+<td>按 Bicubic 反算再对齐</td>
+<td style="text-align: right;">60.85</td>
+<td style="text-align: right;">41.52</td>
+</tr>
+<tr>
+<td>反算以后先取整再放大</td>
+<td style="text-align: right;">76.46</td>
+<td style="text-align: right;">41.51</td>
+</tr>
+</tbody>
+</table></div>
+<p>最后两行挺好玩的.把刚才 Descale 那段拿来用,先算一张 64×64 的图,让它重新放大以后和输入的平方误差尽量小.然后把奇偶行往相反方向移回去.移几格呢? 从 -3 到 3 都试一遍,挑上下行平均绝对差最小的.这十二块居然全猜对了.</p>
+<p>都算到 60.85 了,怎么还能多出 15 个 dB? 假如反算出来是 103.1,我又知道放大前是 8 bit,那就试试 103 好了.这一步就放在重新放大之前.右边一列换了放大算法,脚本还蒙在鼓里,照旧拿 Bicubic 去反算.这次取整一点便宜也没占到.</p>
+<p>还有个例子,两个点一平均得了 100.原来是 99 和 101,还是 80 和 120? 两组拿回去平均都是 100.哪怕往返误差是 0,也没法凭这个数选.只求平均平方误差最小,数学上要取给定手里这张图以后,各种可能原图的条件均值.假如一根细线有一半机会在左边,一半在右边,平均下来正好两边各剩半根..可以翻下 <a href="https://openaccess.thecvf.com/content_cvpr_2018/papers/Blau_The_Perception-Distortion_Tradeoff_CVPR_2018_paper.pdf">Blau 和 Michaeli 的论文</a>.</p>
+<p>所以还有前后几场的话,我想先找找有没有哪一场把这根线拍全了.<a href="https://studios.disneyresearch.com/2024/11/24/revitalizing-legacy-video-content-deinterlacing-with-bidirectional-information-propagation/">Disney Research 这篇</a>就用到了前后场的信息.上面两只小网络只看一张图,没跑论文里的模型.至于那 76.46,放大倍数、取样位置、原图位深都知道,还没经过 MPEG-2,上哪找这么听话的 DVD 去..</p>
+<h2 id="web">为了三帧又下了一遍</h2>
+<p>假设同一话有两个 WEB 版.A 平时清楚一点,偏偏有三帧糊得厉害.B 平时差一点,这三帧倒是好的.</p>
+<p>拿 B 的第 12 帧换掉 A 的第 12 帧好了.</p>
+<aside class="field" id="caseweb"><div>WEB　/　两路本地 x264 编码 · A[12]　<a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/uruseiyatsura.vob">本地重编码 / 福星小子 · VOB ↗</a></div><input type="radio" name="pweb" id="pweb-0" checked><label for="pweb-0">B[15] · 对齐</label><section><div class="compare"><b>A · QP 49</b><b>B[15] · 对齐</b><img src="/img/dvd-filter-notes/3ca956926ee3c84ef032.png" width="163" height="143" loading="lazy" alt="A · QP 49"><img src="/img/dvd-filter-notes/fa3e84b2f75daaeac23a.png" width="163" height="143" loading="lazy" alt="B[15] · 对齐"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+core=vs.core
+s=core.std
+def offset(a,b):
+    # a[4:10] 是坏帧前的六帧
+    def score(d):
+        diff=s.PlaneStats(a[4:10],b[4+d:10+d],plane=0)
+        return sum(f.props.PlaneStatsDiff for f in diff.frames())/6
+    return min(range(-4,5),key=score)
+def patch(a,b,d):
+    return a[:10]+b[10+d:13+d]+a[13:]
+result = patch(a,b,offset(a,b))</pre></details></section><input type="radio" name="pweb" id="pweb-1" ><label for="pweb-1">B[12] · 错帧</label><section><div class="compare"><b>A · QP 49</b><b>B[12] · 错帧</b><img src="/img/dvd-filter-notes/3ca956926ee3c84ef032.png" width="163" height="143" loading="lazy" alt="A · QP 49"><img src="/img/dvd-filter-notes/15cbce4633487228488d.png" width="163" height="143" loading="lazy" alt="B[12] · 错帧"></div><details><summary>查看这组脚本</summary><pre>import vapoursynth as vs
+core=vs.core
+s=core.std
+def patch(a,b,d):
+    return a[:10]+b[10+d:13+d]+a[13:]
+result = patch(a,b,0)</pre></details></section><input type="radio" name="pweb" id="pweb-2" ><label for="pweb-2">压制前</label><section><div class="compare"><b>A · QP 49</b><b>压制前</b><img src="/img/dvd-filter-notes/3ca956926ee3c84ef032.png" width="163" height="143" loading="lazy" alt="A · QP 49"><img src="/img/dvd-filter-notes/ae56e9eb35a62d137238.png" width="163" height="143" loading="lazy" alt="压制前"></div><details><summary>查看这组脚本</summary><pre>result = out[1290:1312]</pre></details></section></aside>
+<p>点下 B[12].脸清楚了,人也往左跑了..</p>
+<p>这两份是我拿同一段视频用 x264 压出来做实验的.A 从第 1290 帧开始,B 从第 1287 帧开始.全用 I 帧,A 平时 QP 18,第 10 到 12 帧改成 49,B 一直用 26.</p>
+<p>假如不知道它们从哪儿开始,可以拿 A 出问题之前的第 4 到 9 帧,跟 B 前后各错开几帧比较.刚才找星星是在一张图上左右挪,这次沿着时间轴挪.从 -4 试到 +4,加 3 的时候这六张图的亮度差最小.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>拿什么放在 A[12] 这里</th>
+<th style="text-align: right;">和压制前这一帧的平均亮度绝对误差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A[12] 原样留着</td>
+<td style="text-align: right;">4.642</td>
+</tr>
+<tr>
+<td>直接换 B[12]</td>
+<td style="text-align: right;">9.917</td>
+</tr>
+<tr>
+<td>对齐后换 B[15]</td>
+<td style="text-align: right;">0.983</td>
+</tr>
+</tbody>
+</table></div>
+<p>所以真正要换的三张是 <code>a[:10] + b[13:16] + a[13:]</code>.中间要是插了一张赞助画面,后面的偏移又变了.最好在补丁两头各找个有动作的镜头对一下.挑一段黑场,前后差十帧都能对得很准..</p>
+<p>也有连一整帧都用不着的.比如 A 的线条清楚,B 的颜色好,可以拿 A 的 Y 配 B 的 U,V.先对好取景和 <a href="https://vcb-s.nmm-hd.org/Templar%20Archive/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B18%5DYUV%E4%B8%8ERGB%E7%9A%84%E4%BA%92%E8%BD%AC%281%29/%5BVCB-Studio%5D%5B%E6%95%99%E7%A8%8B18%5DYUV%E4%B8%8ERGB%E7%9A%84%E4%BA%92%E8%BD%AC%281%29.pdf#page=7">matrix、range</a>,再看下 chroma location.不然前面那颗星星旁边又要多一个黄色的影子了.</p>
+<p><a id="remaster"></a>还有个更容易弄错的地方.<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E9%AD%94%E6%B3%95%E5%B0%91%E5%A5%B3%E3%81%BE%E3%81%A9%E3%81%8B">《魔法少女小圆》BD</a> 里本篇改了不少画面.找另外一版补图的时候,两张图相减,差得最大的地方也可能刚好是人家重画的地方..</p>
+<h3 id="_10">只有一份片子,上面还压了英文字幕</h3>
+<p>再翻下龙珠 Z 那个 320×240 的 rm.假设想把英文硬字幕换成中文,看到第 450 帧会觉得很简单.字都在下面的黑边里,裁掉就是了.</p>
+<p>到第 500 帧,变成两行了..</p>
+<aside class="field" id="casedonor"><div>Dragon Ball Z　#500　·　RV20　<a href="https://samples.ffmpeg.org/real/AC-sipr/dragonball_movie3.rm">样片 / 龙珠 Z · RM ↗</a></div><input type="radio" name="pdonor" id="pdonor-0" checked><label for="pdonor-0">局部替换</label><section><div class="compare"><b>第 500 帧</b><b>局部替换</b><img src="/img/dvd-filter-notes/f5b7f09720f0aa21035b.png" width="320" height="170" loading="lazy" alt="第 500 帧"><img src="/img/dvd-filter-notes/71201d74b6e34b3dcf55.png" width="320" height="170" loading="lazy" alt="局部替换"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;rm&quot;)
+
+def strip(src):
+    old, clean = src[500], src[463]
+    band = clean.std.CropAbs(224,36,48,190)
+    middle = core.std.StackHorizontal([
+        old.std.CropAbs(48,36,0,190), band,
+        old.std.CropAbs(48,36,272,190)])
+    return core.std.StackVertical([
+        old.std.Crop(bottom=50), middle, old.std.Crop(top=226)])
+
+result = strip(src)</pre></details></section><input type="radio" name="pdonor" id="pdonor-1" ><label for="pdonor-1">看第 463 帧</label><section><div class="compare"><b>第 500 帧</b><b>看第 463 帧</b><img src="/img/dvd-filter-notes/f5b7f09720f0aa21035b.png" width="320" height="170" loading="lazy" alt="第 500 帧"><img src="/img/dvd-filter-notes/3e2fa8a1a6f06c5b64f8.png" width="320" height="170" loading="lazy" alt="看第 463 帧"></div><details><summary>查看这组脚本</summary><pre>from real import source
+result = source(&quot;rm&quot;)[463]</pre></details></section></aside>
+<p>第一行已经压到裤子上了.往回翻,第 462 帧还有上一句,第 464 帧下一句就出来了.中间刚好空了一帧.</p>
+<p>点「看第 463 帧」.看看裤脚,鞋子,地上的石头.再看下嘴.</p>
+<p>这两张图下半截可以通用,上半截连嘴形都不一样.所以只从第 463 帧的 (48,190) 开始裁一块 224×36 的图,贴到第 500 帧同样的位置.这里用了 CropAbs 和 StackHorizontal,StackVertical.AVS 里用 Crop 和 Overlay 也可以.</p>
+<p>两句字幕之间空了一帧,够用了.要是连续贴上好几秒,记得放起来看下,裤脚没动也就算了,裤子上的噪点也不动了..</p>
+<p>再看<a href="/dvd/trio/#c-three">姬子的丝带那三行英文</a>.等三行一起消失,手都抬起来了.倒着翻四帧,最下面那行还没出来.往后翻三帧,上面两行先没了.分两截抄就是了.</p>
+<h3 id="lastpatch">连这一帧都没有呢?</h3>
+<p><a href="https://samples.ffmpeg.org/ffmpeg-bugs/trac/ticket3282/gundam_sample.mp4">这段高达</a> 第 322 帧,日文字幕后面刚好是片夜空.假如拿吸管吸个蓝色,画个长方形盖上去,字幕是没了,多了个长方形.仔细看下,天是上面暗一点,下面亮一点.</p>
+<aside class="field" id="casesky322"><div>gundam_sample.mp4　#322　·　1920×1080　<a href="https://samples.ffmpeg.org/ffmpeg-bugs/trac/ticket3282/gundam_sample.mp4">样片 / 高达 · MP4 ↗</a></div><input type="radio" name="psky322" id="psky322-0" checked><label for="psky322-0">只补字附近</label><section><div class="compare"><b>原图</b><b>只补字附近</b><img src="/img/dvd-filter-notes/96ef304d4b4c5c0022c4.png" width="348" height="160" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/2f0205b66c7f6fd48abf.png" width="348" height="160" loading="lazy" alt="只补字附近"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;space&quot;)
+
+def sky(frame,masked):
+    # 4:4:4, 8 bit
+    area=frame.std.CropAbs(960,160,480,856)
+    edges=core.std.StackHorizontal([area.std.Crop(right=959),
+                                    area.std.Crop(left=959)])
+    fill=core.resize.Bilinear(edges,960,160,src_left=0.5,src_width=1)
+    if masked:
+        y=core.std.ShufflePlanes(area,0,vs.GRAY)
+        mask=core.std.Expr(y,&#x27;x 39 &lt; x 69 &gt; or 255 0 ?&#x27;)
+        mask=mask.std.Maximum().std.Maximum().std.BoxBlur()
+        fill=core.std.MaskedMerge(area,fill,mask)
+    return fill
+
+frame = core.resize.Bicubic(src[322],format=vs.YUV444P8)
+result = sky(frame,True)</pre></details></section><input type="radio" name="psky322" id="psky322-1" ><label for="psky322-1">整块左右插值</label><section><div class="compare"><b>原图</b><b>整块左右插值</b><img src="/img/dvd-filter-notes/96ef304d4b4c5c0022c4.png" width="348" height="160" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/d397bac066aa91dc0ef9.png" width="348" height="160" loading="lazy" alt="整块左右插值"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;space&quot;)
+
+def sky(frame,masked):
+    # 4:4:4, 8 bit
+    area=frame.std.CropAbs(960,160,480,856)
+    edges=core.std.StackHorizontal([area.std.Crop(right=959),
+                                    area.std.Crop(left=959)])
+    fill=core.resize.Bilinear(edges,960,160,src_left=0.5,src_width=1)
+    if masked:
+        y=core.std.ShufflePlanes(area,0,vs.GRAY)
+        mask=core.std.Expr(y,&#x27;x 39 &lt; x 69 &gt; or 255 0 ?&#x27;)
+        mask=mask.std.Maximum().std.Maximum().std.BoxBlur()
+        fill=core.std.MaskedMerge(area,fill,mask)
+    return fill
+
+frame = core.resize.Bicubic(src[322],format=vs.YUV444P8)
+result = sky(frame,False)</pre></details></section></aside>
+<p>这里可以偷个懒.在字幕左右各裁一列,拼成一张 <strong>2×160</strong> 的图.从左边那个点的中心到右边那个点的中心,用 Bilinear 拉到 960×160.图里只截了其中 348 列.这样每一行都有了自己的颜色.</p>
+<p>整块换掉,连原来的噪点也没了.所以又看了下这片天的亮度,拿 Y 小于 39 或大于 69 的地方找黑边和白字,往外扩两圈,只换掉字附近那一小块.</p>
+<p>往后走 66 帧,再用一次刚才那个 resize.</p>
+<aside class="field" id="casesky388"><div>gundam_sample.mp4　#388　·　1920×1080　<a href="https://samples.ffmpeg.org/ffmpeg-bugs/trac/ticket3282/gundam_sample.mp4">样片 / 高达 · MP4 ↗</a></div><input type="radio" name="psky388" id="psky388-0" checked><label for="psky388-0">顺着斜线补</label><section><div class="compare"><b>原图</b><b>顺着斜线补</b><img src="/img/dvd-filter-notes/4c953e897c47ca1e7c1f.png" width="310" height="160" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/0e21d0fad9afc95e7a5d.png" width="310" height="160" loading="lazy" alt="顺着斜线补"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;space&quot;)
+
+def diagonal(frame):
+    area=frame.std.CropAbs(960,160,480,856)
+    def patch(n,f):
+        out=f.copy()
+        y,x=np.indices((160,960))
+        inside=(x&gt;=115)&amp;(x&lt;861)&amp;(y&gt;=84)&amp;(y&lt;148)
+        d=y-81-(x-800)*0.35
+        inside &amp;= d&gt;0
+        for i in range(3):
+            a=np.asarray(out[i])
+            bg=a[150:156].mean(axis=0)[x]
+            glow=a[y-63,x-180]
+            alpha=np.clip((42-d)/18,0,1)
+            patch=glow*alpha+bg*(1-alpha)
+            a[inside]=patch[inside].round()
+        return out
+    return area.std.ModifyFrame(clips=area,selector=patch)
+
+frame = core.resize.Bicubic(src[388],format=vs.YUV444P8)
+result = diagonal(frame)</pre></details></section><input type="radio" name="psky388" id="psky388-1" ><label for="psky388-1">整块左右插值</label><section><div class="compare"><b>原图</b><b>整块左右插值</b><img src="/img/dvd-filter-notes/4c953e897c47ca1e7c1f.png" width="310" height="160" loading="lazy" alt="原图"><img src="/img/dvd-filter-notes/d337a1bdbc5cb3fe45e2.png" width="310" height="160" loading="lazy" alt="整块左右插值"></div><details><summary>查看这组脚本</summary><pre># real.py · source 按样片帧号返回单帧 clip
+from real import core, vs, np, source
+src = source(&quot;space&quot;)
+
+def sky(frame,masked):
+    # 4:4:4, 8 bit
+    area=frame.std.CropAbs(960,160,480,856)
+    edges=core.std.StackHorizontal([area.std.Crop(right=959),
+                                    area.std.Crop(left=959)])
+    fill=core.resize.Bilinear(edges,960,160,src_left=0.5,src_width=1)
+    if masked:
+        y=core.std.ShufflePlanes(area,0,vs.GRAY)
+        mask=core.std.Expr(y,&#x27;x 39 &lt; x 69 &gt; or 255 0 ?&#x27;)
+        mask=mask.std.Maximum().std.Maximum().std.BoxBlur()
+        fill=core.std.MaskedMerge(area,fill,mask)
+    return fill
+
+frame = core.resize.Bicubic(src[388],format=vs.YUV444P8)
+result = sky(frame,False)</pre></details></section></aside>
+<p>点「整块左右插值」.机体上那根金色的斜线给掰直了..按亮度选也不行,金色的部分一样比夜空亮.</p>
+<p>看最后那个「へ」的尖.上面紧挨着斜线,还有一圈淡淡的光.从下面拿蓝色往上填,光就缺了一块.顺着斜线往左量了 180 个 pixel,大概往上走了 63 个 pixel.左上角倒是有一段现成的光.</p>
+<p>所以越靠近斜线,越多用左上方挪过来的那张图.离得远了,慢慢换成字幕底下六行的平均颜色.机体本身留着不动.这个 180,63 只管第 388 帧,下帧换个角度就得重新量了.</p>
+<p>所以开头那个问题,下了个外挂字幕的版本,把字幕关掉,压制做的事情还剩多少?</p>
+<p>梳齿不会回来,春日不会瘦回去,刚才那颗星星也还在.倒是为了把原来的硬字幕关掉,单独给一帧写了个函数..</p>
+<p>不过这两行日文好好的,为了换成中文才去掉它.上篇文章还有个问题,怎么知道哪些东西该去掉,哪些是人家特意画上去的?</p>
+<p>第 543 帧那半张脸,我还能把上一帧翻出来,隔一行拿给你对一次.龙珠那颗差点当成灰尘去掉的星星,往前往后各翻一张,也找得到.</p>
+<p>至于这个「へ」底下原来有没有一颗星星,我就不知道了..</p>
+<h2 id="avs-vs">AVS 和 VS 常用滤镜</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>AVS</th>
+<th>VS 里用途相近的函数</th>
+<th>用来做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TFM</td>
+<td>vivtc.VFM</td>
+<td>从相邻帧里找能配成一张完整画面的两个场.</td>
+</tr>
+<tr>
+<td>TDecimate</td>
+<td>vivtc.VDecimate</td>
+<td>配完场以后,找出多出来的重复帧删掉.</td>
+</tr>
+<tr>
+<td>QTGMC</td>
+<td>QTGMC</td>
+<td>对原生隔行视频做 deinterlace,可以每场输出一帧,保留运动的连贯性.</td>
+</tr>
+<tr>
+<td>SRestore</td>
+<td>srestore</td>
+<td>做过帧率转换的片子里如果夹着混帧,尽量挑出没叠影的帧.</td>
+</tr>
+<tr>
+<td>TComb / DeDot</td>
+<td>tcomb.TComb / dedot.Dedot</td>
+<td>比较前后帧,减轻静止画面里细线上的彩虹和色块边缘的爬点.</td>
+</tr>
+<tr>
+<td>SMDegrain</td>
+<td>SMDegrain</td>
+<td>先在前后帧找出同一块画面,再用它们做 denoise.</td>
+</tr>
+<tr>
+<td>Deblock_QED</td>
+<td>Deblock_QED</td>
+<td>减轻压缩后画面里一格一格的方块边界.</td>
+</tr>
+<tr>
+<td>GradFun3 / f3kdb</td>
+<td>neo_f3kdb.Deband</td>
+<td>减轻天空、暗部渐变里一层一层的色带.</td>
+</tr>
+<tr>
+<td>DeHalo_alpha / FineDehalo</td>
+<td>DeHalo_alpha / FineDehalo</td>
+<td>减轻轮廓外面多出来的一圈亮边或暗边.</td>
+</tr>
+<tr>
+<td>HQDeringmod</td>
+<td>HQDeringmod</td>
+<td>减轻线条附近反复出现的明暗波纹.</td>
+</tr>
+<tr>
+<td>daa / santiag</td>
+<td>daa / santiag</td>
+<td>做 anti-aliasing,让斜线和曲线边缘的台阶不那么明显.</td>
+</tr>
+<tr>
+<td>FixChromaBleedingMod</td>
+<td>FixChromaBleedingMod</td>
+<td>减轻颜色从轮廓里往外渗的现象.</td>
+</tr>
+<tr>
+<td>mt_lutxy</td>
+<td>std.Expr</td>
+<td>拿两张图对应位置的像素做运算,比如算亮度差来做 mask.</td>
+</tr>
+<tr>
+<td>mt_merge</td>
+<td>std.MaskedMerge</td>
+<td>按 mask 把两张图合起来,比如背景用降噪后的,字幕用原来的.</td>
+</tr>
+</tbody>
+</table></div>
+<p>表里几个同名函数可以在 <a href="https://github.com/HomeOfVapourSynthEvolution/havsfunc/blob/r33/havsfunc.py">HAvsFunc r33</a> 里找到.到了 <a href="https://github.com/HomeOfVapourSynthEvolution/havsfunc/blob/r34/havsfunc/havsfunc.py">r34</a>,QTGMC、HQDeringmod 和 srestore 都已经不在里面了.</p>
+<h3 id="_17">把前面的图再跑一遍</h3>
+<p><a href="/dvd/experiments/">逐项对照和脚本</a>里有几个翻车的例子.一个小网络学着去 ringing,我自己做出来的亮边它去得挺好,换成 MPEG-2 真压过一遍的图,拿去和压之前一比,居然比什么都不做差.还有那张龙珠的蓝天,撒了 dither 再交给 x264,压完剩了多少也可以看下.</p>
+<h3 id="nmm">NMM 里还有哪些片子可以对着看?</h3>
+<p>下面是正文提到的几张碟.左边点到 NMM 的原始记录,右边点回本文.图是用旁边标出的样片跑的,没有拿这些碟逐张做实验.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>NMM 的片源记录</th>
+<th>本文用什么举例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=Wolf%27s%20Rain">《Wolf’s Rain》DVD</a></td>
+<td><a href="#case362">福星小子 · 转场时两场亮度不同</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=Top%E5%92%8CBottom%E5%85%A7%E5%AE%B9%E7%9B%B8%E5%90%8C">《玉响》OVA 的 BD</a></td>
+<td><a href="#casedouble">演唱会截图 · VS 倍线</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E4%BD%86OPED%E7%9A%84%E6%AD%8C%E8%A9%9E%E5%AD%97%E5%B9%95%E6%B2%92%E6%9C%89%E9%80%99%E7%A8%AE%E7%8F%BE%E8%B1%A1">《魔卡少女樱》TV 版 BD</a></td>
+<td><a href="#caseuv">福星小子 · 人为挪动 U,V</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=NARUTO">《火影忍者》DVD</a>、<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E5%8F%AA%E6%9C%89%E5%BD%A9%E8%99%B9%E6%B2%92%E6%9C%89dot">《装甲骑兵 赫奕之异端》DVD</a></td>
+<td><a href="#caserain">天地无用 · VS 压彩虹</a> / <a href="#casexdots">X · 红字上的爬点</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=LAST%20EXILE">《LAST EXILE》DVD</a></td>
+<td><a href="#casedbsky">龙珠 Z · RM 的天空</a> / <a href="#caseband">福星小子 · 人为制造色带,比较取样距离</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E3%82%B9%E3%82%AF%E3%83%A9%E3%83%83%E3%83%97%E3%83%89">《废弃公主》DVD</a></td>
+<td><a href="#casewmv">Vandread · WMV 的块效应</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E5%9B%B3%E6%9B%B8%E9%A4%A8%E6%88%A6%E7%88%AD">《图书馆战争》2011 年 BD</a></td>
+<td><a href="#casemix">福星小子 · 同一帧分区配场</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=ED%E6%98%AFpulldown%E8%83%8C%E6%99%AF">《传颂之物》BD</a></td>
+<td><a href="#casefu">彼氏彼女 · 逐场移动的ふ</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E5%A0%B4%E5%85%A7Blend%EF%BC%8C%E5%B9%80%E9%96%93%E4%B8%B2%E6%93%BE">《罗德岛战记》OVA 的 DVD</a>、<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=BLUE%20SEED">《BLUE SEED》BD-BOX</a></td>
+<td><a href="#blend">彼氏彼女 · 同图拆场</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=GOSICK">《GOSICK》BD</a>、<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E6%B6%BC%E5%AE%AE%E3%83%8F%E3%83%AB%E3%83%92%E3%81%AE%E6%86%82%E9%AC%B1%20%E7%AC%AC%E4%B8%80%E6%9C%9F">《凉宫春日的忧郁》第一期 BD</a>、<a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E8%BF%BD%E6%86%B6%E7%B7%A8">《浪客剑心 追忆篇》2011 年 BD</a></td>
+<td><a href="#casecredit">福星小子 · 模拟放大后叠字</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E9%AD%94%E6%B3%95%E5%B0%91%E5%A5%B3%E3%81%BE%E3%81%A9%E3%81%8B">《魔法少女小圆》BD</a></td>
+<td><a href="#remaster">重画的镜头不能直接换帧 · 只讲思路</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>下面几种情况,有类似截图的也放了链接.锯齿、颗粒、抖动和混合场另外做了<a href="/dvd/experiments/#extra">几组实验</a>,用的片名和版本看各自的图注.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>片子和版本</th>
+<th>问题出在哪里</th>
+<th>可以先试什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E7%AC%AC%E4%B8%89%E8%A9%B1%E6%AD%A3%E7%89%87%E5%AE%8C%E5%85%A8%E7%84%A1%E7%B8%9E">《人类衰退之后》BD</a></td>
+<td>有些镜头带縞縞,记录特意说了第三话正片没有.</td>
+<td><a href="#casestripe">粉色斜边 · 沿线取样</a>.拆场后如果单场里还留着横纹,先分镜头查缩放,别全片套 IVTC.</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=M7%E8%88%87M8">《名侦探柯南》剧场版 7–12 BD</a></td>
+<td>第 7、8 部锯齿特别重,其他几部的开场还复用了旧画面.</td>
+<td>看锯齿是不是跟着那段素材一起回来.试 AA 时看细线有没有被磨掉.</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E5%A4%A7%E9%87%8F%E4%BA%AE%E5%A0%B4banding">《某科学的超电磁炮》BD</a></td>
+<td>亮场也有 banding.预告里背景正常,字幕却有锯齿.</td>
+<td>分开看天空和字,只给字做 AA,不用把背景陪着糊一遍.</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E3%83%A9%E3%82%B9%E3%83%88%E3%83%AC%E3%83%83%E3%83%89%E3%82%B7%E3%83%A7%E3%83%AB%E3%83%80%E3%83%BC">《装甲骑兵 最后的红肩队》DVD</a></td>
+<td>Film grain 很多.</td>
+<td>先看颗粒跟不跟着画面变.胶片颗粒本来就可能在底片上,不等于压坏了.</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=dither%E8%A2%AB%E5%A3%93%E7%A2%8E">《滑头鬼之孙 千年魔京》BD</a></td>
+<td>表里形容 dither 压完变成了会动的色块.</td>
+<td>看连续几帧,再把 deband 的结果按目标码率压一遍.只看送进编码器之前的图看不到这一步.</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E9%8F%A1%E9%A0%AD%E6%8A%96%E5%8B%95%E5%9A%B4%E9%87%8D">《新世纪 GPX》2011 BD-BOX</a></td>
+<td>镜头抖得厉害.</td>
+<td>找两处不动的背景,看两处是不是一起偏.估算全局运动前先排除有意的摇镜.</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E3%81%93%E3%82%8C%E3%81%AF%E3%82%BE%E3%83%B3%E3%83%93%E3%81%A7%E3%81%99%E3%81%8B">《这个是僵尸吗？》BD</a></td>
+<td>同一个 NCOP 文件里就有两种 range.</td>
+<td><a href="#levels">八音盒的明暗对照</a>.分段看 Y 的分布和黑白参照,确认后分别转换.只改整个文件的标记,总有一段解释错.</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=PC%E5%92%8CTV%E6%B7%B7%E5%90%88">《学生会的一己之见》DVD</a> / <a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=%E9%A1%8F%E8%89%B2%E7%9B%B8%E9%97%9C%E7%9A%84%E6%B7%B7%E4%BA%82%E7%B7%A8%E8%BC%AF">BD</a></td>
+<td>DVD 的 ED 叠了两层 pulldown 和滚动字幕.BD 改了帧率处理,颜色范围的问题还在.</td>
+<td>配场好了只说明时间上对了,明暗还得另查.</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo#:~:text=AngelBeats">《Angel Beats!》BD</a></td>
+<td>原来带縞或做成 30i 的段落有重制.</td>
+<td>先核对自己拿到的版本.照着旧版的帧号修新版,可能刚好把改好的画面换回去了.</td>
+</tr>
+</tbody>
+</table></div>
+<p>按 <a href="https://www.nmm-hd.org/d/index.php?title=%E5%8A%A8%E7%94%BB%E7%94%BB%E8%B4%A8%E6%95%B0%E6%8D%AE%E5%BA%93&amp;variant=zh-mo">NMM 动画画质数据库</a> 第 1085 版的 266 条记录选例.表里的 SD、HD 指制作分辨率,30i 也可能只涉及一段转场.没有逐碟复测.如果浏览器只打开表头,可以用日文原名在页内查找.《凉宫》第一期两张 FFT、《日常》两张 FFT 和《学生会的一己之见》DVD 的直方图,这次去看原站都已经是 404 了.</p>
+<h3 id="_18">片源和脚本</h3>
+<ul>
+<li>
+<p>凉宫、Vandread、龙珠 Z、高达、攻壳机动队和姬子的丝带用的是 FFmpeg 样片库里的视频,文件链接在各段里.不能据此判断 DVD 或 BD 原盘也有同样的问题.帧号按 ffmpeg 解码输出从 0 开始数,没有按 fps 补帧.这几段用 VapourSynth 跑,星星和头发两组用 doom.py 里的函数,没有运行 Doom9 原帖的整套脚本.显示时 SD 按 BT.601,HD 按 BT.709,都按 limited range 转 RGB.</p>
+</li>
+<li>
+<p><a href="https://samples.ffmpeg.org/MPEG-VOB/interlaced/">福星小子测试样片目录</a> 里的 uruseiyatsura.vob,未确认发行区和卷号.只取 MPEG-2 视频前 1,350 帧,从 0 编号.用 VapourSynth R82、VIVTC 3.0 和 Bwdif 5.1.其中 464 帧匹配了前一帧底场,配完场后共 399 帧触发后处理.两组有重叠,标记也可能误判.对照图用抽帧前的编号.</p>
+</li>
+<li><a href="https://smallapple.net/anime/cowboy_bebop/ep7_002257.jpg">SmallApple 星际牛仔第 7 话 22:57</a> 已经是 JPEG,噪点来源无法单独归到 DVD.降噪和去振铃用的是本文为演示写的 VS 函数.Deband 用 AviSynth+ 3.7.6 和 neo_f3kdb 11.这三组单帧实验统一在整帧 8 bit YUV444 上跑,再截相同位置.左右两边同倍率显示,没有增强差分.</li>
+<li>第 849 帧的分区配场直接用样片测试.色度偏移、放大后叠字、两路 WEB 编码是用这段样片做的可复现实验,没有对应的商业发行版本.后两组的数值按 8 bit Y 的平均绝对差计算.页面里展示的都是预先运行的结果.ivtc_txt60mc、bbmod、RestoreFPS、ExBlend 和 SRFComb 只讨论做法,没有在样片上跑.</li>
+<li>延伸阅读　<a href="https://www.nmm-hd.org/d/index.php?title=动画画质数据库&amp;variant=zh-mo">NMM 的动画画质数据库</a>、<a href="https://www.nmm-hd.org/doc/使用AviSynth做DVDrip">使用 AviSynth 做 DVDrip</a>、<a href="https://guides.vcb-s.com/basic-guide-09/">VCB-Studio 的初级视频瑕疵修复</a>.</li>
+</ul></div>
